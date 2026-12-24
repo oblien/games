@@ -25,6 +25,8 @@ After this, the entire directory can be copied to another Apple silicon Mac. Oth
 
 ## Change a game
 
+See the [logic experiments and rule locations](experiments/README.md) for repeatable examples that run entirely offline.
+
 1. Pick a folder under [games](games). Edit its `index.html` or the files in the table below. Assets use local paths from that folder. Keep case and extensions consistent.
 2. Launch it using the shortcut or a command such as `./Play.command store-clerk`. Save your changes and use **⌘R** in the game. No build step is needed. If a game has a tuning file, try changing one setting there first.
 3. Run `./Play.command --test store-clerk` to replay its test. Update the test selectors in [tools/validate.mjs](tools/validate.mjs) if you intentionally change menu labels. Review your edits with `git diff`.
