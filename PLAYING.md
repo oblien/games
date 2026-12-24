@@ -49,6 +49,7 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [katun-3d](games/katun/3d) | `game.js`, `game.css`, `audio/`, `media-*` |
 | [katun-pc](games/katun/pc) | `game.js`, `game.css`, `audio/` |
 | [league-of-football](games/league-of-football) | `src/main.js`, `src/characters.js`, `src/teamAI.js`, `src/stadium.js` |
+| [minus-34](games/minus-34) | `index.html` contains the entire client. Search for `mountDrive` to find the scene setup and `stepCar` for vehicle physics. |
 | [nacre](games/nacre) | `assets/jeu-ChYnO-Pn.js` for rules and menus, `assets/moteur-DhIiCw-h.js` for the reef |
 | [odbrana-3d](games/odbrana/3d) | `game.js`, `game.css`, `audio/` |
 | [odbrana-pc](games/odbrana/pc) | `game.js`, `game.css`, `audio/` |
@@ -61,6 +62,10 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [too-close](games/too-close) | `game.js` for the interface and input, `simulation.js` for the game rules, `game.css` for the HUD |
 | [tramontane](games/tramontane) | `assets/jeu-B6rSYFbL.js` for course definitions, `assets/moteur-CbFMVrrj.js` for rendering, `assets/ouvrier-B4CtEMos.js` for the worker |
 | [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
+
+For **−34° Endless Rally**, choose **Drive as a guest** and pick **Endless Rally** or **Sprint**. Hold the up arrow to accelerate. The solo client includes the supplied art and code from the embedded game. The hosting page and remote leaderboard are excluded. Personal records are local to the browser session.
+
+The [LotrProject maps](maps/lotrproject/) have a separate launcher. Use `./Play.command --lotr-map` to explore them or add `--test` for offline checks.
 
 Too Close runs in solo mode with computer drivers. Its `game.js` sets `room: false` so **Start round** works without a matchmaking service. ClaudeCraft Arena opens directly at the game menu.
 

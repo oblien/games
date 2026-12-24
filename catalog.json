@@ -172,5 +172,12 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "minus-34": {
+    "title": "−34° Endless Rally",
+    "source": "https://imperatoranton.itch.io/minus-34",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

@@ -1,6 +1,6 @@
 # Offline validation
 
-Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. All 41 scenarios passed across 24 editions of 21 games. The player served all 1,791 web files from disk with matching bytes. The 24 per-edition launchers also passed their file and permission checks. Chromium decoded 755 local images and fonts, including those outside the tested gameplay paths.
+Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. 43 scenarios passed across 25 editions of 22 games, including one on retry. The player served all 1,792 web files from disk with matching bytes. The 25 per-edition launchers also passed their file and permission checks. Chromium decoded 755 local images and fonts, including those outside the tested gameplay paths.
 
 Each scenario used a new browser context with offline mode enabled, no saved browser data and no service workers. The tests checked for failed local responses, external requests, content policy violations, uncaught page errors and broken visible images. They used controls and checked the resulting game UI or rendered canvas. The Bicycle Kicks check covers the Rive file, its local WebAssembly runtime, input and a rendered screen.
 
@@ -18,6 +18,7 @@ Each scenario used a new browser context with offline mode enabled, no saved bro
 | [Katun 3D](games/katun/3d) | 29 | Start farm |
 | [Katun PC](games/katun/pc) | 25 | Start farm |
 | [League of Football](games/league-of-football) | 63 | Local 3v3 |
+| [−34° Endless Rally](games/minus-34) | 1 | Start Rally and Sprint as a guest, accelerate and drive at least 20 metres in each mode |
 | [Nacre](games/nacre) | 5 | Start solo, swim and activate the bubble guide |
 | [Odbrana 3D](games/odbrana/3d) | 23 | First campaign wave |
 | [Odbrana PC](games/odbrana/pc) | 23 | First campaign wave |
@@ -30,6 +31,10 @@ Each scenario used a new browser context with offline mode enabled, no saved bro
 | [Too Close](games/too-close) | 171 | Solo round with computer drivers |
 | [Tramontane](games/tramontane) | 39 | Descend Morzine, Whistler, Fort William, Andorre, Val di Sole and Moab |
 | [Vojvoda](games/vojvoda) | 25 | Grahovo campaign |
+
+Formica loaded all 74 paths in the full run, but the seed pickup check timed out. The same interaction passed in three separate reruns with the original game files. To repeat it, run `./Play.command --test formica`.
+
+The [LotrProject maps](maps/lotrproject/) are checked separately. The offline test opened all three 3D maps, exercised search, labels and zoom, and decoded 469 Middle-earth tiles and 152 Beleriand tiles. The −34° and map exports also passed after extraction into separate folders with a fresh copy of the offline runtime.
 
 Each playable folder contains the local client, its assets, supplied notices and one Mac shortcut. The capture reports and original response archives remain separate. ClaudeCraft Arena opens directly at the game menu. The Too Close test starts a solo round and checks the driving HUD, a wheel model and the terrain texture.
 

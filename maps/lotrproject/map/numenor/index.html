@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Map of Númenor · LotrProject</title><meta name="description" content="Númenor, the Land of the Star, in the Second Age: in 3D or as a drawing, after Christopher Tolkien’s map. Armenelos, the Meneltarma, Andúnië, Rómenna and the seven regions of the island."><meta name="theme-color" content="#0f1a1f"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jost-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><script>
+    // night by default; 'lp-ui' holds dark, light or auto
+    (function () {
+      var mode = 'dark';
+      try { mode = localStorage.getItem('lp-ui') || 'dark'; } catch (e) {}
+      var root = document.documentElement;
+      var dark = mode === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
+      root.setAttribute('data-ui', dark ? 'dark' : 'light');
+      root.setAttribute('data-ui-mode', mode);
+    })();
+  </script><link rel="stylesheet" href="/_astro/SiteLayout.BRp4OJgf.css"><style>html:has(body[data-app]),body[data-app]{height:100%;overflow:hidden}.scrim{z-index:7;pointer-events:none;position:fixed;left:0;right:0}.scrim.top{background:linear-gradient(to bottom, color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 52%, transparent) 30%, color-mix(in srgb, var(--bg) 22%, transparent) 62%, color-mix(in srgb, var(--bg) 6%, transparent) 85%, transparent 100%);height:240px;top:0}.scrim.bottom{background:linear-gradient(to top, color-mix(in srgb, var(--bg) 55%, transparent) 0%, color-mix(in srgb, var(--bg) 30%, transparent) 35%, color-mix(in srgb, var(--bg) 9%, transparent) 70%, transparent 100%);height:170px;bottom:0}.atlas-head{z-index:9;top:22px;left:calc(var(--left) + 30px);pointer-events:none;transition:left .35s var(--ease);text-shadow:var(--head-shadow);position:fixed}.atlas-head h1{font:500 48px/1 var(--serif);letter-spacing:.005em;margin:6px 0 2px}.atlas-head .sub{font:italic 400 18px/1.3 var(--serif);color:var(--muted);margin:0}.atlas-head .sub em{color:var(--ink);font-style:italic}.atlas-head .dot{color:var(--gold);margin:0 .55em;font-style:normal}.toolbar{z-index:12;bottom:20px;left:calc(var(--left) + (100vw - var(--left)) / 2);transition:left .35s var(--ease);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(12px);border-radius:4px;align-items:center;gap:2px;padding:3px 8px;display:flex;position:fixed;transform:translate(-50%)}.toolbar>button{width:32px;height:32px;color:var(--muted);cursor:pointer;background:0 0;border:0;border-radius:50%;place-items:center;padding:0;transition:color .2s,background .2s;display:grid}.toolbar>button:hover{color:var(--ink);background:var(--hover)}.toolbar .on{color:var(--gold)!important}.toolbar .sep{background:var(--line);width:1px;height:16px;margin:0 6px}@media (width<=720px){.atlas-head{top:var(--ring-top);left:var(--ring-left)}.atlas-head h1{clip:rect(0 0 0 0);white-space:nowrap;width:1px;height:1px;margin:0;position:absolute;overflow:hidden}.atlas-head .sub{display:none}.atlas-head .style-switch{margin-top:6px}.toolbar{bottom:calc(var(--bar) + 14px);left:50%}body.panel-open .toolbar,body.details-open .toolbar{opacity:0;pointer-events:none}}
+</style><link rel="stylesheet" href="/_astro/map.ByOLLdgL.css"></head><body class="app-map" data-app="map"><a class="skip-link" href="#map">Skip to content</a><a class="m-home" href="/map/" aria-label="Map of Middle-earth"><img src="/assets/logo.png" alt="" width="36" height="36" decoding="async"></a><nav class="rail has-tools" aria-label="LotrProject"><a class="rail-logo" href="/map/" title="LotrProject home" aria-label="Map of Middle-earth"><img src="/assets/logo.png" alt="LotrProject home" width="46" height="46"></a><a class="rail-item rail-section" href="/map/" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"></circle><path d="M12.00 2.40 L13.48 10.52 L21.60 12.00 L13.48 13.48 L12.00 21.60 L10.52 13.48 L2.40 12.00 L10.52 10.52 Z"></path><path d="M12 2.4 L13.6 10.4 L12 12 Z" fill="currentColor" stroke="none"></path><path d="M7.3 7.3 L8.6 8.6 M16.7 7.3 L15.4 8.6 M7.3 16.7 L8.6 15.4 M16.7 16.7 L15.4 15.4"></path></g></svg></span><span class="lbl">Map</span></a><span class="rail-sep" aria-hidden="true"></span><button class="rail-item" data-panel="search" aria-controls="panel" aria-expanded="false"><span class="pill" data-icon="search"></span><span class="lbl">Search</span></button>
+<button class="rail-item" data-panel="journeys" aria-controls="panel" aria-expanded="false"><span class="pill" data-icon="route"></span><span class="lbl">Journeys</span></button>
+<button class="rail-item" data-panel="layers" aria-controls="panel" aria-expanded="false"><span class="pill" data-icon="layers"></span><span class="lbl">Layers</span></button>
+<button class="rail-item" data-panel="about" aria-controls="panel" aria-expanded="false"><span class="pill" data-icon="menu_book"></span><span class="lbl">This map</span></button>
+<div class="rail-spacer"></div><button class="rail-item rail-menu" id="menu-toggle" type="button" aria-controls="site-menu" aria-expanded="false" title="Every page of LotrProject"><span class="pill"><svg class="i" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M160-269.23V-300h640v30.77H160Zm0-195.39v-30.76h640v30.76H160ZM160-660v-30.77h640V-660H160Z"></path></svg></span><span class="lbl">Menu</span></button><button class="icon-btn rail-theme" id="theme-toggle" type="button" title="Day / night (D)" aria-label="Switch between day and night"><span id="theme-icon"><span class="ti-day"><svg class="i" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M571.31-388.69q37.92-37.93 37.92-91.31t-37.92-91.31q-37.93-37.92-91.31-37.92t-91.31 37.92q-37.92 37.93-37.92 91.31t37.92 91.31q37.93 37.92 91.31 37.92t91.31-37.92Zm-204.73 22.11Q320-413.15 320-480t46.58-113.42Q413.15-640 480-640t113.42 46.58Q640-546.85 640-480t-46.58 113.42Q546.85-320 480-320t-113.42-46.58ZM200-464.62H60v-30.76h140v30.76Zm700 0H760v-30.76h140v30.76ZM464.62-760v-140h30.76v140h-30.76Zm0 700v-140h30.76v140h-30.76ZM272.77-667.23l-86.15-83.92 21.46-23.23L292.54-689l-19.77 21.77Zm479.38 481.38-84.92-85.38 21-21.77 85.15 84.15-21.23 23ZM667-688.23l84.15-85.15 23.23 21.23-85.15 84.92-22.23-21ZM185.85-208.08 271-293l20.46 20.46-83.38 86.69-22.23-22.23ZM480-480Z"></path></svg></span><span class="ti-night"><svg class="i" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M482.31-160q-133.34 0-226.67-93.33-93.33-93.34-93.33-226.67 0-121.54 79.23-210.77t196.15-105.38q.31 0 1.23.11.93.12 4.93-.52-18.31 29.79-27.93 64.48-9.61 34.7-9.61 72.08 0 106.67 74.66 181.33Q555.64-404 662.31-404q36.61 0 71.69-8.88 35.08-8.89 64-25.74-.54 2.77-.42 2.97.11.19.11.27-15.38 116.92-104.61 196.15T482.31-160Zm0-30.77q97.46 0 172.69-57.5t101.38-140.81q-21.92 7.93-45.97 11.89-24.05 3.96-48.1 3.96-119.17 0-202.97-83.8-83.8-83.81-83.8-202.97 0-22.46 3.84-45.73 3.85-23.27 13-49.81-87.23 29.31-143.26 105.43-56.04 76.13-56.04 170.11 0 120.54 84.34 204.88 84.35 84.35 204.89 84.35Zm-7.08-282.38Z"></path></svg></span></span></button></nav><div class="site-menu" id="site-menu" hidden><div class="sm-scroll"><ul class="list"><li><a href="/map/"><span class="lead-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"></circle><path d="M12.00 2.40 L13.48 10.52 L21.60 12.00 L13.48 13.48 L12.00 21.60 L10.52 13.48 L2.40 12.00 L10.52 10.52 Z"></path><path d="M12 2.4 L13.6 10.4 L12 12 Z" fill="currentColor" stroke="none"></path><path d="M7.3 7.3 L8.6 8.6 M16.7 7.3 L15.4 8.6 M7.3 16.7 L8.6 15.4 M16.7 16.7 L15.4 15.4"></path></g></svg></span><span class="txt"><div class="head">Map of Middle-earth</div></span></a></li><li><a href="/map/beleriand/"><span class="lead-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 11 L9.9 7.9 H14.1 L16.6 11 L12 18 Z M7.4 11 H16.6 M9.9 7.9 L11 11 L12 18 M14.1 7.9 L13 11 L12 18"></path><path d="M12 2.6 V5 M5.3 5.4 L6.8 6.9 M18.7 5.4 L17.2 6.9 M3.4 11 H5.4 M20.6 11 H18.6 M6 17 L7.4 15.9 M18 17 L16.6 15.9"></path></g></svg></span><span class="txt"><div class="head">Map of Beleriand</div></span></a></li><li><a href="/map/numenor/" aria-current="page"><span class="lead-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12.00 2.80 L13.82 7.69 L19.04 7.91 L14.95 11.16 L16.35 16.19 L12.00 13.30 L7.65 16.19 L9.05 11.16 L4.96 7.91 L10.18 7.69 Z"></path><path d="M3.5 20 C4.9 18.9 6.3 18.9 7.7 20 C9.1 21.1 10.5 21.1 11.9 20 C13.3 18.9 14.7 18.9 16.1 20 C17.5 21.1 18.9 21.1 20.5 20"></path></g></svg></span><span class="txt"><div class="head">Map of Númenor</div></span></a></li></ul></div><div class="site-menu-foot"><span class="caption" style="margin:0">Interface</span><div class="segmented three" role="group" aria-label="Interface theme" style="margin:0;flex:0 0 220px"><button type="button" data-theme-mode="dark" aria-pressed="false">Night</button><button type="button" data-theme-mode="light" aria-pressed="false">Day</button><button type="button" data-theme-mode="auto" aria-pressed="false">Auto</button></div></div><p class="site-credit sm-credit">© 2012–2026 LotrProject. LotrProject is not associated with Middle-earth Enterprises or the Tolkien Estate. It is driven by a passion for Tolkien’s works.</p></div><canvas id="map" tabindex="0" aria-label="Interactive 3D map of Númenor. Drag to move, scroll to zoom, arrow keys to pan, Q and E to turn, Page Up and Page Down to tilt."></canvas>
+  <div id="drawn" hidden></div>
+  <canvas id="names" aria-hidden="true"></canvas>
+  <svg id="overlay" aria-hidden="true"></svg>
+  <div id="travellers" aria-hidden="true"></div>
+  <div id="tip" class="tooltip" role="tooltip" hidden></div>
+  <div class="scrim top" aria-hidden="true"></div>
+  <div class="scrim bottom" aria-hidden="true"></div>
+
+  <!-- Title block -->
+  <header class="atlas-head" id="atlas-head">
+    <p class="eyebrow eb"><span class="eb-text"><span class="eb-sec">Atlas</span><span class="eb-phone">Map of Númenor</span></span></p>
+    <h1>Númenor</h1>
+    <p class="sub"><em>The Second Age</em><span class="dot">·</span>35 places<span class="dot">·</span><a href="/map/">Middle-earth</a></p>
+    <div class="segmented style-switch" role="group" aria-label="Map style">
+      <button type="button" data-style="3d" aria-pressed="true">3D</button>
+      <button type="button" data-style="drawn" aria-pressed="false">Drawn</button>
+    </div>
+  </header>
+
+  <!-- Left: docked panel (its buttons sit in the site rail) -->
+
+  <section id="panel" class="side-panel" aria-labelledby="panel-title">
+    <header class="panel-head">
+      <div>
+        <p class="eyebrow" id="panel-eyebrow">Find</p>
+        <h2 id="panel-title">Search</h2>
+      </div>
+      <button class="icon-btn" id="panel-collapse" title="Collapse panel" aria-label="Collapse panel" data-icon="keyboard_double_arrow_left"></button>
+    </header>
+    <div class="panel-body">
+      <div class="page" data-page="search">
+        <label class="field">
+          <span data-icon="search"></span>
+          <input id="search" type="search" placeholder="A place in Númenor…" autocomplete="off" spellcheck="false" aria-label="Search places" aria-controls="results">
+          <button class="icon-btn small" id="search-clear" title="Clear" aria-label="Clear search" data-icon="close" hidden></button>
+        </label>
+        <div class="chip-row wrap type-chips" id="type-chips" role="group" aria-label="Kind of place" hidden></div>
+        <p class="caption" id="results-caption">Notable places</p>
+        <ul id="results" class="list" role="listbox" aria-label="Places"></ul>
+      </div>
+
+      <!-- the timeline pages only (window.TIMELINE); main.js fills it -->
+      <div class="page" data-page="timeline" hidden>
+        <p class="note tight" id="tl-note"></p>
+        <div class="chip-row tl-ages" id="tl-ages" role="group" aria-label="Go to an age"></div>
+        <p class="caption">Follow</p>
+        <div class="chip-row wrap tl-people" id="tl-people" role="group" aria-label="Follow a character"></div>
+        <label class="switch-row"><span><span data-icon="location_on"></span>Only events on this map</span><input type="checkbox" role="switch" id="tl-here"><span class="switch" aria-hidden="true"></span></label>
+        <ol id="tl-list" class="tl-list" aria-label="Events"></ol>
+      </div>
+
+      <div class="page" data-page="journeys" hidden>
+        <!-- Follow along: main.js lists the books of ATLAS.follow here, and hides this where there are none -->
+        <div class="follow-pick" id="follow-pick">
+          <p class="caption">Follow along</p>
+          <p class="note tight">Read along chapter by chapter: where everyone is, and where they go.</p>
+          <ul id="follow-books" class="list"></ul>
+          <p class="caption">Journeys</p>
+        </div>
+        <div class="chip-row">
+          <button class="chip" id="j-all"><span data-icon="visibility"></span>Show all</button>
+          <button class="chip" id="j-none"><span data-icon="visibility_off"></span>Hide all</button>
+        </div>
+        <ul id="journey-list" class="list"></ul>
+        <p class="note">Press play to follow a company across the map. Routes come from the LotrProject map; on the 3D map they are fitted to the terrain.</p>
+      </div>
+
+      <div class="page" data-page="layers" hidden>
+        <p class="caption">Map</p>
+        <div class="segmented" role="group" aria-label="Map style">
+          <button type="button" data-style="3d" aria-pressed="true">3D</button>
+          <button type="button" data-style="drawn" aria-pressed="false">Drawn</button>
+        </div>
+        <p class="note tight" id="style-note">Mountains, rivers and forests shaped in your browser. Drag with the right button or two fingers to tilt and turn.</p>
+        <p class="caption">Show</p>
+        <label class="switch-row"><span><span data-icon="route"></span>Journeys</span><input type="checkbox" role="switch" id="opt-journeys"><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row only-3d"><span><span data-icon="flag"></span>Place names</span><input type="checkbox" role="switch" id="opt-labels" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row only-3d"><span><span data-icon="air"></span>Creatures and ships</span><input type="checkbox" role="switch" id="opt-creatures" checked><span class="switch" aria-hidden="true"></span></label>
+        <p class="caption">Other maps</p>
+        <a class="btn other-map" href="/map/"><span data-icon="map"></span>Middle-earth in the Third Age</a>
+        <a class="btn other-map" href="/map/beleriand/"><span data-icon="map"></span>Beleriand in the First Age</a>
+      </div>
+
+      <div class="page" data-page="about" hidden>
+        <p class="lead">Númenor, Elenna, the Land of the Star: the island the Valar raised out of the Great Sea for the Edain at the beginning of the Second Age. Its kings ruled for more than three thousand years, until it was cast down and swallowed by the sea in the Downfall.</p>
+        <p class="note">A 3D map with mountains, rivers and woods shaped in your browser. It follows Christopher Tolkien’s map of Númenórë in <em>Unfinished Tales</em>, with the coast and the places as Karen Wynn Fonstad laid them out in <em>The Atlas of Middle-earth</em>. There are 35 places, and every one links to its article on Tolkien Gateway.</p>
+        <h3 class="caption">Moving about</h3>
+        <dl class="keys">
+          <dt>Drag</dt><dd>Move around the map</dd>
+          <dt>Scroll · pinch</dt><dd>Zoom in and out</dd>
+          <dt>Click a name</dt><dd>Read about the place</dd>
+          <dt>Right-drag</dt><dd>Tilt and turn the 3D map; with two fingers, twist to turn and drag up or down to tilt</dd>
+          <dt>/</dt><dd>Search</dd>
+          <dt>T · N · H · D</dt><dd>Relief · north · whole map · day/night</dd>
+        </dl>
+        <h3 class="caption">The 3D map</h3>
+        <p class="note">The island is laid out from the two maps: the coast is traced, and the mountains, rivers, woods and borders follow them. Heights, trees and landmarks are enlarged so they read at map scale, and the Meneltarma stands far above the rest.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right: compass rose + details of the chosen place -->
+  <button class="compass" id="nav-compass" title="Face north (N)" aria-label="Face north"><span id="compass-rose"><svg viewBox="-6 -6 132 132" aria-hidden="true"><circle class="r-outer" cx="60" cy="60" r="52"></circle><g class="r-ticks"><line x1="60" y1="9" x2="60" y2="15" transform="rotate(0.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(22.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(45.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(67.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(90.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(112.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(135.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(157.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(180.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(202.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(225.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(247.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(270.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(292.5 60 60)"></line><line x1="60" y1="9" x2="60" y2="15" transform="rotate(315.0 60 60)"></line><line x1="60" y1="9" x2="60" y2="13" transform="rotate(337.5 60 60)"></line></g><g class="e-shade"><polygon points="60,60 60.0,10.0 63.3,52.1"></polygon><polygon points="60,60 110.0,60.0 67.9,63.3"></polygon><polygon points="60,60 60.0,110.0 56.7,67.9"></polygon><polygon points="60,60 10.0,60.0 52.1,56.7"></polygon></g><polygon class="e-star" points="60.0,10.0 63.3,52.1 79.1,40.9 67.9,56.7 110.0,60.0 67.9,63.3 79.1,79.1 63.3,67.9 60.0,110.0 56.7,67.9 40.9,79.1 52.1,63.3 10.0,60.0 52.1,56.7 40.9,40.9 56.7,52.1"></polygon><g class="e-facets"><line x1="60" y1="60" x2="60.0" y2="10.0"></line><line x1="60" y1="60" x2="79.1" y2="40.9"></line><line x1="60" y1="60" x2="110.0" y2="60.0"></line><line x1="60" y1="60" x2="79.1" y2="79.1"></line><line x1="60" y1="60" x2="60.0" y2="110.0"></line><line x1="60" y1="60" x2="40.9" y2="79.1"></line><line x1="60" y1="60" x2="10.0" y2="60.0"></line><line x1="60" y1="60" x2="40.9" y2="40.9"></line></g><circle class="e-ring" cx="60" cy="60" r="37"></circle><circle class="e-hub" cx="60" cy="60" r="2.6"></circle><g class="r-letters"><text x="60" y="9">N</text><text x="113" y="64">E</text><text x="60" y="119">S</text><text x="7" y="64">W</text></g></svg></span></button>
+
+  <aside id="details" class="details" aria-live="polite" hidden>
+    <header class="details-head">
+      <p class="eyebrow" id="d-type"></p>
+      <div class="head-actions">
+        <button class="icon-btn small" id="d-collapse" title="Collapse" aria-label="Collapse details" aria-expanded="true" data-icon="keyboard_arrow_down"></button>
+        <button class="icon-btn small" id="d-close" title="Close" aria-label="Close details" data-icon="close"></button>
+      </div>
+    </header>
+    <h2 id="d-name"></h2>
+    <div class="details-body" id="d-body">
+      <img id="d-img" class="d-img" alt="" loading="lazy" hidden>
+      <p id="d-desc"></p>
+      <div id="d-visited" hidden>
+        <p class="caption" id="d-visited-cap">Journeys passing by</p>
+        <div class="chip-row wrap" id="d-chips"></div>
+      </div>
+      <div class="tl-step" id="d-step" hidden>
+        <button class="btn" id="d-prev"><span data-icon="chevron_left"></span>Earlier</button>
+        <span class="tl-step-n" id="d-step-n"></span>
+        <button class="btn" id="d-next">Later<span data-icon="chevron_right"></span></button>
+      </div>
+      <p class="coord-row"><span id="d-coords"></span>
+        <button class="icon-btn small" id="d-copy" title="Copy coordinates" aria-label="Copy coordinates" data-icon="content_copy"></button></p>
+      <div class="actions">
+        <button class="btn primary" id="d-fly"><span data-icon="near_me"></span>Fly to</button>
+        <button class="btn" id="d-link"><span data-icon="link"></span>Copy link</button>
+        <a class="btn" id="d-wiki" hidden="hidden"><span data-icon="open_in_new"></span>Tolkien Gateway</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom: Follow along, a book chapter by chapter (main.js fills it from ATLAS.follow) -->
+  <section id="follow" class="follow" aria-label="Follow along" hidden>
+    <div class="follow-top">
+      <button class="icon-btn" id="f-prev" title="Previous chapter" aria-label="Previous chapter" data-icon="chevron_left"></button>
+      <div class="follow-head" aria-live="polite">
+        <p class="eyebrow" id="f-where"></p>
+        <h2 id="f-title"></h2>
+        <p class="follow-when" id="f-when"></p>
+      </div>
+      <button class="icon-btn" id="f-next" title="Next chapter" aria-label="Next chapter" data-icon="chevron_right"></button>
+      <button class="icon-btn small" id="f-close" title="Stop following" aria-label="Stop following" data-icon="close"></button>
+    </div>
+    <ul class="follow-groups" id="f-groups"></ul>
+    <div class="follow-dots" id="f-dots" role="group" aria-label="Chapters"></div>
+  </section>
+
+  <!-- Bottom: navigation toolbar; on phones the 3D / Drawn switch sits beside it (the dock is display: contents elsewhere) -->
+  <div class="map-dock">
+  <div class="toolbar" role="toolbar" aria-label="Map navigation">
+    <button id="nav-in" title="Zoom in (+)" aria-label="Zoom in" data-icon="add"></button>
+    <button id="nav-out" title="Zoom out (−)" aria-label="Zoom out" data-icon="remove"></button>
+    <button id="nav-home" title="Whole map (H)" aria-label="Show the whole map" data-icon="home"></button>
+    <span class="sep"></span>
+    <button id="rot-left" title="Turn left" aria-label="Turn the map left" data-icon="rotate_left"></button>
+    <button id="rot-right" title="Turn right" aria-label="Turn the map right" data-icon="rotate_right"></button>
+    <span class="sep only-3d"></span>
+    <div class="tilt-group">
+      <button id="nav-3d" class="dim-toggle" title="Flat or relief (T)" aria-label="Toggle flat or relief view" data-icon="view_in_ar"></button>
+      <div class="tilt-pop"><input class="slider vertical" type="range" id="nav-tilt" min="0" max="80" step="1" value="41" aria-label="Tilt"></div>
+    </div>
+    <span class="sep only-3d"></span>
+    <button id="nav-help" title="About this map" aria-label="About this map" data-icon="help"></button>
+  </div>
+  <div class="segmented style-switch dock-switch" role="group" aria-label="Map style">
+    <button type="button" data-style="3d" aria-pressed="true">3D</button>
+    <button type="button" data-style="drawn" aria-pressed="false">Drawn</button>
+  </div>
+  </div>
+
+  <p class="status" id="status"><span id="coords"></span></p>
+  <p class="credit" id="credit">Númenor in the Second Age · after Christopher Tolkien’s map</p>
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite" hidden></div>
+
+  <!-- Loading -->
+  <div id="loading" role="status" aria-live="polite">
+    <div class="load-inner">
+      <div class="load-art" aria-hidden="true">
+        <img class="load-ring" src="/assets/logo_ring.png" alt="">
+        <img class="load-core" src="/assets/logo_core.png" alt="">
+      </div>
+      <p class="wordmark" aria-label="LotrProject"><b>LOTR</b>PROJECT</p>
+      <p class="load-title">Númenor rises from the sea</p>
+      <p class="load-status" id="loading-msg">Unrolling the map…</p>
+      <div class="load-bar"><span id="loading-bar"></span></div>
+    </div>
+    <p class="load-foot">The Land of the Star, before the Downfall</p>
+  </div>
+<script src="/map/three.min.js"></script><script src="/map/numenor.js"></script><script src="/site.js"></script></body></html>

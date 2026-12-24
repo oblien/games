@@ -16,7 +16,10 @@ async function choose(prompt) {
   }
 }
 
-if (args.includes('--verify')) {
+if (args.includes('--lotr-map')) {
+  const { openAtlas } = await import('./atlas.mjs');
+  await openAtlas(args.includes('--test'));
+} else if (args.includes('--verify')) {
   const { verify } = await import('./verify.mjs');
   await verify();
 } else if (args.includes('--test') || args.includes('--screenshots')) {

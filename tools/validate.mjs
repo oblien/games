@@ -136,6 +136,10 @@ for (const course of ['Morzine', 'Whistler', 'Fort William', 'Andorre', 'Val di 
   );
 }
 
+for (const mode of ['Rally', 'Sprint']) {
+  test('minus-34', mode + ' as guest', ['#driverSkip', '#choose' + mode, 'drive'],
+    mode === 'Sprint' ? /[1-9]\d*\s*\/\s*2500 m/i : /ENDLESS RALLY/i);
+}
 test(
   'crystal-garden',
   'Grow and record a mineral over seven days',
@@ -185,7 +189,18 @@ async function run(browser, item, capture) {
         await p.waitForTimeout(step);
         continue;
       }
-      if (step === 'forage') {
+      if (step === 'drive') {
+        await p.locator('#meters').waitFor({ state: 'visible' });
+        await p.keyboard.down('ArrowUp');
+        try {
+          await p.waitForFunction(() =>
+            parseInt(document.querySelector('#meters').innerText, 10) >= 20 &&
+            Number(document.querySelector('#kmh').innerText) >= 20,
+          );
+        } finally {
+          await p.keyboard.up('ArrowUp');
+        }
+      } else if (step === 'forage') {
         await p.keyboard.down('w');
         try {
           await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Ramasser'));

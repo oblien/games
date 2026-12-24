@@ -6,11 +6,14 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 
 **Offline** tracks tested local play. **Oblien release** tracks publication by Oblien. **Unconfirmed** means the publication status hasn’t been recorded. **Online** tracks our own network integration.
 
+[LotrProject offline maps](maps/lotrproject/) are available separately from the game catalog.
+
 <!-- catalog:start -->
-**21 games** · 24 editions · 24 ready offline · 0 confirmed releases · 0 live online
+**22 games** · 25 editions · 25 ready offline · 0 confirmed releases · 0 live online
 
 | Gameplay | Game | Offline | Oblien release | Online |
 | :--- | :--- | :--- | :--- | :--- |
+| <a href="screenshots/minus-34.jpg"><img src="screenshots/minus-34.jpg" width="192" title="−34° Endless Rally" alt="−34° Endless Rally gameplay"></a> | <a href="games/minus-34"><strong>−34° Endless Rally</strong></a><br><code>minus-34</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/ants-of-empire.jpg"><img src="screenshots/ants-of-empire.jpg" width="192" title="Ants of Empire" alt="Ants of Empire gameplay"></a> | <a href="games/ants-of-empire"><strong>Ants of Empire</strong></a><br><code>ants-of-empire</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/archery.jpg"><img src="screenshots/archery.jpg" width="192" title="Archery" alt="Archery gameplay"></a> | <a href="games/archery"><strong>Archery</strong></a><br><code>archery</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/bicycle-kicks.jpg"><img src="screenshots/bicycle-kicks.jpg" width="192" title="Bicycle Kicks" alt="Bicycle Kicks gameplay"></a> | <a href="games/bicycle-kicks"><strong>Bicycle Kicks</strong></a><br><code>bicycle-kicks</code> | 🟢 Ready | Unconfirmed | Not started |
