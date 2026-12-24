@@ -1,0 +1,23 @@
+/* OWNER: ui role. Loading screen (boot.js). Only transform and opacity animate, so it stays smooth while the game builds. */
+#boot{position:fixed;inset:0;z-index:1000;overflow:hidden;background:linear-gradient(#22385f,#4c6286 60%,#4a3a2e);color:#fff3d6;transition:opacity .7s ease;user-select:none}
+#boot.out{opacity:0;pointer-events:none}
+#boot .boot-retry{margin-top:14px;padding:10px 20px;border:1px solid #dcbb82;border-radius:4px;background:#372115;color:#fff3d6;font:600 16px Georgia,serif;cursor:pointer}
+.boot-art,.boot-night{position:absolute;inset:0}
+.boot-art{transition:transform 1s cubic-bezier(.3,0,.2,1)}
+#boot.out .boot-art{transform:scale(1.07)}
+.boot-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:49% 100%;transform:scale(1.05);transform-origin:50% 60%;opacity:0;transition:opacity .5s ease-out,transform 1.4s ease-out;will-change:transform,opacity}
+.boot-art img.in{opacity:1}
+.boot-night{background:linear-gradient(#0e1637,#1d1a3c);opacity:.66;transition:opacity 1.2s linear;will-change:opacity}
+.boot-ui{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:18px;padding:110px clamp(20px,4vw,72px) calc(28px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#140e0ab8 55%,#140e0ae6)}
+.boot-title{margin:0;font:600 clamp(40px,5.4vw,84px)/1 Cinzel,Georgia,serif;letter-spacing:.1em;color:#fff3d6;text-shadow:0 2px 0 #5a3a1c,0 6px 22px #0d0a08c0}
+.boot-load{width:min(520px,100%)} /* left: Mindblown's cookie box sits bottom right */
+.boot-bar{position:relative;height:12px;margin:0 0 12px;border:1px solid #dcbb82;border-radius:2px;background:#120c07;box-shadow:0 0 0 3px #120c07bf,0 0 0 4px #91754c;overflow:hidden}
+.boot-bar i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#a8342b,#e4872e,#f2c14e);transition:transform .7s cubic-bezier(.25,.6,.3,1);will-change:transform}
+.boot-bar b{position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,#fff6,transparent);animation:boot-sheen 1.6s linear infinite}
+@keyframes boot-sheen{from{transform:translateX(-110%)}to{transform:translateX(440%)}}
+.boot-row{display:flex;justify-content:space-between;gap:16px;font:500 16px/1.4 Source,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+#boot.failed .boot-bar{display:none}#boot.failed .boot-row{justify-content:center}
+@media (max-aspect-ratio:1/1){.boot-ui{align-items:center}.boot-title{font-size:clamp(40px,13vw,84px);padding-left:.1em}}
+@media (max-height:500px){.boot-title{font-size:32px}.boot-load{width:min(380px,50%)}.boot-bar{margin-bottom:6px}.boot-ui{gap:10px;padding-top:50px;padding-bottom:16px}}
+@media (prefers-reduced-motion:reduce){.boot-art,.boot-art img{transition:none;transform:none!important}.boot-bar b{animation:none;opacity:0}}
+.reduce-motion .boot-art,.reduce-motion .boot-art img{transition:none;transform:none!important}.reduce-motion .boot-bar b{animation:none;opacity:0}

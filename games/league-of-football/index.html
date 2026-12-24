@@ -1,0 +1,2359 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>League of Football (LOF): Galactic 3v3 Soccer Game Unblocked</title>
+<meta name="description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/",
+    "three-motionbricks": "./vendor/motionbricks/index.mjs"
+  }
+}
+</script>
+<style>
+  :root {
+    --ink: #0f1728;
+    --brass: rgba(235, 198, 128, 0.72);
+    --panel: linear-gradient(155deg, rgba(18, 32, 56, 0.92), rgba(11, 20, 38, 0.94));
+    --panel-light: linear-gradient(155deg, rgba(28, 48, 82, 0.94), rgba(16, 29, 52, 0.96));
+    --cyan: #48e2f5;
+    --blue: #2d8ae8;
+    --gold: #f5c969;
+    --crimson: #e84862;
+    --mint: #5effb4;
+    --text: #faf5ea;
+    --muted: #a9bfd4;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #1458c4;
+    color: var(--text);
+    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+  }
+  canvas { display: block; touch-action: none; outline: none; }
+
+  /* ---- Full-Screen Key-Art Loading Cover (F0CPR2SN9B5) + Glowing Cyan Progress Loader ---- */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 24px 20px max(34px, calc(env(safe-area-inset-bottom, 20px) + 18px));
+    background: #0b1426 url('./assets/loading_cover.jpg') center 35% / cover no-repeat;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #loading-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(9, 16, 30, 0.22) 0%,
+      rgba(9, 16, 30, 0.08) 42%,
+      rgba(8, 16, 32, 0.72) 76%,
+      rgba(6, 12, 24, 0.94) 100%
+    );
+    pointer-events: none;
+  }
+  #loading-screen.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .loading-panel {
+    position: relative;
+    z-index: 1;
+    width: min(460px, 92vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .loading-title {
+    margin: 0;
+    font-size: clamp(22px, 4.5vw, 34px);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f4fbff;
+    text-shadow: 0 3px 0 #0a1528, 0 0 22px rgba(72, 226, 245, 0.65);
+  }
+  .loading-about {
+    max-width: 560px;
+    font: 500 12.5px/1.45 ui-sans-serif, system-ui, sans-serif;
+    color: rgba(226, 240, 255, 0.82);
+    text-align: center;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  }
+  .loading-about p { margin: 0 0 6px; }
+  @media (max-width: 640px) { .loading-about { font-size: 11px; line-height: 1.38; } }
+  .loading-sub {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #bceeff;
+  }
+  #loading-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--gold);
+    font-weight: 900;
+  }
+  .loading-bar-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(8, 18, 36, 0.85);
+    border: 2px solid var(--ink);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65), 0 0 14px rgba(45, 230, 255, 0.28);
+    overflow: hidden;
+  }
+  #loading-bar-fill {
+    height: 100%;
+    width: 6%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1b72ff, #38eaff, #a8f8ff);
+    box-shadow: 0 0 16px rgba(72, 226, 245, 0.85);
+    transition: width 0.18s ease;
+  }
+
+  /* ---- Top-Center Bespoke Mindy Arcane Hextech Broadcast Scoreboard ---- */
+  #hud-top {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top, 6px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  #scoreboard {
+    position: relative;
+    width: 344px;
+    height: 106px;
+    background: url('./assets/hud_scoreboard.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 6px 14px rgba(4, 10, 24, 0.65));
+  }
+  .team-pill {
+    position: absolute;
+    top: 40%;
+    height: 24%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 11px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: transparent;
+  }
+  .team-pill.blue {
+    left: 14%;
+    width: 28%;
+    color: #9bf6ff;
+  }
+  .team-pill.rival {
+    left: 58%;
+    width: 28%;
+    color: #ff94a8;
+  }
+  .team-pill .tag {
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    opacity: 0.88;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  .team-pill .num {
+    font-size: 21px;
+    line-height: 1;
+    min-width: 18px;
+    text-align: center;
+    color: #ffffff;
+    text-shadow: 0 0 12px currentColor, 0 2px 4px rgba(0, 0, 0, 0.95);
+  }
+  .team-pill.blue .num { color: #5ef6ff; }
+  .team-pill.rival .num { color: #ff5674; }
+  .team-pill.blue.is-mine {
+    background: linear-gradient(90deg, rgba(46, 232, 255, 0.28), rgba(46, 232, 255, 0.08));
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1.5px rgba(46, 232, 255, 0.85), 0 0 14px rgba(46, 232, 255, 0.45);
+  }
+  .team-pill.rival.is-mine {
+    background: linear-gradient(90deg, rgba(255, 59, 92, 0.08), rgba(255, 59, 92, 0.30));
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 59, 92, 0.88), 0 0 14px rgba(255, 59, 92, 0.45);
+  }
+  #team-banner-pill {
+    display: none;
+    margin-top: -10px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font: 900 10.5px/1.15 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(6px);
+  }
+  #team-banner-pill.visible { display: inline-flex; align-items: center; gap: 6px; }
+  #team-banner-pill.is-blue {
+    background: rgba(6, 28, 48, 0.88);
+    border: 1.5px solid #2ee8ff;
+    box-shadow: 0 0 16px rgba(46, 232, 255, 0.42), inset 0 0 10px rgba(46, 232, 255, 0.18);
+    color: #b8fbff;
+  }
+  #team-banner-pill.is-rival {
+    background: rgba(44, 8, 20, 0.90);
+    border: 1.5px solid #ff3b5c;
+    box-shadow: 0 0 16px rgba(255, 59, 92, 0.46), inset 0 0 10px rgba(255, 59, 92, 0.22);
+    color: #ffd0da;
+  }
+  #timer-block {
+    position: absolute;
+    left: 43.2%;
+    width: 13.6%;
+    top: 36%;
+    height: 30%;
+    display: grid;
+    place-items: center;
+    color: #ffd978;
+    font: 900 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.03em;
+    text-shadow: 0 0 8px rgba(255, 208, 92, 0.6), 0 1px 3px rgba(0, 0, 0, 0.95);
+  }
+  #load-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    background: var(--panel);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--cyan);
+    box-shadow: 0 3px 0 var(--ink);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  #load-pill.done {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    height: 0;
+    padding: 0;
+    border-width: 0;
+    overflow: hidden;
+  }
+  #mb-progress-wrap {
+    width: 82px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #mb-progress-bar {
+    height: 100%;
+    width: 6%;
+    background: linear-gradient(90deg, #2de6ff, #ffcf4a);
+    transition: width 0.2s ease;
+  }
+
+  /* ---- Top-Right Collapsed Help Button & Drawer ---- */
+  #hud-help-wrap {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top, 12px));
+    right: max(12px, env(safe-area-inset-right, 12px));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .hud-top-right-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .hud-top-right-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #mp-bar {
+    display: none;
+    align-items: center;
+    gap: 5px;
+  }
+  #mp-bar.visible { display: flex; }
+  #mp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: linear-gradient(155deg, rgba(12, 22, 42, 0.92), rgba(7, 13, 26, 0.95));
+    border: 1.5px solid rgba(218, 178, 96, 0.78);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    color: #eaf7ff;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  #mp-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8aa4c2;
+    box-shadow: 0 0 6px currentColor;
+  }
+  #mp-status-pill.live #mp-status-dot {
+    background: #48ffaa;
+    box-shadow: 0 0 9px #48ffaa;
+  }
+  #btn-copy-invite {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 9px;
+    border: 1.5px solid rgba(72, 226, 245, 0.72);
+    background: rgba(10, 22, 44, 0.90);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    color: #8df6ff;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #btn-copy-invite.visible { display: inline-flex; }
+  #btn-copy-invite:hover { filter: brightness(1.15); }
+  .mobile-top-pills {
+    display: none;
+    align-items: center;
+    gap: 5px;
+  }
+  .top-mini-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(112, 224, 255, 0.52);
+    background: rgba(11, 20, 38, 0.72);
+    backdrop-filter: blur(6px);
+    color: #e6f4ff;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .top-mini-pill.active {
+    background: rgba(34, 152, 228, 0.85);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  #btn-pause-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(16, 30, 56, 0.92), rgba(9, 18, 36, 0.96));
+    color: #eaf6ff;
+    font: 900 11px/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--ink), 0 8px 18px rgba(4, 10, 24, 0.42);
+    transition: transform 0.12s ease, border-color 0.15s ease, filter 0.15s ease;
+  }
+  #btn-pause-menu:hover {
+    border-color: #ffd978;
+    filter: brightness(1.14);
+    transform: translateY(-1px);
+  }
+  #btn-pause-menu .menu-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: rgba(255, 212, 92, 0.22);
+    border: 1px solid rgba(255, 212, 92, 0.72);
+    color: #ffe28a;
+    font-size: 10px;
+    font-weight: 900;
+  }
+
+  /* ---- V31 Arcane Hextech ESC Pause Menu (#pause-menu) ---- */
+  #pause-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(6, 14, 30, 0.62) 0%, rgba(3, 7, 16, 0.86) 100%);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+  #pause-menu.open { display: flex; }
+  .pause-card {
+    width: min(370px, calc(100vw - 28px));
+    padding: 24px 22px 20px;
+    border-radius: 18px;
+    background: linear-gradient(168deg, rgba(10, 18, 36, 0.96) 0%, rgba(7, 12, 24, 0.98) 100%);
+    border: 1.8px solid rgba(226, 186, 98, 0.72);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 28px rgba(46, 232, 255, 0.22), inset 0 1px 0 rgba(255, 236, 176, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    text-align: center;
+  }
+  .pause-kicker {
+    font: 900 10px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.22em;
+    color: #e6c16a;
+    text-transform: uppercase;
+  }
+  .pause-title {
+    margin: 0;
+    font: 900 26px/1.05 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    color: #f4fbff;
+    text-shadow: 0 0 16px rgba(46, 232, 255, 0.5), 0 2px 0 #071022;
+  }
+  #pause-subtitle {
+    margin: 0 0 6px;
+    font: 800 10.5px/1.35 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.09em;
+    color: #7eeeff;
+    text-transform: uppercase;
+  }
+  #pause-subtitle.live-mp { color: #ffd86e; }
+  .pause-btn {
+    appearance: none;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(110, 210, 255, 0.42);
+    background: linear-gradient(180deg, rgba(18, 34, 62, 0.90) 0%, rgba(10, 20, 40, 0.95) 100%);
+    color: #e8f6ff;
+    font: 900 12.5px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(2, 6, 16, 0.5);
+    transition: transform 0.12s ease, border-color 0.14s ease, filter 0.14s ease;
+  }
+  .pause-btn:hover {
+    border-color: rgba(255, 214, 102, 0.88);
+    filter: brightness(1.14);
+    transform: translateY(-1px);
+  }
+  .pause-btn:active { transform: translateY(1px); }
+  .pause-music {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 14px; border-radius: 11px; box-sizing: border-box;
+    border: 1.5px solid rgba(110, 210, 255, 0.42);
+    background: linear-gradient(180deg, rgba(18, 34, 62, 0.90) 0%, rgba(10, 20, 40, 0.95) 100%);
+    color: #e8f6ff; font: 900 12.5px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.11em;
+  }
+  .pause-music input { flex: 1; min-width: 0; accent-color: #ffd666; height: 22px; }
+  .pause-music span { min-width: 3.4em; text-align: right; }
+  .picker-music-btn {
+    appearance: none; cursor: pointer; padding: 6px 11px; border-radius: 999px;
+    border: 1.5px solid rgba(110, 210, 255, 0.42); background: rgba(10, 20, 40, 0.78);
+    color: #e8f6ff; font: 800 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.1em;
+  }
+  .picker-music-btn.muted { color: #ff8da4; border-color: rgba(255, 92, 124, 0.55); }
+  .pause-btn.primary {
+    border-color: #ffd978;
+    background: linear-gradient(135deg, #1bb8e8 0%, #2ee8ff 52%, #ffd978 100%);
+    color: #061426;
+    box-shadow: 0 0 20px rgba(46, 232, 255, 0.45), 0 5px 16px rgba(0, 0, 0, 0.55);
+  }
+  .pause-btn.muted {
+    border-color: rgba(255, 90, 120, 0.72);
+    color: #ffb8c6;
+  }
+  .pause-foot {
+    margin-top: 4px;
+    font: 700 10px/1.2 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    color: rgba(180, 210, 238, 0.72);
+  }
+  #btn-help {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink);
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  #btn-help:hover { background: var(--panel-light); }
+  #btn-help:active { transform: translateY(1px); }
+  #btn-help .q-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--cyan);
+    color: var(--ink);
+    font-weight: 900;
+    font-size: 11px;
+  }
+  #help-drawer {
+    width: min(326px, calc(100vw - 24px));
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 0 5px 0 var(--ink), 0 12px 26px rgba(8, 20, 44, 0.42);
+  }
+  #help-drawer[hidden] { display: none; }
+  .help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .help-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  #help-close-btn {
+    appearance: none;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(110, 210, 255, 0.45);
+    background: rgba(12, 24, 46, 0.88);
+    color: #e8f6ff;
+    font: 900 15px/1 ui-sans-serif, system-ui, sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #help-close-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .kb-preset-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .kb-preset-btn {
+    flex: 1;
+    appearance: none;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(110, 210, 255, 0.36);
+    background: rgba(14, 28, 52, 0.88);
+    color: #cde6ff;
+    font: 800 10.5px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .kb-preset-btn:hover { border-color: var(--cyan); color: #fff; }
+  .kb-preset-btn.active {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(45, 138, 232, 0.55), rgba(72, 226, 245, 0.35));
+    color: #fff;
+    box-shadow: 0 0 10px rgba(72, 226, 245, 0.35);
+  }
+  .kb-hint {
+    margin: 0 0 8px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  #controls-rebind-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: min(330px, 46vh);
+    overflow-y: auto;
+    padding-right: 3px;
+    margin-bottom: 6px;
+  }
+  .kb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(10, 20, 38, 0.58);
+    border: 1px solid rgba(110, 210, 255, 0.16);
+  }
+  .kb-action-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .kb-action-lbl {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .kb-action-note {
+    font-size: 9.5px;
+    color: var(--muted);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kb-btn {
+    flex-shrink: 0;
+    appearance: none;
+    cursor: pointer;
+    min-width: 68px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(110, 210, 255, 0.45);
+    background: #1b3864;
+    color: #fff;
+    font: 800 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+    transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+  }
+  .kb-btn:hover { border-color: var(--cyan); background: #244a82; }
+  .kb-btn.listening {
+    border-color: var(--cyan);
+    background: rgba(40, 198, 232, 0.28);
+    color: var(--cyan);
+    box-shadow: 0 0 12px rgba(72, 226, 245, 0.65);
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .controls-grid b { color: var(--text); font-weight: 700; }
+  kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    margin-right: 2px;
+    border-radius: 5px;
+    border: 1.5px solid var(--ink);
+    background: #23477c;
+    color: #fff;
+    font: 800 9.5px/15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* ---- Bottom-Left Bespoke Mindy Arcane Hextech Striker Plate ---- */
+  #hud-player {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 12px));
+    bottom: max(10px, env(safe-area-inset-bottom, 10px));
+    width: 304px;
+    height: 136px;
+    background: url('./assets/hud_player_plate.webp') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 6px 16px rgba(4, 10, 24, 0.72));
+    z-index: 20;
+    pointer-events: none;
+  }
+  .hud-portrait-socket {
+    position: absolute;
+    left: 6.2%;
+    top: 21%;
+    width: 23.4%;
+    height: 54.5%;
+    clip-path: polygon(28% 0%, 72% 0%, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0% 72%, 0% 28%);
+    overflow: hidden;
+    background: #0a1426;
+  }
+  #hud-hero-portrait {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 16%;
+    display: block;
+  }
+  .hud-portrait-badge-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 2px 3px;
+    background: linear-gradient(180deg, rgba(6, 12, 24, 0), rgba(6, 12, 24, 0.94) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  #player-num-badge {
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--hero-accent, var(--cyan));
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  }
+  #active-player-label {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+  }
+  /* Top angled glowing cyan FLUX bar slot inside hud_player_plate.webp */
+  .hud-flux-slot {
+    position: absolute;
+    left: 35.6%;
+    top: 36.6%;
+    width: 53.0%;
+    height: 13.6%;
+    clip-path: polygon(0% 0%, 100% 0%, 93.5% 100%, 0% 100%);
+    background: rgba(6, 14, 28, 0.72);
+    overflow: hidden;
+  }
+  #flux-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #1284ff, #38ebff, #c0fbff);
+    box-shadow: inset 0 0 8px rgba(180, 250, 255, 0.75);
+    transition: width 0.06s linear;
+  }
+  #flux-fill.active {
+    background: linear-gradient(90deg, #38ebff, #ffe066, #ffffff);
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.9);
+  }
+  .slot-micro-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px 0 7px;
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #f4fbff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    pointer-events: none;
+  }
+  /* Bottom angled glowing golden ULT bar slot inside hud_player_plate.webp */
+  .hud-ult-slot {
+    position: absolute;
+    left: 33.8%;
+    top: 60.8%;
+    width: 55.2%;
+    height: 13.2%;
+    clip-path: polygon(5% 0%, 100% 0%, 93.5% 100%, 0% 100%);
+    background: rgba(8, 12, 22, 0.76);
+    overflow: hidden;
+  }
+  #ult-fill {
+    height: 100%;
+    width: 65%;
+    background: linear-gradient(90deg, #c66e0c, #ffca3a, #fff3a6);
+    box-shadow: inset 0 0 8px rgba(255, 240, 150, 0.75);
+    transition: width 0.1s linear;
+  }
+  #ult-fill.ready {
+    background: linear-gradient(90deg, #ff9918, #ffe55c, #ffffff);
+    animation: ultBarPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes ultBarPulse {
+    from { filter: brightness(1.0); }
+    to { filter: brightness(1.32); }
+  }
+  /* Subtle metadata pills above/below plate slots (preserved IDs for telemetry) */
+  .hud-plate-meta {
+    position: absolute;
+    left: 35.6%;
+    top: 19%;
+    width: 54%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #possession-label {
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #ffd978;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  #state-pill {
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #7bf4ff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+  }
+  /* Contextual Shot Charge Bar: illuminates cleanly along upper plate rim only while charging Shot! */
+  #shot-wrap {
+    position: absolute;
+    left: 35.6%;
+    top: 78%;
+    width: 52%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(6, 12, 24, 0.85);
+    border: 1px solid rgba(255, 204, 92, 0.65);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  #shot-wrap.visible { opacity: 1; }
+  #shot-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffcf4a, #ff5638);
+    transition: width 0.04s linear;
+  }
+  .hint-mobile { display: none; }
+
+  /* ---- Bottom-Right Desktop Bespoke Hextech Ability Bar (4 Hex Sockets + Glowing Circular ULT Medallion) ---- */
+  #hud-ability-bar {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right, 14px));
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    z-index: 22;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .hex-ability-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .hex-socket-btn {
+    position: relative;
+    appearance: none;
+    width: 52px;
+    height: 70px;
+    padding: 0;
+    border: none;
+    background: url('./assets/hud_hex_socket.webp') center / 100% 100% no-repeat;
+    color: #dcf7ff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    filter: drop-shadow(0 4px 10px rgba(4, 10, 24, 0.65));
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .hex-socket-btn:hover { filter: drop-shadow(0 0 10px rgba(72, 226, 245, 0.55)) brightness(1.12); transform: translateY(-2px); }
+  .hex-socket-btn:active { transform: scale(0.94); }
+  .hex-socket-btn.active {
+    filter: drop-shadow(0 0 14px var(--hero-accent, #38ebff)) brightness(1.25);
+  }
+  .hex-socket-btn.skill-btn {
+    border-radius: 8px;
+    filter: drop-shadow(0 0 8px var(--skill-accent, var(--hero-accent, #38ebff))) drop-shadow(0 4px 10px rgba(4, 10, 24, 0.72));
+  }
+  .hex-socket-btn.skill-btn svg {
+    stroke: var(--skill-accent, var(--hero-accent, #38ebff));
+    filter: drop-shadow(0 0 5px var(--skill-accent, var(--hero-accent, #38ebff)));
+  }
+  .hex-socket-btn.skill-btn.on-cd {
+    filter: drop-shadow(0 4px 10px rgba(4, 10, 24, 0.75)) saturate(0.35) brightness(0.68);
+  }
+  .hex-socket-btn.skill-btn.locked {
+    opacity: 0.52;
+    filter: grayscale(0.8) brightness(0.62);
+    cursor: default;
+  }
+  .hex-skill-cd {
+    position: absolute;
+    inset: 8px 6px;
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(to top, rgba(4, 9, 20, 0.84) calc(var(--cd-pct, 0) * 1%), rgba(4, 9, 20, 0.25) 0%);
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff6d2;
+    text-shadow: 0 1px 4px #000;
+    pointer-events: none;
+  }
+  .hex-socket-btn.on-cd .hex-skill-cd,
+  .hex-socket-btn.locked .hex-skill-cd { display: flex; }
+  .hex-socket-btn.locked .hex-skill-cd {
+    background: rgba(4, 9, 20, 0.76);
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    color: #ffd978;
+  }
+  /* Compact Lv + XP progress strip tucked cleanly under desktop hero plate */
+  #hud-xp-row {
+    position: absolute;
+    left: 26%;
+    right: 6%;
+    bottom: -14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(6, 12, 26, 0.84);
+    border: 1px solid rgba(226, 184, 92, 0.55);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+  #hud-lv-badge {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #ffd84d;
+    white-space: nowrap;
+  }
+  .hud-xp-track {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  #hud-xp-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--hero-accent, #38ebff), #ffd84d);
+    transition: width 0.22s ease;
+  }
+  #hud-xp-text {
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #cde6ff;
+    white-space: nowrap;
+  }
+  .char-card-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .char-skill-chip {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(8, 16, 32, 0.82);
+    border: 1px solid var(--card-accent, #38ebff);
+    color: #eef9ff;
+    white-space: nowrap;
+  }
+  .char-skill-chip.is-locked {
+    border-color: rgba(255, 216, 77, 0.5);
+    color: #ffd978;
+    opacity: 0.82;
+  }
+  /* Mobile compact tactical skills row neatly above #hud-touch (zero overlap!) */
+  #touch-skills-row {
+    display: none;
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right, 10px));
+    bottom: max(164px, calc(env(safe-area-inset-bottom, 14px) + 150px));
+    z-index: 26;
+    gap: 6px;
+    align-items: center;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .touch-skill-btn {
+    position: relative;
+    min-width: 72px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--skill-accent, var(--hero-accent, #38ebff));
+    background: linear-gradient(160deg, rgba(10, 18, 36, 0.90), rgba(5, 10, 22, 0.94));
+    color: #f4fbff;
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), 0 0 10px rgba(56, 235, 255, 0.25);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .touch-skill-btn:active { transform: scale(0.93); }
+  .touch-skill-btn.on-cd { opacity: 0.62; filter: saturate(0.4); }
+  .touch-skill-btn.locked { opacity: 0.54; border-color: rgba(255, 216, 77, 0.5); color: #ffd978; }
+  .mobile-xp-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  #mobile-lv-badge {
+    font-size: 7.5px;
+    font-weight: 900;
+    color: #ffd84d;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .mobile-xp-track {
+    flex: 1;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #mobile-xp-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--hero-accent, #38ebff), #ffd84d);
+  }
+  .hex-socket-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: #8df6ff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px rgba(72, 226, 245, 0.65));
+  }
+  .hex-key-cap {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #ffd978;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    line-height: 1;
+  }
+  .hex-ability-lbl {
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #d6ecff;
+    text-transform: uppercase;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  #btn-ult-desktop {
+    position: relative;
+    appearance: none;
+    width: 78px;
+    height: 78px;
+    padding: 0;
+    border: none;
+    background: url('./assets/hud_ult_medallion.webp') center / 100% 100% no-repeat;
+    color: #fff6d0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 5px 14px rgba(4, 10, 24, 0.72));
+    transition: transform 0.14s ease, filter 0.18s ease;
+  }
+  #btn-ult-desktop .ult-ring-fill {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: conic-gradient(var(--hero-accent, #ffd84d) calc(var(--ult-pct, 85) * 1%), rgba(12, 22, 42, 0.25) 0%);
+    opacity: 0.42;
+    pointer-events: none;
+  }
+  #btn-ult-desktop .ult-core {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  #btn-ult-desktop svg {
+    width: 24px;
+    height: 24px;
+    stroke: #ffe06b;
+    fill: none;
+    stroke-width: 2.1;
+    filter: drop-shadow(0 0 6px rgba(255, 212, 82, 0.8));
+  }
+  #ult-desktop-pct {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fff4c2;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+  }
+  #btn-ult-desktop.ready {
+    filter: drop-shadow(0 0 18px var(--hero-accent, #ffd84d)) drop-shadow(0 0 8px #ffffff) brightness(1.18);
+    animation: ultMedallionGlow 1.1s ease-in-out infinite alternate;
+  }
+  #btn-ult-desktop.ready .ult-ring-fill { opacity: 0.78; }
+  @keyframes ultMedallionGlow {
+    from { transform: scale(1.0); }
+    to { transform: scale(1.055); }
+  }
+
+  /* ---- Essential Touch / Small-Screen Controls ONLY (Hidden on Desktop!) ---- */
+  /* ---- V22 Hextech Mobile Controls (Left: Compact Plate + Joystick; Right: 4+1 Hextech Medallions) ---- */
+  #touch-left-cluster {
+    display: none;
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 12px));
+    bottom: max(16px, env(safe-area-inset-bottom, 16px));
+    z-index: 26;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    touch-action: none;
+  }
+  #mobile-mini-hud {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 114px;
+    padding: 4px 8px 5px;
+    background: linear-gradient(160deg, rgba(10, 18, 34, 0.84), rgba(6, 11, 22, 0.90));
+    border: 1.5px solid rgba(218, 174, 88, 0.72);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    pointer-events: none;
+  }
+  .mobile-mini-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: #f4faff;
+    text-transform: uppercase;
+  }
+  #mobile-mini-flux-pct {
+    font-size: 8.5px;
+    color: var(--hero-accent, var(--cyan));
+  }
+  .mobile-mini-track {
+    height: 5px;
+    width: 100%;
+    background: rgba(6, 12, 24, 0.85);
+    overflow: hidden;
+  }
+  #mobile-energy-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--hero-accent, #38ebff), #ffffff);
+    transition: width 0.08s linear;
+  }
+  #touch-joy {
+    display: flex;
+    position: relative;
+    width: 106px;
+    height: 106px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.07), rgba(10, 18, 34, 0.44));
+    border: 2px solid rgba(220, 182, 104, 0.56);
+    box-shadow: inset 0 0 18px rgba(72, 226, 245, 0.18), 0 6px 20px rgba(4, 10, 22, 0.42);
+    backdrop-filter: blur(4px);
+    touch-action: none;
+    align-items: center;
+    justify-content: center;
+  }
+  #touch-joy::before {
+    content: "";
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 224, 148, 0.30);
+    pointer-events: none;
+  }
+  #touch-joy-knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 244, 210, 0.82), rgba(72, 226, 245, 0.62));
+    border: 2px solid rgba(242, 206, 128, 0.86);
+    box-shadow: 0 3px 12px rgba(8, 22, 46, 0.48), 0 0 14px rgba(72, 226, 245, 0.42);
+    pointer-events: none;
+    will-change: transform;
+  }
+  #hud-touch {
+    display: none;
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right, 10px));
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    z-index: 25;
+    width: 186px;
+    height: 158px;
+    touch-action: none;
+  }
+  #hud-touch button {
+    position: absolute;
+    border: none;
+    background: url('./assets/hud_hex_socket.webp') center / 100% 100% no-repeat;
+    color: #eef9ff;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    filter: drop-shadow(0 4px 10px rgba(4, 10, 24, 0.68));
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.05;
+    padding: 0;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  #hud-touch button:active { transform: scale(0.93); }
+  #touch-shoot {
+    right: 2px;
+    bottom: 0;
+    width: 60px;
+    height: 82px;
+    font-size: 10.5px !important;
+    color: #ff98ad !important;
+    filter: drop-shadow(0 0 10px rgba(255, 72, 104, 0.55)) drop-shadow(0 4px 10px rgba(4, 10, 24, 0.7)) !important;
+  }
+  #touch-pass {
+    right: 66px;
+    bottom: 2px;
+    width: 52px;
+    height: 70px;
+    color: #84f2ff !important;
+  }
+  #touch-aim {
+    right: 122px;
+    top: 8px;
+    width: 50px;
+    height: 66px;
+    color: #ffd27a !important;
+  }
+  #touch-jump {
+    right: 4px;
+    top: 0;
+    width: 52px;
+    height: 70px;
+    color: #8bffdf !important;
+  }
+  #touch-power {
+    right: 64px;
+    top: 8px;
+    width: 50px;
+    height: 68px;
+    color: var(--hero-accent, #5ef6ff) !important;
+  }
+  #touch-power.active {
+    color: #fff6c2 !important;
+    filter: drop-shadow(0 0 16px var(--hero-accent, #38ebff)) brightness(1.3) !important;
+  }
+  #touch-ult {
+    left: 0;
+    bottom: 18px;
+    width: 66px;
+    height: 66px;
+    background: url('./assets/hud_ult_medallion.webp') center / 100% 100% no-repeat !important;
+    color: #ffe88a !important;
+    font-size: 9px !important;
+    opacity: 0.72;
+  }
+  #touch-ult.ready {
+    opacity: 1;
+    color: #ffffff !important;
+    filter: drop-shadow(0 0 16px var(--hero-accent, #ffd84d)) drop-shadow(0 0 6px #ffffff) brightness(1.22) !important;
+    animation: ultMedallionGlow 1.1s ease-in-out infinite alternate;
+  }
+
+  #ult-screen-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255, 226, 110, 0.0) 0%, rgba(255, 198, 56, 0.14) 68%, rgba(255, 168, 36, 0.34) 100%);
+    transition: opacity 0.24s ease-out;
+  }
+  #ult-screen-flash.active {
+    opacity: 1;
+    transition: opacity 0.05s ease-in;
+  }
+
+  /* ---- V19 Roblox-Simple POV 1-Line Translucent Bottom Control Bar ---- */
+  #pov-bar {
+    display: none;
+    position: fixed;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    transform: translateX(-50%);
+    z-index: 22;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(8, 14, 28, 0.68);
+    border: 1px solid rgba(112, 224, 255, 0.42);
+    backdrop-filter: blur(6px);
+    color: #e4f3ff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(4, 8, 20, 0.45);
+  }
+  body.pov-active #pov-bar { display: flex; }
+  body.picker-open #pov-bar { display: none !important; }
+
+  /* ---- Crisp Cartoon Broadcast Action Toast (High-Contrast Dark Pill + Outline) ---- */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: max(156px, 22%);
+    transform: translate(-50%, -50%) scale(0.92);
+    padding: 8px 22px;
+    border-radius: 999px;
+    background: rgba(6, 12, 26, 0.82);
+    border: 1.5px solid var(--toast-accent, #2de6ff);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.68), inset 0 0 12px rgba(0, 0, 0, 0.45), 0 0 22px rgba(6, 14, 30, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: clamp(18px, 3.2vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    color: #ffffff;
+    -webkit-text-stroke: 1.25px rgba(4, 10, 22, 0.94);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 0 #040a16, 0 0 10px rgba(0, 0, 0, 0.92), 0 0 16px var(--toast-accent, #2de6ff);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 25;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* ---- V27 Subtle Cyan AUTO-CHASE HUD Tag ---- */
+  #auto-chase-tag {
+    display: none;
+    margin-top: 4px;
+    padding: 3px 12px;
+    background: linear-gradient(155deg, rgba(10, 34, 62, 0.90), rgba(6, 18, 38, 0.94));
+    border: 1.5px solid rgba(72, 236, 255, 0.85);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    color: #7ef8ff;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    box-shadow: 0 0 14px rgba(56, 235, 255, 0.42);
+    pointer-events: none;
+  }
+  #auto-chase-tag.visible { display: inline-block; }
+
+  /* ---- V26 Arcane Hextech Full-Time & Play Again Overlay ---- */
+  #fulltime-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 48;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(8, 16, 36, 0.62), rgba(4, 8, 18, 0.82));
+    backdrop-filter: blur(5px);
+    pointer-events: auto;
+  }
+  #fulltime-overlay.visible { display: flex; }
+  .ft-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: min(360px, 88vw);
+    padding: 22px 28px;
+    background: linear-gradient(160deg, rgba(13, 24, 48, 0.96), rgba(7, 13, 28, 0.98));
+    border: 2px solid rgba(218, 178, 96, 0.88);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    box-shadow: 0 0 36px rgba(56, 235, 255, 0.28), 0 18px 42px rgba(0, 0, 0, 0.72);
+    text-align: center;
+  }
+  #ft-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #ffe399;
+    text-shadow: 0 2px 14px rgba(255, 206, 86, 0.55);
+  }
+  #ft-score {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #ffffff;
+  }
+  #ft-winner {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: #5ef5ff;
+  }
+  #btn-play-again {
+    margin-top: 6px;
+    padding: 11px 28px;
+    border: 2px solid #7ef6ff;
+    background: linear-gradient(135deg, #1b9cf0, #0d5db8);
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(72, 226, 245, 0.52);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  #btn-play-again:hover { filter: brightness(1.16); transform: translateY(-1px); }
+  #btn-play-again:active { transform: translateY(1px); }
+  #ft-countdown {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #9ec0e2;
+  }
+  body.tutorial-active #toast {
+    top: 218px;
+    font-size: clamp(20px, 2.6vw, 28px);
+    max-width: 90vw;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  /* ---- V21 Full-Height 3-Panel Arcane Splash-Art Character Select Screen ---- */
+  #char-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: none;
+    flex-direction: column;
+    justify-content: stretch;
+    align-items: center;
+    height: 100dvh;
+    max-height: 100vh;
+    overflow: hidden;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 16px max(12px, env(safe-area-inset-bottom, 12px));
+    background:
+      radial-gradient(ellipse 85% 55% at 50% 14%, rgba(28, 52, 98, 0.88), rgba(7, 12, 24, 0.97) 72%),
+      #060a14;
+    pointer-events: auto;
+  }
+  #char-picker.open { display: flex; }
+  .picker-shell {
+    width: min(1160px, 100%);
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .picker-header {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 4px;
+  }
+  .picker-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #f6fbff;
+    text-transform: uppercase;
+    text-shadow: 0 2px 12px rgba(45, 230, 255, 0.45);
+  }
+  .picker-sub {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--selected-accent, var(--cyan));
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(10, 20, 38, 0.86);
+    border: 1.5px solid var(--selected-accent, var(--cyan));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--selected-accent, #38ebff) 32%, transparent);
+    white-space: nowrap;
+  }
+  .picker-cards {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px 4px;
+    align-items: stretch;
+  }
+  .char-card {
+    position: relative;
+    appearance: none;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 2px solid rgba(155, 198, 245, 0.24);
+    border-radius: 10px;
+    background: #0a1222;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    box-shadow: 0 8px 24px rgba(2, 6, 16, 0.68);
+    transform-origin: center center;
+  }
+  .char-poster-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.60) saturate(0.76);
+    transform: scale(1.01);
+    transition: filter 0.24s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .char-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 10, 22, 0.24) 0%, rgba(6, 10, 22, 0.04) 36%, rgba(6, 10, 22, 0.28) 100%);
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.22s ease;
+  }
+  .char-card:hover .char-poster-img {
+    filter: brightness(0.86) saturate(0.95);
+    transform: scale(1.03);
+  }
+  .char-card:hover {
+    border-color: color-mix(in srgb, var(--card-accent, #38ebff) 72%, #ffffff);
+  }
+  .char-card.selected {
+    z-index: 3;
+    transform: scale(1.016);
+    border: 2.5px solid var(--card-accent, var(--cyan));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+      0 0 26px var(--card-glow, rgba(56, 235, 255, 0.62)),
+      0 12px 30px rgba(2, 6, 16, 0.78);
+  }
+  .char-card.selected::before {
+    opacity: 0.28;
+  }
+  .char-card.selected .char-poster-img {
+    filter: brightness(1.04) saturate(1.08);
+    transform: scale(1.025);
+  }
+  .char-selected-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(6, 12, 24, 0.84);
+    border: 1.5px solid var(--card-accent, var(--cyan));
+    color: var(--card-accent, var(--cyan));
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+    box-shadow: 0 0 12px var(--card-glow, rgba(56, 235, 255, 0.45));
+  }
+  .char-card.selected .char-selected-pill {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .char-poster-scrim {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 46px 14px 13px;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 10, 22, 0) 0%,
+      rgba(6, 10, 22, 0.56) 30%,
+      rgba(6, 10, 22, 0.90) 68%,
+      rgba(5, 8, 18, 0.97) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .char-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .char-card-name {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    line-height: 1.05;
+  }
+  .char-card-num {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(8, 16, 30, 0.84);
+    border: 1.5px solid var(--card-accent, var(--cyan));
+    color: var(--card-accent, var(--cyan));
+    flex-shrink: 0;
+  }
+  .char-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .char-card-role {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ebf6ff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  }
+  .char-card-flux {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--card-accent, var(--cyan));
+    text-transform: uppercase;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--card-accent, #38ebff) 55%, transparent);
+  }
+  .char-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 3px;
+  }
+  .char-stat-row {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    gap: 7px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #c2d6ea;
+  }
+  .char-stat-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .char-stat-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--card-accent, var(--cyan)), #ffffff);
+    box-shadow: 0 0 8px var(--card-glow, rgba(56, 235, 255, 0.55));
+  }
+  .picker-actions {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    padding-top: 2px;
+  }
+  .picker-btn {
+    appearance: none;
+    border-radius: 11px;
+    padding: 11px 24px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 2px solid var(--ink);
+    box-shadow: 0 4px 0 var(--ink), 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: transform 0.12s ease, filter 0.12s ease;
+    white-space: nowrap;
+  }
+  .picker-btn:hover { filter: brightness(1.08); }
+  .picker-btn:active { transform: translateY(2px); }
+  .picker-btn.primary {
+    background: linear-gradient(135deg, #32e6ff, #2484e8);
+    color: #061120;
+    border-color: #a8f7ff;
+  }
+  .picker-btn.secondary {
+    background: rgba(15, 27, 50, 0.94);
+    color: #eef6ff;
+    border-color: rgba(145, 200, 255, 0.55);
+  }
+
+  /* ---- V16 Non-Blocking Solo Tutorial HUD ---- */
+  #tutorial-hud {
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top, 10px) + 52px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 22;
+    width: min(560px, calc(100vw - 24px));
+    background: linear-gradient(155deg, rgba(14, 28, 52, 0.92), rgba(9, 18, 36, 0.94));
+    border: 2px solid rgba(72, 226, 245, 0.72);
+    border-radius: 14px;
+    padding: 9px 12px;
+    box-shadow: 0 8px 24px rgba(5, 12, 26, 0.56);
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #tutorial-hud.active { display: flex; }
+  .tut-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .tut-badge {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #071222;
+    background: var(--cyan);
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .tut-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.03em;
+    flex: 1;
+  }
+  .tut-skip-btn {
+    pointer-events: auto;
+    appearance: none;
+    background: rgba(24, 42, 74, 0.95);
+    color: #d6eeff;
+    border: 1.5px solid rgba(110, 210, 255, 0.55);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tut-skip-btn:hover { border-color: #fff; color: #fff; }
+  .tut-hint {
+    font-size: 12px;
+    font-weight: 700;
+    color: #d7ecff;
+    line-height: 1.3;
+  }
+  .tut-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .tut-pill {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-align: center;
+    padding: 3px 5px;
+    border-radius: 7px;
+    background: rgba(7, 14, 28, 0.72);
+    border: 1px solid rgba(130, 180, 230, 0.28);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tut-pill.current {
+    border-color: var(--cyan);
+    color: #fff;
+    background: rgba(26, 72, 118, 0.85);
+  }
+  .tut-pill.done {
+    border-color: var(--mint);
+    color: #071916;
+    background: var(--mint);
+  }
+  #tut-enter-match-btn {
+    display: none;
+    pointer-events: auto;
+    align-self: center;
+    margin-top: 2px;
+    padding: 8px 18px;
+    font-size: 12px;
+  }
+  #tut-enter-match-btn.show { display: inline-block; }
+
+  #btn-open-picker {
+    margin-top: 10px;
+    width: 100%;
+    appearance: none;
+    border: 1.5px solid var(--cyan);
+    border-radius: 9px;
+    padding: 7px 10px;
+    background: linear-gradient(135deg, rgba(32, 116, 198, 0.9), rgba(16, 48, 92, 0.95));
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #btn-open-picker:hover { filter: brightness(1.12); }
+
+  @media (max-width: 760px), (pointer: coarse) {
+    #touch-left-cluster { display: flex; }
+    #hud-touch { display: block; }
+    #touch-skills-row { display: flex; }
+    .mobile-top-pills { display: flex; }
+    .hint-desktop { display: none; }
+    .hint-mobile { display: inline; }
+    #hud-player { display: none !important; }
+    #hud-ability-bar { display: none !important; }
+    #pov-bar { display: none !important; }
+    #scoreboard { width: 244px; height: 75px; }
+    .team-pill { padding: 0 6px; }
+    .team-pill .tag { font-size: 7.5px; }
+    .team-pill .num { font-size: 16px; }
+    #timer-block { font-size: 10px; }
+    #btn-help span.help-txt,
+    #btn-pause-menu span.help-txt { display: none; }
+    #mp-bar { position: fixed; top: 64px; left: 10px; right: auto; z-index: 25; }
+    #mp-status-pill { padding: 4px 8px; font-size: 10px; }
+    #btn-copy-invite { padding: 4px 7px; font-size: 10px; }
+    #help-drawer { width: min(264px, calc(100vw - 24px)); }
+    #toast {
+      font-size: clamp(16px, 4.6vw, 24px);
+      max-width: 92vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.15;
+      top: max(136px, 23%);
+    }
+    body.tutorial-active #toast { top: 245px; }
+    #char-picker {
+      padding: max(8px, env(safe-area-inset-top, 8px)) 8px max(10px, env(safe-area-inset-bottom, 10px));
+    }
+    .picker-shell { gap: 6px; }
+    .picker-header { flex-direction: column; align-items: center; gap: 4px; padding: 0; }
+    .picker-title { font-size: 14px; letter-spacing: 0.1em; }
+    .picker-sub { font-size: 10px; padding: 2px 9px; }
+    .picker-cards { gap: 4px; padding: 6px 3px; }
+    .char-card { border-radius: 8px; }
+    .char-selected-pill { top: 6px; right: 6px; padding: 2px 5px; font-size: 7.5px; letter-spacing: 0.06em; }
+    .char-poster-scrim { padding: 34px 6px 8px; gap: 3px; }
+    .char-card-top { gap: 3px; }
+    .char-card-name { font-size: 12.5px; letter-spacing: 0.04em; }
+    .char-card-num { font-size: 9px; padding: 1px 5px; }
+    .char-card-meta { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .char-card-role { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .char-card-flux { font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .char-stats { gap: 3px; margin-top: 2px; }
+    .char-stat-row { grid-template-columns: 31px 1fr; gap: 4px; font-size: 7.5px; letter-spacing: 0.02em; }
+    .char-stat-track { height: 4px; }
+    .picker-actions { gap: 7px; width: 100%; }
+    .picker-btn { flex: 1 1 auto; min-width: 0; padding: 10px 8px; font-size: 10.5px; letter-spacing: 0.03em; }
+    #tutorial-hud {
+      top: max(92px, calc(env(safe-area-inset-top, 10px) + 84px));
+      padding: 7px 9px;
+      gap: 4px;
+    }
+    .tut-title { font-size: 12px; }
+    .tut-hint { font-size: 10.5px; }
+    .tut-pills { grid-template-columns: repeat(2, 1fr); }
+  }
+  body.mobile-mode #touch-left-cluster { display: flex; }
+  body.mobile-mode #hud-touch { display: block; }
+  body.mobile-mode #touch-skills-row { display: flex; }
+  body.mobile-mode .mobile-top-pills { display: flex; }
+  body.mobile-mode .hint-desktop { display: none; }
+  body.mobile-mode .hint-mobile { display: inline; }
+  body.mobile-mode #hud-player { display: none !important; }
+  body.mobile-mode #hud-ability-bar { display: none !important; }
+  body.mobile-mode #pov-bar { display: none !important; }
+  body.mobile-mode #scoreboard { width: 244px; height: 75px; }
+  body.mobile-mode .team-pill { padding: 0 6px; }
+  body.mobile-mode .team-pill .tag { font-size: 7.5px; }
+  body.mobile-mode .team-pill .num { font-size: 16px; }
+  body.mobile-mode #timer-block { font-size: 10px; }
+  body.mobile-mode #mp-bar { position: fixed; top: 64px; left: 10px; right: auto; z-index: 25; }
+  body.mobile-mode #mp-status-pill { padding: 4px 8px; font-size: 10px; }
+  body.mobile-mode #btn-copy-invite { padding: 4px 7px; font-size: 10px; }
+  body.mobile-mode #char-picker {
+    padding: max(8px, env(safe-area-inset-top, 8px)) 8px max(10px, env(safe-area-inset-bottom, 10px));
+  }
+  body.mobile-mode .picker-shell { gap: 6px; }
+  body.mobile-mode .picker-header { flex-direction: column; align-items: center; gap: 4px; padding: 0; }
+  body.mobile-mode .picker-title { font-size: 14px; letter-spacing: 0.1em; }
+  body.mobile-mode .picker-sub { font-size: 10px; padding: 2px 9px; }
+  body.mobile-mode .picker-cards { gap: 4px; padding: 6px 3px; }
+  body.mobile-mode .char-card { border-radius: 8px; }
+  body.mobile-mode .char-selected-pill { top: 6px; right: 6px; padding: 2px 5px; font-size: 7.5px; letter-spacing: 0.06em; }
+  body.mobile-mode .char-poster-scrim { padding: 34px 6px 8px; gap: 3px; }
+  body.mobile-mode .char-card-top { gap: 3px; }
+  body.mobile-mode .char-card-name { font-size: 12.5px; letter-spacing: 0.04em; }
+  body.mobile-mode .char-card-num { font-size: 9px; padding: 1px 5px; }
+  body.mobile-mode .char-card-meta { flex-direction: column; align-items: flex-start; gap: 1px; }
+  body.mobile-mode .char-card-role { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.mobile-mode .char-card-flux { font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body.mobile-mode .char-stats { gap: 3px; margin-top: 2px; }
+  body.mobile-mode .char-stat-row { grid-template-columns: 31px 1fr; gap: 4px; font-size: 7.5px; letter-spacing: 0.02em; }
+  body.mobile-mode .char-stat-track { height: 4px; }
+  body.mobile-mode .picker-actions { gap: 7px; width: 100%; }
+  body.mobile-mode .picker-btn { flex: 1 1 auto; min-width: 0; padding: 10px 8px; font-size: 10.5px; letter-spacing: 0.03em; }
+  body.mobile-mode #tutorial-hud {
+    top: max(92px, calc(env(safe-area-inset-top, 10px) + 84px));
+    padding: 7px 9px;
+    gap: 4px;
+  }
+  body.mobile-mode .tut-pills { grid-template-columns: repeat(2, 1fr); }
+  body.mobile-mode #toast {
+    font-size: clamp(16px, 4.6vw, 24px);
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  body.mobile-mode.tutorial-active #toast { top: 245px; }
+  /* Mobile HUD v2: compact score, menu holds CAM/SW/INVITE/help, banner fades, thumb-grouped actions. */
+  .pause-btn.mobile-only { display: none; }
+  .pause-btn.mobile-only[hidden] { display: none !important; }
+  @media (max-width: 760px), (pointer: coarse) {
+    #scoreboard { width: 184px; height: 57px; }
+    .team-pill { padding: 0 4px; }
+    .team-pill .tag { font-size: 6.5px; letter-spacing: 0.06em; }
+    .team-pill .num { font-size: 13px; min-width: 12px; }
+    #timer-block { font-size: 8.5px; }
+    #mp-bar, #btn-help, .mobile-top-pills, .pause-foot { display: none !important; }
+    .pause-btn.mobile-only { display: block; }
+    #hud-help-wrap { top: max(8px, env(safe-area-inset-top, 8px)); right: max(8px, env(safe-area-inset-right, 8px)); }
+    #btn-pause-menu { padding: 6px 7px; border-width: 1.5px; box-shadow: 0 2px 0 var(--ink); }
+    #team-banner-pill { margin-top: 2px; padding: 2px 9px; font-size: 8.5px; letter-spacing: 0.08em; white-space: nowrap; transition: opacity 0.6s ease; }
+    #team-banner-pill.hud-faded { opacity: 0; }
+    #mobile-mini-hud { width: 96px; padding: 3px 6px 4px; }
+    .mobile-mini-top { font-size: 8.5px; }
+    #mobile-mini-flux-pct { font-size: 8px; }
+    .mobile-mini-track { height: 4px; }
+    #touch-joy { width: 100px; height: 100px; }
+    #hud-touch { width: 152px; height: 140px; }
+    #hud-touch button { font-size: 8.5px; }
+    #touch-shoot { right: 0; bottom: 0; top: auto; width: 60px; height: 80px; }
+    #touch-pass { right: 60px; bottom: 2px; top: auto; width: 46px; height: 62px; }
+    #touch-jump { right: 8px; bottom: 80px; top: auto; width: 46px; height: 60px; }
+    #touch-aim { right: 102px; bottom: 60px; top: auto; width: 44px; height: 58px; }
+    #touch-power { right: 56px; bottom: 66px; top: auto; width: 42px; height: 56px; }
+    #touch-ult { left: auto; right: 108px; bottom: 8px; top: auto; width: 44px; height: 44px; font-size: 7.5px !important; }
+  }
+  body.mobile-mode #scoreboard { width: 184px; height: 57px; }
+  body.mobile-mode .team-pill { padding: 0 4px; }
+  body.mobile-mode .team-pill .tag { font-size: 6.5px; letter-spacing: 0.06em; }
+  body.mobile-mode .team-pill .num { font-size: 13px; min-width: 12px; }
+  body.mobile-mode #timer-block { font-size: 8.5px; }
+  body.mobile-mode #mp-bar, body.mobile-mode #btn-help, body.mobile-mode .mobile-top-pills, body.mobile-mode .pause-foot { display: none !important; }
+  body.mobile-mode .pause-btn.mobile-only { display: block; }
+  body.mobile-mode #hud-help-wrap { top: max(8px, env(safe-area-inset-top, 8px)); right: max(8px, env(safe-area-inset-right, 8px)); }
+  body.mobile-mode #btn-pause-menu { padding: 6px 7px; border-width: 1.5px; box-shadow: 0 2px 0 var(--ink); }
+  body.mobile-mode #team-banner-pill { margin-top: 2px; padding: 2px 9px; font-size: 8.5px; letter-spacing: 0.08em; white-space: nowrap; transition: opacity 0.6s ease; }
+  body.mobile-mode #team-banner-pill.hud-faded { opacity: 0; }
+  body.mobile-mode #mobile-mini-hud { width: 96px; padding: 3px 6px 4px; }
+  body.mobile-mode .mobile-mini-top { font-size: 8.5px; }
+  body.mobile-mode #mobile-mini-flux-pct { font-size: 8px; }
+  body.mobile-mode .mobile-mini-track { height: 4px; }
+  body.mobile-mode #touch-joy { width: 100px; height: 100px; }
+  body.mobile-mode #hud-touch { width: 152px; height: 140px; }
+  body.mobile-mode #hud-touch button { font-size: 8.5px; }
+  body.mobile-mode #touch-shoot { right: 0; bottom: 0; top: auto; width: 60px; height: 80px; }
+  body.mobile-mode #touch-pass { right: 60px; bottom: 2px; top: auto; width: 46px; height: 62px; }
+  body.mobile-mode #touch-jump { right: 8px; bottom: 80px; top: auto; width: 46px; height: 60px; }
+  body.mobile-mode #touch-aim { right: 102px; bottom: 60px; top: auto; width: 44px; height: 58px; }
+  body.mobile-mode #touch-power { right: 56px; bottom: 66px; top: auto; width: 42px; height: 56px; }
+  body.mobile-mode #touch-ult { left: auto; right: 108px; bottom: 8px; top: auto; width: 44px; height: 44px; font-size: 7.5px !important; }
+  #pov-ball-arrow {
+    position: fixed; left: 0; top: 0; z-index: 24; display: none; pointer-events: none;
+    width: 0; height: 0; border-top: 13px solid transparent; border-bottom: 13px solid transparent;
+    border-left: 24px solid rgba(255, 255, 255, 0.92);
+    filter: drop-shadow(0 0 6px rgba(56, 235, 255, 0.85)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  }
+  #pov-ball-arrow.visible { display: block; }
+  #shot-power {
+    position: fixed; left: 0; top: 0; z-index: 25; display: none; pointer-events: none;
+    width: 64px; height: 9px; border-radius: 5px; overflow: hidden;
+    background: rgba(8, 16, 30, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 8px rgba(56, 235, 255, 0.6);
+  }
+  #shot-power.visible { display: block; }
+  #shot-power-fill { height: 100%; width: 0; background: linear-gradient(90deg, #38ebff, #ffd84d 70%, #ff5c4d); }
+  #touch-shoot, #touch-aim { --shot-power: 0; background-image: linear-gradient(0deg, rgba(255, 216, 77, 0.55) calc(var(--shot-power) * 100%), transparent 0); }
+  body.picker-open #hud-top,
+  body.picker-open #hud-help-wrap,
+  body.picker-open #hud-player,
+  body.picker-open #hud-ability-bar,
+  body.picker-open #touch-left-cluster,
+  body.picker-open #hud-touch,
+  body.picker-open #touch-skills-row,
+  body.picker-open .mobile-top-pills { opacity: 0; pointer-events: none; }
+  body.controls-open #hud-help-wrap { opacity: 1 !important; pointer-events: auto !important; z-index: 55 !important; }
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "League of Football", "alternateName": "LOF", "description": "Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.", "url": "https://mindblown.ai/games/league-of-football", "sameAs": ["https://league-of-football.mindblown.ai/"], "image": "https://league-of-football.mindblown.ai/thumb.webp", "genre": ["Soccer", "Sports"], "gamePlatform": ["Web browser", "Mobile browser"], "applicationCategory": "Game", "operatingSystem": "Any", "playMode": ["SinglePlayer", "MultiPlayer"], "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "mindblown", "url": "https://mindblown.ai"}}</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindblown">
+<meta property="og:title" content="League of Football">
+<meta property="og:description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
+<meta property="og:image" content="https://league-of-football.mindblown.ai/thumb.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="League of Football">
+<meta name="twitter:description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
+<meta name="twitter:image" content="https://league-of-football.mindblown.ai/thumb.webp">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
+</head>
+<body>
+  <!-- Full-Screen Key-Art Loading Cover with Glowing Cyan Progress Loader -->
+  <div id="loading-screen" role="status" aria-live="polite" aria-label="Loading League of Football">
+    <div class="loading-panel">
+      <h1 class="loading-title">League of Football</h1>
+      <div class="loading-about">
+        <p>League of Football (LOF) is a galactic 3v3 soccer game and an online soccer game you play right in your browser. Pick one of three soccer legends, pass the galactic ball and score in a space soccer stadium full of fans.</p>
+        <p>Looking for fun soccer games that work anywhere? LOF is one of the free unblocked soccer games: soccer games unblocked and football games unblocked, with no download, at home or at school. Face the bots on Easy, Normal or Hard, or join a live room with friends, and become one of the football legends of galaxy soccer. Let’s play soccer!</p>
+      </div>
+      <div class="loading-sub">
+        <span id="loading-status">Preparing cartoon arena…</span>
+        <span id="loading-pct">5%</span>
+      </div>
+      <div class="loading-bar-track"><div id="loading-bar-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Compact Top-Center Scoreboard & Match Timer -->
+  <header id="hud-top" aria-label="Match Scoreboard">
+    <div id="scoreboard" aria-live="polite">
+      <div class="team-pill blue">
+        <span class="tag">BLUE</span>
+        <span class="num" id="score-goals">0</span>
+      </div>
+      <div id="timer-block"><span id="match-timer">00:00</span></div>
+      <div class="team-pill rival">
+        <span class="num" id="score-rival">0</span>
+        <span class="tag">RIVAL</span>
+      </div>
+    </div>
+    <div id="team-banner-pill" aria-live="polite">YOUR TEAM: BLUE · ATTACK UP ↑</div>
+    <div id="load-pill" aria-live="polite">
+      <span id="mb-status">Preparing arena…</span>
+      <div id="mb-progress-wrap"><div id="mb-progress-bar"></div></div>
+    </div>
+    <div id="auto-chase-tag" aria-live="polite">AUTO-CHASE</div>
+  </header>
+
+  <!-- Collapsed Help Drawer Toggle + Subtle Mobile View/Switch Pills Stacked Below ? (Zero Scoreboard Overlap!) -->
+  <div id="hud-help-wrap">
+    <div class="hud-top-right-row">
+      <div class="hud-top-right-controls">
+        <div id="mp-bar" aria-live="polite">
+          <span id="mp-status-pill"><span id="mp-status-dot"></span><span id="mp-status-text">LOCAL 3V3</span></span>
+          <button id="btn-copy-invite" type="button" title="Copy Room Invite Link">Invite</button>
+        </div>
+        <button id="btn-pause-menu" type="button" aria-expanded="false" aria-controls="pause-menu" title="Pause Menu [Esc]">
+          <span class="menu-badge">≡</span>
+          <span class="help-txt">Menu [Esc]</span>
+        </button>
+        <button id="btn-help" type="button" aria-expanded="false" aria-controls="help-drawer" title="Toggle Controls [H]">
+          <span class="q-badge">?</span>
+          <span class="help-txt">Controls [H]</span>
+        </button>
+      </div>
+      <div class="mobile-top-pills">
+        <button id="touch-view" class="top-mini-pill" type="button" aria-pressed="false" title="Switch Camera View [C]">CAM</button>
+        <button id="touch-switch" class="top-mini-pill" type="button" title="Switch Player [Tab]">SW</button>
+      </div>
+    </div>
+    <aside id="help-drawer" hidden aria-label="Game Controls">
+      <div class="help-head">
+        <h2 class="help-title">Controls</h2>
+        <button id="help-close-btn" type="button" aria-label="Close Controls">×</button>
+      </div>
+      <div class="kb-preset-bar" role="group" aria-label="Keyboard Preset">
+        <button id="kb-preset-arrows" class="kb-preset-btn active" type="button">Arrows</button>
+        <button id="kb-preset-wasd" class="kb-preset-btn" type="button">WASD</button>
+        <button id="kb-reset-btn" class="kb-preset-btn" type="button">Reset</button>
+      </div>
+      <p class="kb-hint">Click any key to rebind · Esc cancels · Mouse Click/Right-Click always work</p>
+      <div id="controls-rebind-grid" aria-label="Key Bindings"></div>
+      <button id="btn-open-picker" type="button">Change Character / Training</button>
+    </aside>
+  </div>
+
+  <!-- V16 Non-Blocking Solo Tutorial HUD -->
+  <section id="tutorial-hud" aria-label="Solo Training Tutorial" aria-live="polite">
+    <div class="tut-top">
+      <span class="tut-badge" id="tut-badge">TRAINING 1/4</span>
+      <span class="tut-title" id="tut-title">Dribble the Ball</span>
+      <button class="tut-skip-btn" id="tut-skip-btn" type="button">Skip to 3v3 Match</button>
+    </div>
+    <div class="tut-hint" id="tut-hint">Use Arrow keys to touch the ball and dribble 4m up the pitch.</div>
+    <div class="tut-pills" id="tut-pills">
+      <div class="tut-pill current" data-tut-step="0">1. Dribble (4m)</div>
+      <div class="tut-pill" data-tut-step="1">2. Flux / Jump</div>
+      <div class="tut-pill" data-tut-step="2">3. Shoot Goal</div>
+      <div class="tut-pill" data-tut-step="3">4. Camera [C]</div>
+    </div>
+    <button class="picker-btn primary" id="tut-enter-match-btn" type="button">Enter 3v3 Match!</button>
+  </section>
+
+  <!-- V16 Anime Start Character Selection Overlay (Hero Live in 3D Stadium!) -->
+  <section id="char-picker" role="dialog" aria-modal="true" aria-label="Choose Your Character">
+    <div class="picker-shell">
+      <div class="picker-header">
+        <h2 class="picker-title">Choose Your Striker</h2>
+        <button class="picker-music-btn" id="picker-music-btn" type="button" aria-pressed="true">♪ MUSIC: ON</button>
+        <button class="picker-music-btn" id="picker-bots-btn" type="button" title="Bot difficulty">BOTS: NORMAL</button>
+        <button class="picker-music-btn" id="picker-controls-btn" type="button" title="Remap keyboard controls">KEYS: ARROWS</button>
+        <span class="picker-sub" id="picker-selected-sub">KIRA #9 · Glacial Pulse</span>
+      </div>
+      <div class="picker-cards" id="picker-cards"></div>
+      <div class="picker-actions">
+        <button class="picker-btn primary" id="picker-primary-btn" type="button">Start Training (Tutorial)</button>
+        <button class="picker-btn secondary" id="picker-secondary-btn" type="button">Skip to 3v3 Match</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom-Left Bespoke Mindy Arcane Hextech Striker Plate (Octagonal Portrait + Flux & Ult Slots) -->
+  <section id="hud-player" aria-label="Controlled Player">
+    <div class="hud-portrait-socket">
+      <img id="hud-hero-portrait" src="./assets/poster_kira.jpg" alt="Active Hero" decoding="async" />
+      <div class="hud-portrait-badge-row">
+        <span id="player-num-badge">#9</span>
+        <span id="active-player-label">KIRA</span>
+      </div>
+    </div>
+    <div class="hud-plate-meta">
+      <span id="possession-label">LOOSE BALL</span>
+      <span id="state-pill">READY</span>
+    </div>
+    <div class="hud-flux-slot">
+      <div id="flux-fill"></div>
+      <div class="slot-micro-label"><span>FLUX</span><span id="flux-pct-label">100%</span></div>
+    </div>
+    <div class="hud-ult-slot">
+      <div id="ult-fill"></div>
+      <div class="slot-micro-label"><span id="ult-bar-label">CRYO VORTEX [Q]</span><span id="ult-pct-label">85%</span></div>
+    </div>
+    <div id="shot-wrap"><div id="shot-fill"></div></div>
+    <div id="hud-xp-row" aria-label="Level and XP">
+      <span id="hud-lv-badge">LV 1</span>
+      <div class="hud-xp-track"><div id="hud-xp-fill"></div></div>
+      <span id="hud-xp-text">0/100 XP</span>
+    </div>
+  </section>
+
+  <!-- Bottom-Right Desktop Bespoke Hextech Ability Bar (4 Hex Sockets + Glowing Circular ULTIMATE Medallion) -->
+  <div id="hud-ability-bar" aria-label="Abilities">
+    <div class="hex-ability-item">
+      <button id="hex-btn-pass" class="hex-socket-btn" type="button" title="Pass / Hold Auto-Chase [S or Right Click]">
+        <svg viewBox="0 0 24 24"><path d="M5 17L19 7M13 7h6v6"/></svg>
+        <span class="hex-key-cap">[S]</span>
+      </button>
+      <span class="hex-ability-lbl">PASS/CHASE</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="hex-btn-shoot" class="hex-socket-btn" type="button" title="Shoot at Goal [Left Click or D]">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/></svg>
+        <span class="hex-key-cap">CLICK/D</span>
+      </button>
+      <span class="hex-ability-lbl">GOAL SHOT</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="hex-btn-slide" class="hex-socket-btn" type="button" title="Aimed Shot (where you point) / Slide [A]">
+        <svg viewBox="0 0 24 24"><path d="M4 18l8-4 8-8M14 6h6v6"/></svg>
+        <span class="hex-key-cap">[A]</span>
+      </button>
+      <span class="hex-ability-lbl">AIM/SLIDE</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="hex-btn-flux" class="hex-socket-btn" type="button" title="Flux Surge [E or Shift]">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+        <span class="hex-key-cap">[E]</span>
+      </button>
+      <span class="hex-ability-lbl">FLUX</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="hex-btn-skill1" class="hex-socket-btn skill-btn" type="button" title="Frost Dash [F]">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/></svg>
+        <span class="hex-key-cap">[F]</span>
+        <span class="hex-skill-cd" id="skill1-cd"></span>
+      </button>
+      <span class="hex-ability-lbl" id="skill1-lbl">FROST</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="hex-btn-skill2" class="hex-socket-btn skill-btn locked" type="button" title="Cryo Wave [R] (Unlocks Lv 2)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M7 12h10"/></svg>
+        <span class="hex-key-cap">[R]</span>
+        <span class="hex-skill-cd" id="skill2-cd">LV 2</span>
+      </button>
+      <span class="hex-ability-lbl" id="skill2-lbl">GLACIER</span>
+    </div>
+    <div class="hex-ability-item">
+      <button id="btn-ult-desktop" type="button" title="CRYO VORTEX [Q]">
+        <span class="ult-ring-fill"></span>
+        <span class="ult-core">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+          <span id="ult-desktop-pct">85%</span>
+        </span>
+      </button>
+      <span class="hex-ability-lbl" id="ult-ability-lbl">CRYO VORTEX [Q]</span>
+    </div>
+  </div>
+
+  <!-- V22 Hextech Mobile Controls (Left: Slim Plate + Joystick; Right: 4+1 Hextech Medallions) -->
+  <div id="touch-left-cluster">
+    <div id="mobile-mini-hud" aria-label="Player Energy">
+      <div class="mobile-mini-top">
+        <span id="mobile-mini-name">KIRA #9</span>
+        <span id="mobile-mini-flux-pct">100%</span>
+      </div>
+      <div class="mobile-mini-track"><div id="mobile-energy-fill"></div></div>
+      <div class="mobile-xp-row">
+        <span id="mobile-lv-badge">LV 1</span>
+        <div class="mobile-xp-track"><div id="mobile-xp-fill"></div></div>
+      </div>
+    </div>
+    <div id="touch-joy" aria-label="Move Joystick" role="application">
+      <div id="touch-joy-knob"></div>
+    </div>
+  </div>
+  <div id="touch-skills-row" aria-label="Hero Flux Skills">
+    <button id="touch-skill1" class="touch-skill-btn" type="button"><span id="touch-skill1-lbl">FROST</span></button>
+    <button id="touch-skill2" class="touch-skill-btn locked" type="button"><span id="touch-skill2-lbl">LV 2</span></button>
+  </div>
+  <div id="hud-touch" aria-label="Touch Actions">
+    <button id="touch-shoot" type="button">Shoot</button>
+    <button id="touch-aim" type="button" aria-label="Aimed shot where you point">Aim</button>
+    <button id="touch-pass" type="button">Pass</button>
+    <button id="touch-power" type="button" aria-pressed="false">Flux</button>
+    <button id="touch-jump" type="button">Jump</button>
+    <button id="touch-ult" type="button" aria-label="Magic Ultimate"><span id="touch-ult-name">ULT</span><br><span id="touch-ult-pct">85%</span></button>
+  </div>
+
+  <!-- V28 Clear Human Shortcut Bottom Bar -->
+  <div id="pov-bar" aria-live="polite">Arrows/WASD Move · Mouse Aim · Click/D Shoot at Goal · S/Right-Click Pass/Chase · E Flux · Q Ult · C View</div>
+  <div id="ult-screen-flash" aria-hidden="true"></div>
+  <div id="pov-ball-arrow" aria-hidden="true"></div>
+  <div id="shot-power" aria-hidden="true"><div id="shot-power-fill"></div></div>
+
+  <div id="toast" aria-hidden="true"></div>
+
+  <!-- V31 Arcane Hextech ESC Pause Menu -->
+  <section id="pause-menu" role="dialog" aria-modal="true" aria-label="Pause Menu" aria-hidden="true">
+    <div class="pause-card">
+      <div class="pause-kicker">LEAGUE OF FOOTBALL · LOF</div>
+      <h2 class="pause-title">PAUSED</h2>
+      <p id="pause-subtitle">MATCH PAUSED · PRESS ESC TO RESUME</p>
+      <button id="pause-btn-resume" class="pause-btn primary" type="button">RESUME MATCH</button>
+      <button id="pause-btn-camera" class="pause-btn mobile-only" type="button">CAMERA VIEW</button>
+      <button id="pause-btn-switch" class="pause-btn mobile-only" type="button">SWITCH PLAYER</button>
+      <button id="pause-btn-invite" class="pause-btn mobile-only" type="button" hidden>INVITE A FRIEND</button>
+      <button id="pause-btn-striker" class="pause-btn" type="button">CHANGE STRIKER</button>
+      <button id="pause-btn-controls" class="pause-btn" type="button">CONTROLS [H]</button>
+      <button id="pause-btn-sound" class="pause-btn" type="button">SOUND: ON</button>
+      <button id="pause-btn-bots" class="pause-btn" type="button">BOTS: NORMAL</button>
+      <div class="pause-music"><label for="pause-music-vol">MUSIC</label><input id="pause-music-vol" type="range" min="0" max="100" step="5" value="70" aria-label="Music volume"><span id="pause-music-val">70%</span></div>
+      <button id="pause-btn-rematch" class="pause-btn" type="button">REMATCH / NEW MATCH</button>
+      <div class="pause-foot">ESC TO RESUME · C CAMERA · H CONTROLS</div>
+    </div>
+  </section>
+
+  <!-- V26 Arcane Hextech Full-Time & Play Again Overlay -->
+  <section id="fulltime-overlay" role="dialog" aria-modal="true" aria-label="Full Time">
+    <div class="ft-card">
+      <h2 id="ft-title">FULL TIME</h2>
+      <div id="ft-score">BLUE 0 - 0 RIVAL</div>
+      <div id="ft-winner">MATCH COMPLETE</div>
+      <button id="btn-play-again" type="button">PLAY AGAIN</button>
+      <div id="ft-countdown">Next match in 6s…</div>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

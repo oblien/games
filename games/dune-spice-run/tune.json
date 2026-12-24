@@ -1,0 +1,10 @@
+{
+  "speed": {"value": 58, "min": 30, "max": 100, "label": "Cruise speed"},
+  "surge_speed": {"value": 94, "min": 60, "max": 140, "label": "Surge speed"},
+  "turn_speed": {"value": 0.64, "min": 0.3, "max": 1.2, "label": "Steering"},
+  "blast_radius": {"value": 34, "min": 20, "max": 55, "label": "Bomb blast radius"},
+  "spice_rate": {"value": 72, "min": 20, "max": 150, "label": "Spice collection rate"},
+  "exposure": {"value": 1.05, "min": 0.6, "max": 1.6, "label": "Desert light"},
+  "acceleration": {"value": 0.65, "min": 0, "max": 1.5, "label": "Speed gain per second"},
+  "max_speed": {"value": 125, "min": 90, "max": 190, "label": "Maximum cruise speed"}
+}

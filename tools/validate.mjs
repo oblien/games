@@ -1,0 +1,216 @@
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { launch } from './browser.mjs';
+import { games, offline, root } from './site.mjs';
+
+const routes = [];
+function test(id, scenario, steps, expected, required = []) {
+  routes.push({ id, scenario, steps, expected, required });
+}
+test('galop', 'Grahovo race', ['igraj', 1600, 'key:Space', 'hold:ArrowRight'], /MJESTO/i, [
+  '/audio/track.mp3',
+]);
+test('vojvoda', 'Grahovo campaign', ['igraj', 1200, 'key:ArrowUp'], /Četa/i);
+for (const edition of ['3d', 'pc']) {
+  test('katun-' + edition, 'Start farm', ['start farm', 1400, 'hold:w'], /Graze the flock|Hay shed/i);
+  test(
+    'odbrana-' + edition,
+    'First campaign wave',
+    ['campaign', 'defend the pass', 1200, 'key:Space'],
+    /Old mill/i,
+  );
+  test(
+    'posljednji-junak-' + edition,
+    'First campaign mission',
+    ['campaign', 'start mission', 1200, 'hold:d'],
+    /Gather the letters/i,
+  );
+}
+test('relic-runner', 'Start run and jump', ['#start', 1900, 'key:Space'], /DISTANCE/i, [
+  '/assets/runner.glb',
+]);
+test('dune-spice-run', 'Worm', ['#start', 2400, 'hold:w'], /STAMINA/i);
+test('dune-spice-run', 'Flight', ['#start-flight', 2700, 'hold:w'], /ROCKETS/i);
+test(
+  'league-of-football',
+  'Local 3v3',
+  [8000, 'Nova En', '#picker-secondary-btn', 5200, 'hold:ArrowUp'],
+  /LOCAL 3V3/i,
+  ['/assets/hero_kira.glb', '/assets/hero_nova.glb', '/assets/hero_zane.glb'],
+);
+test(
+  'claudecraft-arena',
+  'Tusk Ring training',
+  ['play now', '^Training$', 'start training', 'ready', 5000, 'key:Tab', 'key:1'],
+  /Tusk Ring/i,
+  ['/assets/ui/kart.webp'],
+);
+test(
+  'claudecraft-arena',
+  'Lion Court bot match',
+  [
+    'play now',
+    '.m-valg:has-text("Arena") button',
+    '.rad-valg:has-text("Lion Court")',
+    '^Fight$',
+    'ready',
+    7500,
+    'key:Escape',
+    1500,
+  ],
+  /Lion Court/i,
+  ['/assets/world2/arena.glb', '/assets/ui/kart-lovegarden.webp'],
+);
+for (const [index, name] of ['Sunfall Glade', 'Moonveil Grove', 'Emberwood'].entries()) {
+  test(
+    'ants-of-empire',
+    name + ' skirmish',
+    ['new skirmish', name, 'start battle', 2500],
+    /Founding Age|Colony/i,
+    ['/art/map-1.webp', '/art/map-2.webp', '/art/map-3.webp', '/art/radar-' + (index + 1) + '.webp'],
+  );
+}
+test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
+test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'click'], null, [
+  '/assets/arena/arena.glb',
+]);
+test('bicycle-kicks', 'First touch', [8500, 'click', 'key:Space', 'hold:ArrowRight', 1500], null, [
+  '/file.riv',
+  '/vendor/rive_threads.wasm',
+]);
+for (const map of ['Qanat', 'Night Terminal', 'Container Yard', 'Duel Yard', 'Cold Store']) {
+  test(
+    'special-ops',
+    map,
+    ['continue', 'to the menu', 'practice with bots', map, 'deploy', '^Play$', 5200, 'hold:w'],
+    /PLATES|\bHP\b/i,
+  );
+}
+
+async function run(browser, item) {
+  const { id, scenario, steps, expected, required } = item;
+  const start = Date.now(),
+    issues = new Set(),
+    paths = new Set();
+  const { context, origin } = await offline(browser, id, (m) => issues.add(String(m)));
+  const p = await context.newPage();
+  p.setDefaultTimeout(30000);
+  p.on('pageerror', (e) => issues.add(e.message.slice(0, 220)));
+  p.on('response', (r) => {
+    const u = new URL(r.url());
+    if (r.status() >= 400) issues.add(r.status() + ' ' + u.pathname);
+    else paths.add(u.pathname);
+  });
+  p.on('request', (r) => {
+    const u = new URL(r.url());
+    if (/^https?:$/.test(u.protocol) && u.origin !== origin)
+      issues.add('External request to ' + u.hostname);
+  });
+  await context.exposeBinding('reportPolicy', (_, uri) => issues.add('Blocked by CSP: ' + uri));
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) =>
+      window.reportPolicy(e.blockedURI).catch(() => {}),
+    );
+  });
+  try {
+    await p.goto(origin, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    assert.equal(await p.evaluate(() => navigator.onLine), false);
+    for (const step of steps) {
+      if (typeof step === 'number') {
+        await p.waitForTimeout(step);
+        continue;
+      }
+      if (step.startsWith('hold:')) {
+        const key = step.slice(5);
+        await p.keyboard.down(key);
+        await p.waitForTimeout(650);
+        await p.keyboard.up(key);
+      } else if (step.startsWith('key:')) await p.keyboard.press(step.slice(4));
+      else if (step === 'click') await p.mouse.click(720, 450);
+      else if (/^[#.]/.test(step)) await p.locator(step).first().click();
+      else
+        await p
+          .getByRole('button', { name: new RegExp(step, 'i') })
+          .first()
+          .click();
+      await p.waitForTimeout(450);
+    }
+    if (expected)
+      await p.waitForFunction(
+        ([s, flags]) => new RegExp(s, flags).test(document.body.innerText),
+        [expected.source, expected.flags],
+        { timeout: 12000 },
+      );
+    if (id === 'archery')
+      await p.getByRole('button', { name: /pause/i }).first().waitFor({ timeout: 6000 });
+    const state = await p.evaluate(() => ({
+      online: navigator.onLine,
+      broken: [...document.images]
+        .filter((x) => x.currentSrc && x.complete && !x.naturalWidth && x.getClientRects().length)
+        .map((x) => x.currentSrc.slice(0, 120)),
+      canvas: [...document.querySelectorAll('canvas')].some(
+        (c) => c.width > 200 && c.height > 100 && c.getClientRects().length,
+      ),
+    }));
+    assert.equal(state.online, false);
+    assert.deepEqual(state.broken, []);
+    if (!state.canvas && id !== 'ants-of-empire') throw Error('No rendered game canvas');
+    for (const path of required) assert.ok(paths.has(path), 'Not loaded: ' + path);
+    if (id === 'bicycle-kicks') assert.ok((await p.screenshot()).length > 75000, 'Blank Rive screen');
+  } catch (e) {
+    issues.add(e.message.split('\n')[0].slice(0, 240));
+    if (process.env.DEBUG_GAMES)
+      console.error(
+        await p
+          .locator('body')
+          .innerText({ timeout: 1800 })
+          .then((t) => t.slice(0, 330))
+          .catch(() => ''),
+      );
+  } finally {
+    await context.close();
+  }
+  return {
+    id,
+    scenario,
+    files: paths.size,
+    seconds: Math.round((Date.now() - start) / 100) / 10,
+    issues: [...issues],
+  };
+}
+
+export async function validate(ids = []) {
+  for (const id of ids.length ? ids : Object.keys(games))
+    assert.ok(
+      routes.some((r) => r.id === id),
+      'No test case for ' + id,
+    );
+  const browser = await launch({ offline: true });
+  const results = [];
+  const enabled = new Set(ids.length ? ids : Object.keys(games));
+  const selected = routes.filter((t) => enabled.has(t.id));
+  try {
+    for (const item of selected) {
+      const result = await run(browser, item);
+      results.push(result);
+      console.log(
+        result.issues.length ? 'FAIL' : 'PASS',
+        result.id,
+        result.scenario,
+        result.files + ' paths',
+        result.seconds + 's',
+        result.issues.join(' · '),
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+  const dir = resolve(root, 'reports');
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    resolve(dir, ids.length ? 'subset-' + ids.join('-') + '.json' : 'all.json'),
+    JSON.stringify(results, null, 2) + '\n',
+  );
+  if (results.some((t) => t.issues.length)) process.exitCode = 1;
+}

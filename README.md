@@ -1,0 +1,61 @@
+# Offline games
+
+17 browser games from the local saved library. Each game has its own editable folder. A shared offline player reads the files from disk on every launch. Source addresses in [catalog.json](catalog.json) are for reference only.
+
+## Play on an Apple silicon Mac
+
+Double-click **Play.command** and type a game number. For a direct shortcut, open **Open Offline.command** inside any game folder. Keep the game folders together with the launcher and portable runtime.
+
+The first launch checks and extracts the included Node.js, Playwright and Chrome for Testing archive. You can disconnect before that first launch. No package install, browser cache or sign-in is needed to play. The browser opens a temporary local address for one game. Close the window to stop. Each launch starts a clean session, so browser saves and settings do not carry over.
+
+## Get a copy on another Mac
+
+While connected, use a GitHub account with access to the private repository. Git LFS is needed for the shared runtime. A GitHub source ZIP can contain only a pointer to it.
+
+```sh
+git lfs install
+gh repo clone Hydralerne/offline-games
+cd offline-games
+git lfs pull
+shasum -a 256 -c portable/SHA256SUMS
+./Play.command --verify
+```
+
+After this, the entire directory can be copied to another Apple silicon Mac. Other operating systems need a matching Node.js 22+, Playwright Core 1.66.1 and Chrome or Chromium installation. With those dependencies present, the entry point is `node tools/play.mjs`. The bundled runtime and validation are for macOS arm64.
+
+## Change a game
+
+1. Pick a folder under [games](games). Edit its `index.html` or the files in the table below. Assets use local paths from that folder. Keep case and extensions consistent.
+2. Launch it using the shortcut or a command such as `./Play.command store-clerk`. Save your changes and use **⌘R** in the game. No build step is needed. If a game has a tuning file, try changing one setting there first.
+3. Run `./Play.command --test store-clerk` to replay its test. Update the test selectors in [tools/validate.mjs](tools/validate.mjs) if you intentionally change menu labels. Review your edits with `git diff`.
+
+| Folder | Good starting points inside the folder |
+| --- | --- |
+| [ants-of-empire](games/ants-of-empire) | `assets/index-Cm8bdb08.js` for menus, `assets/game-DLOMsln0.js` for play, `art/` for maps |
+| [archery](games/archery) | `src/main.js`, `src/war/tuning.js`, `src/progress/`, `src/town/` |
+| [bicycle-kicks](games/bicycle-kicks) | `_player/hosted.js` and `_player/hosted.css` for the player. The game itself is compiled in `file.riv` |
+| [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
+| [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
+| [galop](games/galop) | `game.js`, `game.css`, `audio/` |
+| [katun-3d](games/katun-3d) | `game.js`, `game.css`, `audio/`, `media-*` |
+| [katun-pc](games/katun-pc) | `game.js`, `game.css`, `audio/` |
+| [league-of-football](games/league-of-football) | `src/main.js`, `src/characters.js`, `src/teamAI.js`, `src/stadium.js` |
+| [odbrana-3d](games/odbrana-3d) | `game.js`, `game.css`, `audio/` |
+| [odbrana-pc](games/odbrana-pc) | `game.js`, `game.css`, `audio/` |
+| [posljednji-junak-3d](games/posljednji-junak-3d) | `game.js`, `game.css`, `audio/` |
+| [posljednji-junak-pc](games/posljednji-junak-pc) | `game.js`, `game.css`, `audio/` |
+| [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
+| [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
+| [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
+| [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
+
+The files reflect the delivered browser clients. Some have separate modules and comments. Some have formatted production bundles, generated names or embedded libraries. Original private source trees, editor projects, backend code and cloud data are unavailable. Editing the Bicycle Kicks player is possible here. Changing the internals of its Rive game would require the authoring project. Keep the library private and retain the notices and licenses supplied with the files.
+
+## Offline checks
+
+- `./Play.command --list` shows the available IDs.
+- `./Play.command --verify` checks [games.sha256](games.sha256), verifies the launchers are executable and compares every served file with its bytes on disk. It reports intentional edits too. To update the baseline after reviewing and staging your changes, use `git ls-files -z games | xargs -0 shasum -a 256 > games.sha256` from this directory.
+- `./Play.command --test` runs all the [gameplay checks](VALIDATION.md) and writes a local report to `reports/all.json`. Supply one or more folder names to run a subset.
+- `./Play.command --serve galop` starts a loopback development preview. The ordinary browser you use for this preview has its own network settings. Use the default launcher or tests for offline isolation.
+
+The default player uses a clean browser context with offline mode enabled. It blocks service workers, WebSockets and outside requests. Only local reads from the current game's loopback address are fulfilled. Live multiplayer, sign-in, remote leaderboards and cloud saves require their original servers. Use practice, local or bot options where offered. Test coverage lists the scenarios actually exercised. It cannot establish that every later game state is reachable.

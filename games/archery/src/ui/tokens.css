@@ -1,0 +1,84 @@
+/* OWNER: ui role. Design tokens shared by ui, chat and town DOM. Medieval: dark wood, parchment, iron, red clay.
+   Other roles USE these variables; only ui edits this file. Names are stable: add new ones, never rename. */
+:root {
+  /* type */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --fs-xs: 13px; --fs-s: 14px; --fs-m: 16px; --fs-l: 18px; --fs-xl: 26px; --fs-title: clamp(34px, 7vw, 56px);
+
+  /* text on dark wood */
+  --c-ink: #f3ead6;          /* main text on dark */
+  --c-ink-dim: #c2b596;      /* secondary text (4.5:1+ on --c-panel) */
+  --c-bg: #15110c;           /* page background */
+
+  /* surfaces */
+  --c-panel: rgba(38, 27, 18, .96);   /* dark wood panel */
+  --c-panel-2: #2c2016;               /* inset / well on wood */
+  --c-wood: #3a2817; --c-wood-2: #4a331d; --c-wood-dark: #1f160e;
+  --c-line: #5c4630;                  /* hairlines on wood */
+  --c-iron: #6f6a62; --c-iron-hi: #a49d90; --c-iron-dark: #2d2a26;
+  --c-parch: #eadcb9; --c-parch-2: #dcc89c; --c-parch-ink: #2e2013; --c-parch-dim: #6a5236; --c-parch-line: #b89d6c;
+
+  /* controls */
+  --c-btn: #4a331d;          /* wooden plank button */
+  --c-btn-hi: #5b4026;
+  --c-btn-line: #23180e;
+  --c-clay: #e4572e;         /* roof-tile red accent (icons, bars) */
+  --c-clay-btn: #a3412a;     /* primary button fill (cream text >= 4.5:1) */
+  --c-clay-btn-hi: #b84d32;
+  --c-gold: #f2c14e;         /* coins, selection, focus */
+  --c-gold-ink: #241a0c;
+  --c-me: #ffe3a0;           /* your row / your name */
+  --c-ok: #8fc46a;           /* better / owned */
+  --c-danger: #ff6a55;       /* worse / errors */
+  --c-wind: #cfe8ff;
+  /* co-op teams: must match TEAMS in src/shared/constants.js (0 = Blue, 1 = Red) */
+  --c-team-0: #4a8fe0; --c-team-0-hi: #8cbcf2; --c-team-0-dark: #1d3d66;
+  --c-team-1: #d8503c; --c-team-1-hi: #f29a86; --c-team-1-dark: #6a2217;
+  --c-scrim: rgba(12, 9, 6, .62);
+  --c-hud: rgba(24, 17, 11, .78);     /* small HUD chips over the 3D view */
+
+  /* shape + space */
+  --radius: 6px;
+  --radius-lg: 10px;
+  --gap: 8px;
+  --pad: 22px;
+  --tap: 44px;               /* minimum touch target */
+  --shadow: 0 1px 0 rgba(255, 230, 180, .06) inset, 0 18px 50px rgba(0, 0, 0, .55), 0 4px 12px rgba(0, 0, 0, .35);
+  --shadow-btn: 0 1px 0 rgba(255, 225, 170, .18) inset, 0 -2px 0 rgba(0, 0, 0, .25) inset, 0 2px 4px rgba(0, 0, 0, .35);
+
+  /* motion */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur: 150ms;
+  --ease-spring: cubic-bezier(.34, 1.4, .5, 1);
+  --dur-enter: 240ms;
+
+  /* layers */
+  --z-hud: 2; --z-chat: 4; --z-overlay: 5; --z-toast: 6;
+
+  /* ---------- fantasy skin (ui pass 2026-12-09): gilt frames, leather, serif titles ---------- */
+  --font-title: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;  /* system fonts only */
+  --c-gilt: #d9b56a;          /* ornament gold: frame lines, dividers */
+  --c-gilt-hi: #f6e2a8;       /* hover text / highlights */
+  --c-gilt-line: rgba(217, 181, 106, .5);
+  --c-gilt-faint: rgba(217, 181, 106, .22);
+  --c-bronze: #8a6634;
+  --c-glass: rgba(17, 12, 8, .86);      /* panel body over the 3D town */
+  --c-glass-hud: rgba(17, 12, 8, .74);  /* HUD frames: lighter, never blurred */
+  --c-leather: #2b1e14; --c-leather-2: #3b2a1b; --c-leather-hi: #4d3722;
+  --c-crimson: #a63a24; --c-crimson-hi: #c24a2e; --c-crimson-dark: #5a1d10;
+  --tex-leather: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .55  0 0 0 0 .35  0 0 0 .11 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+  --orn-tl: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'><g fill='none' stroke='%23e2bf74' stroke-linecap='round'><path d='M2.5 27V9a6.5 6.5 0 0 1 6.5-6.5H27' stroke-width='1.5'/><path d='M6.5 20v-8.5a5 5 0 0 1 5-5H20' stroke-width='1' opacity='.55'/><path d='M27 2.5c2.6 0 4.2 1.4 4.2 3.4M2.5 27c0 2.6 1.4 4.2 3.4 4.2' stroke-width='1.1' opacity='.85'/></g><path d='M9 4.6 13.4 9 9 13.4 4.6 9z' fill='%23e2bf74' stroke='%233b2711' stroke-width='.8'/><circle cx='9' cy='9' r='1.4' fill='%233b2711'/></svg>");
+  --orn-tr: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'><g transform='rotate(90 17 17)'><g fill='none' stroke='%23e2bf74' stroke-linecap='round'><path d='M2.5 27V9a6.5 6.5 0 0 1 6.5-6.5H27' stroke-width='1.5'/><path d='M6.5 20v-8.5a5 5 0 0 1 5-5H20' stroke-width='1' opacity='.55'/><path d='M27 2.5c2.6 0 4.2 1.4 4.2 3.4M2.5 27c0 2.6 1.4 4.2 3.4 4.2' stroke-width='1.1' opacity='.85'/></g><path d='M9 4.6 13.4 9 9 13.4 4.6 9z' fill='%23e2bf74' stroke='%233b2711' stroke-width='.8'/><circle cx='9' cy='9' r='1.4' fill='%233b2711'/></g></svg>");
+  --orn-br: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'><g transform='rotate(180 17 17)'><g fill='none' stroke='%23e2bf74' stroke-linecap='round'><path d='M2.5 27V9a6.5 6.5 0 0 1 6.5-6.5H27' stroke-width='1.5'/><path d='M6.5 20v-8.5a5 5 0 0 1 5-5H20' stroke-width='1' opacity='.55'/><path d='M27 2.5c2.6 0 4.2 1.4 4.2 3.4M2.5 27c0 2.6 1.4 4.2 3.4 4.2' stroke-width='1.1' opacity='.85'/></g><path d='M9 4.6 13.4 9 9 13.4 4.6 9z' fill='%23e2bf74' stroke='%233b2711' stroke-width='.8'/><circle cx='9' cy='9' r='1.4' fill='%233b2711'/></g></svg>");
+  --orn-bl: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'><g transform='rotate(270 17 17)'><g fill='none' stroke='%23e2bf74' stroke-linecap='round'><path d='M2.5 27V9a6.5 6.5 0 0 1 6.5-6.5H27' stroke-width='1.5'/><path d='M6.5 20v-8.5a5 5 0 0 1 5-5H20' stroke-width='1' opacity='.55'/><path d='M27 2.5c2.6 0 4.2 1.4 4.2 3.4M2.5 27c0 2.6 1.4 4.2 3.4 4.2' stroke-width='1.1' opacity='.85'/></g><path d='M9 4.6 13.4 9 9 13.4 4.6 9z' fill='%23e2bf74' stroke='%233b2711' stroke-width='.8'/><circle cx='9' cy='9' r='1.4' fill='%233b2711'/></g></svg>");
+  --orn-diamond: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M7 1.5 12.5 7 7 12.5 1.5 7z' fill='none' stroke='%23e2bf74' stroke-width='1.2'/><path d='M7 4.6 9.4 7 7 9.4 4.6 7z' fill='%23e2bf74'/></svg>");
+  --frame: inset 0 0 0 3px rgba(9, 6, 4, .8), inset 0 0 0 4px var(--c-gilt-line);  /* inner half of the double border */
+  --shadow-panel: 0 0 0 1px rgba(0, 0, 0, .55), 0 24px 64px rgba(0, 0, 0, .55), 0 4px 14px rgba(0, 0, 0, .35);
+  /* spacing scale */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+
+  /* safe areas (notches, home bar) */
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}

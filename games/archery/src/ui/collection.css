@@ -1,0 +1,59 @@
+/* The same equipment appears on a tall display and in the mobile carousel. */
+#panel .bow-access {
+  display:block;
+  font:600 12px/1.4 var(--font-ui);
+  color:var(--gold);
+  letter-spacing:.03em;
+}
+#panel[data-view=bow] .bow-pick .si-text { min-width:0 }
+#panel[data-view=bow] .bow-pick .sel .si-name:after { content:none }
+#panel[data-view=bow] .bow-pick .shop-item { text-align:left }
+#panel .stage-name .rarity {
+  display:inline-block;
+  vertical-align:middle;
+  margin-right:10px;
+  font:700 11px/1 var(--font-ui);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:#b8c8d2;
+}
+#panel .stage-name .r-Rare { color:#74e1ff }
+#panel .stage-name .r-Epic { color:#dfacff }
+#panel .stage-name .r-Legendary { color:#ffcf67 }
+#panel .stage-name .r-Mythic { color:#ff8ada }
+#panel[data-screen="shop:bows"] .statbars { gap:4px }
+#panel[data-screen="shop:bows"] .statbars li { grid-template-columns:5em minmax(28px,1fr) 7.5em; gap:6px }
+#panel[data-screen="shop:bows"] .stat-val { white-space:nowrap }
+#panel[data-screen="shop:bows"] .detail .actions { gap:6px; margin-top:6px; flex-wrap:nowrap }
+#panel[data-screen="shop:bows"] .actions .shortfall { flex:1.5; display:flex; justify-content:center; align-items:center; gap:5px; white-space:nowrap }
+#panel[data-screen="shop:bows"] .actions .btn[data-act=track] { flex:1; white-space:nowrap }
+#panel[data-screen="shop:bows"] .actions .btn[data-act=buy] { flex:1.65; gap:6px }
+#panel[data-screen="shop:bows"] .btn.primary .coins { color:inherit }
+#panel[data-screen="shop:bows"] .detail .actions .btn { min-width:0; padding-inline:12px }
+#panel[data-screen="shop:bows"] [data-act=track]:disabled { opacity:1; color:#95dec7 }
+#panel[data-screen="shop:bows"] .detail .note { margin:3px 0 }
+#panel[data-screen="shop:bows"] .detail .desc { margin:3px 0 7px }
+#panel[data-screen=menu] #journey { color:var(--gold) }
+#overlay #panel .create-start .primary:has(small) { flex-direction:column; gap:0; padding-block:5px }
+#panel .create-start .primary:has(small) svg { display:none }
+#panel .create-start small { font:600 12px/1.25 var(--font-ui); letter-spacing:.02em; text-transform:none }
+#panel[data-screen=loadout] .loadout-start { position:sticky; bottom:0 }
+#panel[data-screen=loadout] .loadout-grid button { min-width:0 }
+#panel[data-screen=loadout] .loadout-grid strong { overflow-wrap:anywhere; max-width:100% }
+@media(min-width:721px) and (min-height:560px) {
+  #panel[data-screen="shop:bows"] .stage canvas.stage-3d { height:clamp(150px,calc(100vh - 480px),350px) }
+  #panel[data-screen="shop:bows"] .shop-list { max-height:min(calc(100vh - 174px),560px) }
+  #panel[data-screen=loadout] .loadout-grid:has(button:nth-child(7)) canvas { height:clamp(46px,calc(30vh - 160px),110px) }
+  #panel[data-screen=loadout] .loadout-grid:has(button:nth-child(7)) button { padding:4px 2px; gap:1px }
+}
+@media(max-width:540px) {
+  #panel[data-screen="shop:bows"] .stage canvas.stage-3d { height:clamp(150px,24vh,230px) }
+  #panel[data-screen="shop:bows"] .shop-item { min-height:105px; height:100%; padding:5px 4px }
+  #panel[data-screen="shop:bows"] .shop-item canvas { width:44px; height:44px }
+  #panel[data-screen="shop:bows"] .si-name { font-size:14px }
+  #panel[data-screen="shop:bows"] .split { gap:8px }
+  #overlay #panel[data-screen="shop:bows"] .detail .actions .btn { padding:9px 5px; font-size:14px; min-height:46px }
+  #panel[data-screen="shop:bows"] .statbars li { font-size:13px }
+  #panel .stage-name .rarity { font-size:9px; margin-right:6px }
+  #panel[data-screen=menu] #yard .ico { display:none }
+}

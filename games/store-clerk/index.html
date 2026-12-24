@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>STORE CLERK</title>
+<meta name="description" content="STORE CLERK: learn the job in a short training, then work timed shifts as the clerk of a toy physics supermarket, restocking shelves, putting goods back on their own shelf, mopping spills, helping customers and throwing brawling shoppers out as each day gets busier.">
+<meta name="podbot-orientation" content="landscape">
+<meta name="podbot-start" content="Space">
+<meta name="theme-color" content="#FF6F5E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --coral:#FF6F5E; --cream:#FFF4DE; --teal:#1FA7A0; --dteal:#127A76; --ink:#17161C;
+  --sun:#FFC83D; --berry:#FF4F9A; --lime:#9BE15D; --sky:#4FC3FF; --paper:#FFFBF1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--coral);font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud > *{pointer-events:auto}
+
+/* receipt */
+#receipt{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:clamp(168px,40vw,240px);
+  background:var(--paper);padding:10px 12px 18px;transform:rotate(-1.2deg);
+  filter:drop-shadow(0 4px 0 rgba(23,22,28,.18));
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/12px 8px repeat-x;
+          mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/12px 8px repeat-x;}
+#receipt h3{margin:0 0 4px;font-family:'Bagel Fat One';font-weight:400;font-size:13px;letter-spacing:.5px;display:flex;justify-content:space-between;border-bottom:2px dashed #d9cfbb;padding-bottom:4px}
+#receipt .osub b{font-weight:700}
+.line{flex-wrap:wrap}
+.line .ic{width:clamp(20px,5.5vw,28px);height:clamp(20px,5.5vw,28px);flex:none;position:relative;display:flex;align-items:center;justify-content:center}
+.line .ic img{width:100%;height:100%}
+.line .ic.gl{border-radius:50%;border:2px solid var(--ink)}
+.line .ic.gl svg{width:70%;height:70%}
+.line .ic .bd{position:absolute;right:-4px;bottom:-3px;width:13px;height:13px;border-radius:50%;background:var(--ink);color:var(--sun);font-style:normal;font-size:10px;font-weight:700;line-height:13px;text-align:center}
+.line .pts{font-size:10px;font-weight:700;opacity:.55;flex:none}
+.line .tm{flex:none;width:28px;height:8px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}
+.line .tm i{display:block;height:100%;background:var(--lime)}
+.line .tm.low i{background:var(--berry)}
+.line.urgent .nm{color:#c2185b}
+.line .cs{flex-basis:100%;font-size:10px;font-weight:500;line-height:1.2;opacity:.75;white-space:normal;padding-left:2px}
+.line .nm{white-space:normal;line-height:1.1;font-size:clamp(11px,3vw,14px)}
+.line.idle{font-size:12px;opacity:.6;cursor:default}
+#lines .more{font-size:10px;font-weight:700;opacity:.5;text-align:right}
+/* compact task list: the current job on top, a few more below, everything else folded into chips */
+#receipt .osub{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+#receipt .osub b{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:var(--ink);color:var(--sun);text-align:center;font-size:10px;padding:0 4px;margin-left:3px;opacity:1}
+#tcount:empty{display:none!important}
+#rTog{font-size:9px;letter-spacing:.5px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 7px;opacity:1}
+#receipt.min #lines .line:not(:first-child),#receipt.min #lines .cs{display:none}
+#lines.open{max-height:calc(100vh - 150px);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;cursor:pointer}
+#chips:empty{display:none}
+.chip{display:flex;align-items:center;gap:2px;background:#f1e8d4;border:2px solid var(--ink);border-radius:999px;padding:1px 6px 1px 2px;font-weight:700;font-size:11px;line-height:1}
+.chip.hot{background:var(--berry);color:#fff}
+.chip img,.chip .g{width:18px;height:18px;border-radius:50%;flex:none}
+.chip .g{display:flex;align-items:center;justify-content:center}
+.chip .g svg{width:12px;height:12px}
+.chip.more{padding:1px 7px;background:var(--ink);color:#fff}
+.line .tm{width:24px}
+@media (max-height:520px){
+  #receipt{width:clamp(160px,30vw,220px);padding:7px 9px 14px}
+  #receipt h3{font-size:11px;padding-bottom:2px;margin-bottom:2px}
+  .line{padding:2px 4px;font-size:12px}
+  .line .ic,.line img{width:20px;height:20px}
+  .line .nm{font-size:12px}
+  .line .cs{font-size:9.5px}
+  #timer{width:58px;height:58px}#timer b{font-size:17px}
+  #coinN{font-size:24px}.coin{width:22px;height:22px;font-size:12px}
+  .ib{width:32px;height:32px;font-size:15px}
+}
+.floatc.neg{color:var(--berry)}
+.gradeRow{display:flex;align-items:center;justify-content:center;gap:12px}
+.grade{font-family:'Bagel Fat One';font-size:58px;line-height:1;width:76px;height:76px;border-radius:50%;border:5px solid var(--ink);display:flex;align-items:center;justify-content:center;background:var(--sun);transform:rotate(-8deg);flex:none}
+.grade.gS{background:var(--lime)}.grade.gA{background:var(--sky)}.grade.gC{background:#ffb27a}.grade.gD{background:var(--berry);color:#fff}
+.gradeRow .stats{flex-wrap:wrap;gap:8px 12px;margin:0}
+.gradeRow .stats b{font-size:22px}
+.kinds{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:13px;margin:8px 0 2px}
+.kinds s{color:#c2185b;text-decoration:none;font-weight:600}
+.bestl{text-align:center;font-weight:700;font-size:14px}
+#receipt .osub{font-weight:700;font-size:9px;letter-spacing:1px;opacity:.55;margin:-2px 0 3px}
+#receipt h3 small{font-family:'Fredoka';font-weight:600;font-size:11px;opacity:.6}
+.line{display:flex;align-items:center;gap:6px;padding:3px 4px;margin:1px -4px;border-radius:4px;font-weight:600;font-size:clamp(12px,3.3vw,15px);cursor:pointer;position:relative}
+.line img{width:clamp(20px,5.5vw,28px);height:clamp(20px,5.5vw,28px);flex:none}
+.line .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .ck{width:18px;height:18px;border:2px solid var(--ink);border-radius:4px;flex:none;background:#fff;position:relative}
+.line.done .ck::after{content:"";position:absolute;left:3px;top:-5px;width:7px;height:14px;border:solid #4c9d1c;border-width:0 4px 4px 0;transform:rotate(40deg)}
+.line.done .nm{opacity:.55}
+.line.target{background:linear-gradient(100deg,transparent 2%,var(--sun) 6%,var(--sun) 94%,transparent 98%)}
+.line.out .nm{text-decoration:line-through 2px var(--berry);opacity:.6}
+.line .tag{position:absolute;right:26px;font-size:9px;font-weight:700;background:var(--berry);color:#fff;border-radius:6px;padding:0 4px;line-height:14px}
+.line .tag.last{background:var(--ink);color:var(--sun)}
+
+/* top right */
+#tr{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#timer{width:clamp(64px,17vw,84px);height:clamp(64px,17vw,84px);border-radius:50%;background:var(--sun);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 4px 0 rgba(23,22,28,.25);transform:rotate(6deg);position:relative}
+#timer::before{content:"";position:absolute;inset:5px;border-radius:50%;border:2px dashed rgba(23,22,28,.35)}
+#timer b{font-weight:600;font-size:clamp(18px,5vw,24px);line-height:1}
+#timer i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:1px;opacity:.7}
+#timer.hurry{background:var(--berry);color:#fff;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:rotate(6deg) scale(1.08)}}
+#coins{display:flex;align-items:center;gap:6px}
+.coin{width:28px;height:28px;border-radius:50%;background:var(--sun);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.outl{color:#fff;font-weight:600;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+#coinN{font-size:clamp(26px,7vw,36px);line-height:1}
+.ibtns{display:flex;gap:6px}
+.ib{width:38px;height:38px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 0 rgba(23,22,28,.25)}
+.ib svg{width:20px;height:20px}
+
+/* prompts */
+#prompts{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+.pill{background:var(--ink);color:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;letter-spacing:.5px}
+.pill kbd{font-family:inherit;background:#fff;color:var(--ink);border-radius:999px;min-width:26px;height:26px;padding:0 7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.touch #prompts{display:none}
+
+/* touch controls */
+#tbtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:10px}
+.touch #tbtns{display:flex}
+.tb{border-radius:50%;border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:700;letter-spacing:.5px;box-shadow:0 5px 0 rgba(23,22,28,.35);touch-action:none}
+.tb:active,.tb.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(23,22,28,.35)}
+#tbtns{width:176px;height:176px}
+.touch #tbtns{display:block}
+.tb{position:absolute}
+#bGrab{width:86px;height:86px;background:var(--sun);font-size:15px;right:0;bottom:0}
+#bShove{width:66px;height:66px;background:var(--berry);color:#fff;font-size:12px;right:96px;bottom:6px}
+#bDrop{width:54px;height:54px;background:var(--paper);color:var(--ink);font-size:11px;right:104px;bottom:100px}
+#bDrop.off,.pill.off{opacity:.35}
+#chargebar{position:absolute;display:none;width:84px;margin-left:-42px;margin-top:-20px;height:14px;border:3px solid var(--ink);border-radius:999px;background:var(--paper);overflow:hidden;pointer-events:none}
+#chargebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--sun),var(--berry))}
+#bSlap{width:66px;height:66px;background:var(--sky);color:var(--ink);font-size:12px;right:10px;bottom:96px}
+/* tug of war meter */
+#tugbar{position:absolute;display:none;width:130px;margin-left:-65px;margin-top:-34px;pointer-events:none;text-align:center;font-family:'Bagel Fat One';font-size:15px;color:var(--ink)}
+#tugbar b{display:block;height:16px;border:3px solid var(--ink);border-radius:999px;background:var(--berry);overflow:hidden;margin-top:2px}
+#tugbar i{display:block;height:100%;width:50%;background:var(--lime,#9BE33A);transition:width .08s}
+#tugbar span{background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:0 6px;animation:mash .25s infinite alternate}
+@keyframes mash{to{transform:scale(1.12)}}
+/* comic hit words */
+.pow{position:absolute;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--r));font-family:'Bagel Fat One';font-size:13px;color:var(--ink);padding:0 5px 1px;border:2px solid var(--ink);border-radius:7px;animation:pow .65s forwards;white-space:nowrap;opacity:.92}
+@keyframes pow{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) rotate(var(--r)) scale(1.25)}30%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) rotate(var(--r)) scale(1)}}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid rgba(23,22,28,.45);background:rgba(255,251,241,.25);display:none;pointer-events:none;transform:translate(-50%,-50%)}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--ink);border:3px solid #fff}
+#hint{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 46px);transform:translateX(-50%);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-weight:600;font-size:13px;max-width:70vw;text-align:center;transition:opacity .3s}
+.touch #hint{bottom:auto;top:max(8px,env(safe-area-inset-top));max-width:min(40vw,360px);font-size:12px;line-height:1.25}
+.touch #toasts{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}
+.toast{max-width:46vw;text-align:center}
+@media (max-height:520px){.toast{font-size:12px;padding:3px 10px}}
+
+/* off-screen arrow + toasts */
+#arrow{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;display:none}
+#arrow div{width:100%;height:100%;background:var(--sun);border:3px solid var(--ink);clip-path:polygon(0 15%,100% 50%,0 85%,22% 50%)}
+#toasts{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.toast{background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px;animation:toast 2.2s forwards}
+@keyframes toast{0%{opacity:0;transform:translateY(10px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+.floatc{position:absolute;pointer-events:none;font-weight:700;font-size:20px;animation:floatc 1s forwards}
+@keyframes floatc{to{transform:translateY(-50px);opacity:0}}
+
+/* stamp */
+#stamp{position:fixed;left:50%;top:42%;z-index:8;pointer-events:none;font-family:'Bagel Fat One';font-size:clamp(40px,13vw,86px);padding:4px 22px;border:7px solid currentColor;border-radius:18px;
+  color:var(--berry);background:rgba(255,251,241,.88);white-space:nowrap;opacity:0;transform:translate(-50%,-50%) rotate(-8deg)}
+#stamp.go{animation:slam 1.5s forwards}
+@keyframes slam{0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.6)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(.88)}19%{transform:translate(-50%,-50%) rotate(-9deg) scale(1.1)}26%{transform:translate(-50%,-50%) rotate(-7deg) scale(.96)}33%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.03)}40%,80%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(.9)}}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:10;display:flex;pointer-events:auto}
+#title{align-items:center;justify-content:flex-start;padding:4vh 5vw}
+#title .col{display:flex;flex-direction:column;align-items:center;gap:22px;width:min(42vw,440px)}
+.logo{margin-bottom:.12em;font-family:'Bagel Fat One';color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;line-height:.86;text-align:center;filter:drop-shadow(0 7px 0 rgba(23,22,28,.35));font-size:clamp(64px,10vw,124px)}
+.logo .r2{display:flex;align-items:flex-end;justify-content:center}
+.otag{position:relative;display:inline-block;width:.82em;height:.82em;margin:0 .03em .04em;}
+.otag .disc{position:absolute;inset:0;border-radius:50%;background:var(--sun);border:.09em solid var(--ink);display:flex;align-items:center;justify-content:center;-webkit-text-stroke:0;color:var(--ink);font-size:.62em;transform:rotate(-10deg);animation:swing 2.6s ease-in-out infinite;transform-origin:50% -40%}
+.otag .disc::before{content:"";position:absolute;top:.12em;left:50%;width:.16em;height:.16em;margin-left:-.08em;border-radius:50%;background:var(--paper);border:.04em solid var(--ink)}
+.otag .str{position:absolute;left:50%;top:-.42em;width:.06em;height:.52em;background:var(--ink);transform:rotate(-10deg);transform-origin:bottom;animation:swing 2.6s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}}
+.big{font-family:'Bagel Fat One';font-size:clamp(30px,5vw,46px);background:var(--sun);border:5px solid var(--ink);border-radius:999px;padding:8px 56px 12px;cursor:pointer;box-shadow:0 7px 0 var(--ink);color:var(--ink)}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
+.sub{background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;font-weight:500;font-size:14px;max-width:340px;text-align:center;line-height:1.35}
+.sub b{color:var(--sun)}
+@media (max-aspect-ratio:1/1){
+  #title{justify-content:center;align-items:flex-start;padding-top:6vh}
+  #title .col{gap:30px}
+  #title .col{width:auto}
+  .logo{font-size:clamp(52px,17vw,112px)}
+}
+.card{margin:auto;background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:18px 20px;max-width:min(92vw,420px);box-shadow:0 8px 0 rgba(23,22,28,.35);max-height:90vh;overflow:auto}
+.card h2{font-family:'Bagel Fat One';font-weight:400;margin:0 0 8px;font-size:30px;text-align:center}
+.card p,.card li{font-size:15px;line-height:1.35;margin:6px 0}
+.card ul{padding-left:18px;margin:6px 0}
+.card .row{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.card .big{font-size:24px;padding:6px 30px 9px}
+#helpOv,#endOv{background:rgba(23,22,28,.35)}
+.stats{display:flex;justify-content:center;gap:16px;margin:6px 0 10px}
+.stats div{text-align:center;font-weight:600;font-size:13px}
+.stats b{display:block;font-size:30px;font-weight:600}
+#board{font-size:14px;margin:6px 0 0;padding:0;list-style:none}
+#board li{display:flex;gap:6px;border-bottom:1px dashed #d9cfbb;padding:2px 0}
+#board li.me{background:var(--sun)}
+#board a{color:var(--ink)}
+#board .v{margin-left:auto;font-weight:600}
+/* phones are played sideways: upright, the game waits behind this card until the phone is turned */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  #title{padding:2vh 4vw}
+  #title .col{gap:10px;width:min(46vw,400px)}
+  .logo{font-size:clamp(40px,7.5vw,64px);-webkit-text-stroke:7px var(--ink)}
+  #title .big{font-size:24px;padding:6px 28px 9px;white-space:nowrap}
+  #title .sub{font-size:12px;padding:6px 10px;line-height:1.3}
+  #title .lnk{margin-top:-4px;font-size:13px}
+}
+#rotate{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--coral);color:#fff;text-align:center;padding:30px;pointer-events:auto;touch-action:none}
+#rotate.on{display:flex}
+#rotate .ph{width:74px;height:124px;border:7px solid var(--ink);border-radius:16px;background:var(--paper);animation:turn 2.2s ease-in-out infinite}
+#rotate .ph::after{content:"";display:block;width:18px;height:6px;border-radius:3px;background:var(--ink);margin:8px auto 0}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotate b{font-family:'Bagel Fat One';font-weight:400;font-size:30px;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+#rotate p{margin:0;font-weight:600;font-size:17px;max-width:300px;background:var(--ink);border-radius:12px;padding:8px 14px}
+.lnk{background:none;border:none;font-family:inherit;font-weight:700;font-size:15px;color:var(--ink);text-decoration:underline;cursor:pointer;padding:4px 8px}
+#title .lnk{background:var(--paper);border:3px solid var(--ink);border-radius:999px;text-decoration:none;padding:4px 16px;margin-top:-12px}
+/* training card */
+#tut{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 178px);width:min(94vw,500px);pointer-events:none!important;
+  background:var(--paper);border:4px solid var(--ink);border-radius:16px;padding:8px 14px 10px;box-shadow:0 5px 0 rgba(23,22,28,.3)}
+#tut #tutN{font-family:'Bagel Fat One';font-size:13px;letter-spacing:1px;color:var(--berry)}
+#tut #tutT{font-weight:600;font-size:clamp(15px,4.2vw,18px);line-height:1.25}
+#tut.look{border-color:var(--berry)}
+#tut.pop{animation:tutpop .45s}
+@keyframes tutpop{0%{transform:translateX(-50%) scale(.7);opacity:0}60%{transform:translateX(-50%) scale(1.05);opacity:1}100%{transform:translateX(-50%) scale(1)}}
+@media (min-aspect-ratio:1/1){#tut{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 54px)}.touch #tut{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 12px);width:min(56vw,500px);left:calc(50% - 40px)}}
+</style>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindblown">
+<meta property="og:title" content="STORE CLERK">
+<meta property="og:description" content="STORE CLERK: learn the job in a short training, then work timed shifts as the clerk of a toy physics supermarket, restocking shelves, putting goods back on their own shelf, mopping spills, helping customers and throwing brawling shoppers out as each day gets busier.">
+<meta property="og:url" content="https://store-clerk.mindblown.ai/">
+<meta property="og:image" content="https://store-clerk.mindblown.ai/thumb.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="STORE CLERK">
+<meta name="twitter:description" content="STORE CLERK: learn the job in a short training, then work timed shifts as the clerk of a toy physics supermarket, restocking shelves, putting goods back on their own shelf, mopping spills, helping customers and throwing brawling shoppers out as each day gets busier.">
+<meta name="twitter:image" content="https://store-clerk.mindblown.ai/thumb.webp">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="receipt"><h3 id="rHead">STORE CLERK <small id="rc">DAY 1</small></h3><div class="osub" id="rSub"><span>TASKS <b id="tcount"></b></span><span id="rTog">HIDE &#9650;</span></div><div id="lines"></div><div id="chips"></div></div>
+  <div id="tr">
+    <div id="timer"><b id="tN">2:30</b><i>SHIFT</i></div>
+    <div id="coins"><span class="coin">&#9733;</span><span id="coinN" class="outl">0</span></div>
+    <div class="ibtns"><div class="ib" id="sndBtn" title="Sound"></div><div class="ib" id="helpBtn" title="How to play">?</div></div>
+  </div>
+  <div id="arrow"><div></div></div>
+  <div id="toasts"></div>
+  <div id="hint">Check your task list</div>
+  <div id="prompts">
+    <div class="pill"><kbd>WASD</kbd>MOVE</div>
+    <div class="pill"><kbd>J</kbd><span id="gLbl">GRAB</span></div>
+    <div class="pill"><kbd>K</kbd><span id="sLbl">SHOVE</span></div>
+    <div class="pill"><kbd>L</kbd>SLAP</div>
+    <div class="pill off" id="dPill"><kbd>G</kbd><span id="dLbl">DROP</span></div>
+  </div>
+  <div id="tbtns"><div class="tb" id="bGrab"><span id="gLbl2">GRAB</span></div><div class="tb" id="bShove">SHOVE</div><div class="tb" id="bSlap">SLAP</div><div class="tb off" id="bDrop">DROP</div></div>
+  <div id="chargebar"><i></i></div>
+  <div id="tugbar"><span>MASH GRAB!</span><b><i></i></b></div>
+  <div id="stick"><i></i></div>
+  <div id="tut" class="hidden"><div id="tutN">TRAINING</div><div id="tutT"></div></div>
+</div>
+
+<div id="stamp">DAY 1</div>
+
+<div id="rotate"><div class="ph"></div><b>TURN YOUR PHONE</b><p>STORE CLERK is played sideways. Rotate your phone to landscape to keep playing.</p></div>
+
+<div id="title" class="ov">
+  <div class="col">
+    <div class="logo"><div class="r2"><span>ST</span><span class="otag"><span class="str"></span><span class="disc">$</span></span><span>RE</span></div><div>CLERK</div></div>
+    <button class="big" id="playBtn">START SHIFT</button>
+    <button class="lnk hidden" id="trainBtn">Play the training again</button>
+    <div class="sub">You're the store clerk. Day 1 is a short training, one job at a time. Then keep the shop running until the shift clock runs out: <b>restock</b> shelves, <b>put back</b> what customers drop, <b>mop</b> spills, <b>help</b> customers and throw <b>brawlers</b> out. Every day gets busier.</div>
+  </div>
+</div>
+
+<div id="helpOv" class="ov hidden"><div class="card">
+  <h2>How to work the shift</h2>
+  <ul>
+    <li><b>Move:</b> <span class="kb">WASD or arrow keys</span><span class="tc">drag anywhere on the left of the screen</span>.</li>
+    <li><b>GRAB</b> (<span class="kb">J or Space</span><span class="tc">yellow button</span>): pick up a product, a supply box, a crate or a cart. Holding something? <b>Hold GRAB</b> to wind up and let go to throw: the ring shows where it lands.</li>
+    <li><b>DROP</b> (<span class="kb">G</span><span class="tc">white button</span>): set it down in front of you. Next to its own shelf, a product slots back into place.</li>
+    <li><b>Weight matters:</b> chips fly far, a supply crate or water jug is hugged in both arms and slows you down. A cart carries several supply boxes at once.</li>
+    <li><b>Your tasks</b> (the list, top left) come from what happens in the store. The job you are on is at the top; the rest fold into little chips with a count. Tap the chips to see them all, tap HIDE to shrink the list, tap a job to follow it; the yellow marker and arrow show where to go.
+      <br><b>Restock:</b> every shelf holds one product, shown on its hanging sign. Bring a supply box from the STOCK area (with the pallets, top left) to the empty shelf. A crate fills twice as much, and the stock carts carry several boxes.
+      <br><b>Put back:</b> every shelf has tags with the picture of what goes there. Holding a product, its tags pulse and a green ring shows its free place: stand by it and press DROP (it says PLACE) to slot it in.
+      <br><b>Clean spill:</b> grab a <b>mop</b> (one lies on each blue MOP mat, by a yellow bucket) and walk over the spill with it. Without the mop nothing gets clean. Customers slip on spills.
+      <br><b>Fight:</b> two customers brawling. GRAB one to pull them apart, then drag them onto the red <b>EXIT</b> mat at the front door, or throw or shove them there. Do it for both.
+      <br><b>Customer / Till:</b> bring the product to the waiting customer, or into the checkout ring. These run out of time.
+      <br><b>Lift shelf:</b> push into a fallen shelf to heave it back up.
+      <br><b>Delivery:</b> carry the boxes from the front door into the STOCK area and DROP them: they stack neatly on the pallets.</li>
+    <li><b>Points:</b> every task pays, and quick work pays more. Broken or lost products, knocked-down or slipping customers and missed requests cost points. Cleaning up your own mess pays nothing.</li>
+    <li><b>Customers:</b> regular shoppers (yellow, blue caps), <b>impatient</b> ones (pink) who wait less and shove, and <b>clumsy</b> ones (curlers) who drop things, from day 2.</li>
+    <li><b>SHOVE</b> (<span class="kb">K or Shift</span><span class="tc">pink button</span>) and <b>SLAP</b> (<span class="kb">L or F</span><span class="tc">blue button</span>) still work: ram carts, rock shelves, get a thief to let go. A running shove hits harder, three quick slaps knock someone over, and spinning round before you throw someone sends them further. Somebody who just got up can't be knocked down again for a moment. Knocking a customer down is a complaint.</li>
+    <li>Knocked down or grabbed? <b>Mash any button</b> to get up or break free.</li>
+    <li>The shift ends when the clock runs out. You get a grade, and the next day is busier. You can replay the training from the end-of-shift card.</li>
+  </ul>
+  <div class="row"><button class="big" id="helpClose">OK!</button></div>
+</div></div>
+
+<div id="endOv" class="ov hidden"><div class="card">
+  <h2 id="endH">SHIFT DONE</h2>
+  <div class="gradeRow"><div id="eGrade" class="grade">B</div><div class="stats"><div><b id="eScore">0</b>score</div><div><b id="eDone">0</b>done</div><div><b id="eMissed">0</b>missed</div><div><b id="eStore">0%</b>store tidy</div></div></div>
+  <div id="eKinds" class="kinds"></div>
+  <div id="eBest" class="bestl"></div>
+  <div style="font-weight:700;font-size:14px;text-align:center;margin-top:8px">Top clerks</div>
+  <ul id="board"><li>loading...</li></ul>
+  <div class="row"><button class="big" id="againBtn">NEXT SHIFT</button></div>
+  <div class="row" style="margin-top:6px"><button class="lnk" id="trainBtn2">Play the training again</button></div>
+</div></div>
+
+<script>
+// a press made before the game has loaded is remembered and acted on as soon as it is ready
+(function(){var want=function(e){if(window.__gameReady)return;window.__wantPlay=true;var b=document.getElementById('playBtn');if(b)b.textContent='LOADING';};
+document.getElementById('playBtn').addEventListener('click',want);
+addEventListener('keydown',function(e){if(!window.__gameReady&&(e.code==='Space'||e.code==='Enter'))want(e);});})();
+</script>
+<script src="/vendor/mindblown/three-0.185.1-es2020/three.min.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

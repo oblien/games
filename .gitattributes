@@ -1,0 +1,13 @@
+portable/*.tar.gz filter=lfs diff=lfs merge=lfs -text
+*.command text eol=lf
+*.sh text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.riv binary
+*.glb binary
+*.fbx binary
+*.bank binary
+*.spz binary
+*.soi binary
+*.bin binary
+*.wasm binary

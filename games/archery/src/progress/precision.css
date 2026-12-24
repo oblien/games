@@ -1,0 +1,55 @@
+/* Five painted faces use the same ring radii as the straw targets. */
+#panel[data-screen=precision] {text-align:center}
+#panel[data-screen=precision] .center-title {margin:6px 0 0 !important}
+#panel[data-screen=precision] p {margin:4px 0 14px;color:var(--quiet);line-height:1.4}
+#panel[data-screen=precision] .pc-total {
+  color:var(--gold);font:800 clamp(50px,9vh,78px)/1 ImpactFigures,sans-serif;margin:12px 0 0
+}
+#panel[data-screen=precision] .pc-total small {color:var(--quiet);font:600 18px var(--font-ui)}
+#panel[data-screen=precision] .pc-marks {
+  margin:18px 0 14px;padding:16px 0 12px;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  border-block:1px solid var(--edge);background:linear-gradient(90deg,transparent,#97bbd510,transparent)
+}
+.pc-marks li {display:grid;justify-items:center;align-content:start;gap:3px}
+.pc-marks b {font:800 22px ImpactFigures,sans-serif}
+.pc-marks small {color:var(--quiet);font:600 clamp(10px,3vw,12px) var(--font-ui)}
+.pc-marks .pc-double :is(b,small) {color:var(--gold)}
+.pc-marks .pc-face {
+  position:relative;width:min(72%,58px);aspect-ratio:1;margin-bottom:5px;border-radius:50%;
+  box-shadow:0 0 0 2px #0c131c,0 0 0 3px var(--edge);
+  background:radial-gradient(circle closest-side,#f0b938 19%,#c23a2c 20% 39%,#4775ad 40% 59%,#232930 60% 79%,#efe2c0 80%)
+}
+.pc-marks .pc-double .pc-face {box-shadow:0 0 0 2px #0c131c,0 0 0 3px var(--gold),0 0 15px #e6c6892e}
+.pc-marks .pc-face i {
+  position:absolute;transform:translate(-50%,-50%);width:12%;aspect-ratio:1;
+  background:white;box-shadow:0 0 0 2px #10151f;border-radius:50%
+}
+.pc-marks .pc-miss .pc-face {opacity:.45;filter:grayscale(1)}
+.pc-marks .pc-miss b {font:600 13px/26px var(--font-ui);color:var(--quiet)}
+#panel[data-screen=precision] .pc-prize {color:var(--gold);font-weight:600}
+#panel[data-screen=precision] .pc-again {width:100%}
+.pc-links {display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:8px}
+#overlay #panel[data-screen=precision] .pc-links .btn {min-width:0;font-size:14px;padding-inline:5px}
+@media (max-height:500px) {
+  #ui .yard-panel.precision {width:150px;padding:6px 8px;top:calc(55px + var(--safe-t))}
+  #ui .yard-panel.precision :is(.yp-head,.yp-last,.yp-meta,.yp-leave .yp-long) {display:none}
+  #ui .yard-panel.precision .yp-score {margin:0}
+  #ui .yard-panel.precision .yp-n {font-size:24px}
+  #ui .yard-panel.precision .yp-acts {margin-top:4px;gap:4px}
+  #ui .yard-panel.precision .hud-btn {padding-inline:4px}
+  #panel[data-screen=precision] {padding-block:10px;display:grid;grid-template-columns:1fr 2fr;column-gap:8px;width:min(530px,95vw)}
+  #panel[data-screen=precision] > :not(.pc-again,.pc-links) {grid-column:1/-1}
+  #panel[data-screen=precision] .pc-links {margin-top:0}
+  #overlay #panel[data-screen=precision] .btn.pc-again {font-size:14px;padding-inline:4px}
+  #panel[data-screen=precision] .pc-total {display:inline-block;font-size:36px;margin:6px}
+  #panel[data-screen=precision] p {margin-bottom:6px;font-size:13px}
+  #panel[data-screen=precision] .pc-marks {margin:6px 0;padding:6px 0}
+  .pc-marks .pc-face {width:32px}
+  .pc-marks li {gap:0}
+  #panel[data-screen=precision] .btn {min-height:38px;padding-block:4px}
+}
+@media (max-height:350px) {
+  #panel[data-screen=precision] {padding-block:6px}
+  #panel[data-screen=precision] .eyebrow {display:none}
+  #panel[data-screen=precision] .pc-total {margin:2px 0}
+}

@@ -1,0 +1,8 @@
+{
+  "lens_strength": { "value": 1, "min": 0, "max": 1, "step": 0.05, "label": "Default lens strength" },
+  "field_of_view": { "value": 120, "min": 80, "max": 120, "step": 1, "label": "Default field of view (horizontal degrees)" },
+  "bot_skill": { "value": "Regular", "options": ["Recruit", "Regular", "Veteran", "Elite"], "label": "Default bot skill offline" },
+  "ambience_volume": { "value": 0.8, "min": 0, "max": 1, "step": 0.05, "label": "Ambience volume" },
+  "bloom_strength": { "value": 0.5, "min": 0, "max": 1.5, "step": 0.05, "label": "Bloom strength" },
+  "title_hold_seconds": { "value": 4.5, "min": 0.5, "max": 10, "step": 0.5, "label": "Seconds the title holds" }
+}

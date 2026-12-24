@@ -1,0 +1,70 @@
+{
+  "ants-of-empire": {
+    "title": "Ants of Empire",
+    "source": "https://ants-of-empire.vercel.app/"
+  },
+  "archery": {
+    "title": "Archery",
+    "source": "https://archery.mindblown.ai/"
+  },
+  "bicycle-kicks": {
+    "title": "Bicycle Kicks",
+    "source": "https://bicycle-kicks-e179jl.uat.rive.to/"
+  },
+  "claudecraft-arena": {
+    "title": "ClaudeCraft Arena",
+    "source": "https://claudecraft-arena.pages.dev/"
+  },
+  "dune-spice-run": {
+    "title": "Dune Spice Run",
+    "source": "https://dune-spice-run.mindblown.ai/"
+  },
+  "galop": {
+    "title": "Galop",
+    "source": "https://play.bogosavljevic.me/galop"
+  },
+  "katun-3d": {
+    "title": "Katun 3D",
+    "source": "https://katun.bogosavljevic.me/"
+  },
+  "katun-pc": {
+    "title": "Katun PC",
+    "source": "https://play.bogosavljevic.me/katun-pc"
+  },
+  "league-of-football": {
+    "title": "League of Football",
+    "source": "https://league-of-football.mindblown.ai/"
+  },
+  "odbrana-3d": {
+    "title": "Odbrana 3D",
+    "source": "https://play.bogosavljevic.me/odbrana-3d"
+  },
+  "odbrana-pc": {
+    "title": "Odbrana PC",
+    "source": "https://play.bogosavljevic.me/odbrana-pc"
+  },
+  "posljednji-junak-3d": {
+    "title": "Posljednji Junak 3D",
+    "source": "https://play.bogosavljevic.me/posljednji-junak-3d"
+  },
+  "posljednji-junak-pc": {
+    "title": "Posljednji Junak PC",
+    "source": "https://play.bogosavljevic.me/posljednji-junak-pc"
+  },
+  "relic-runner": {
+    "title": "Relic Runner",
+    "source": "https://relic-runner.mindblown.ai/"
+  },
+  "special-ops": {
+    "title": "Special Ops",
+    "source": "https://special-ops.mindblown.ai/"
+  },
+  "store-clerk": {
+    "title": "Store Clerk",
+    "source": "https://store-clerk.mindblown.ai/"
+  },
+  "vojvoda": {
+    "title": "Vojvoda",
+    "source": "https://play.bogosavljevic.me/vojvoda"
+  }
+}

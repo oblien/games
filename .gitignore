@@ -1,0 +1,10 @@
+/browser/
+/runtime/
+/node_modules/
+/.preparing-*
+/reports/
+.DS_Store
+*.log
+*.local
+.env
+.env.*

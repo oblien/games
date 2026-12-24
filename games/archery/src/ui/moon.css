@@ -1,0 +1,303 @@
+/* Moonfall • surface, type and interaction tokens */
+@font-face{font-family:ImpactFigures;src:url(../../assets/fonts/impact.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{
+ --night:#0a1119;--glass:#0b141ef0;--wash:#97bbd512;--edge:#bdd1dc29;--gold:#e6c689;
+ --paper:#f4f2e9;--quiet:#b4c2cc;--c-ink:var(--paper);--c-ink-dim:var(--quiet);
+ --c-gold:var(--gold);--c-gilt:var(--gold);--c-panel:var(--night);--c-panel-2:#101c26;
+ --c-line:var(--edge);--c-hud:var(--glass);--c-glass-hud:var(--glass);--panel-surface:var(--glass);
+ --metal:var(--wash);--fast:140ms;--settle:220ms;--step:8px;
+ --rule:linear-gradient(90deg,transparent,#e6c68980,transparent)
+}
+#overlay,#overlay:has([data-screen=race]){background:#040c1666;backdrop-filter:none}
+#overlay[data-layout=stage]{background:linear-gradient(270deg,#04101ac9,transparent 60%)}
+#overlay:has([data-screen=menu]){background:linear-gradient(90deg,#060d16fa,#09111adb 24%,transparent 69%);backdrop-filter:none}
+#overlay #panel:not([data-screen=menu],[data-screen=race],[data-screen=loading]),#panel[data-screen=race] .side{
+ border:0;border-top:1px solid #e6c68999;background:var(--glass);box-shadow:0 14px 44px #02081147;border-radius:3px
+}
+#panel[data-screen=race] .side:before,#panel[data-screen=race] .side:after{content:none}
+#overlay #panel :is(.scr-titles h2,.create-head h2,.center-title,.forge-title h2){color:var(--paper);font:500 clamp(24px,2.4vw,36px)/1.18 var(--font-title);letter-spacing:.035em}
+#panel .scr-head:after{background:var(--edge)}
+#panel :is(.kicker,.field-label,.eyebrow,.stat-l,th){color:var(--gold);font:600 12px/1.4 var(--font-ui);letter-spacing:.16em;text-transform:uppercase}
+.kicker{margin-bottom:5px}
+#overlay #panel :is(.btn,.tile,.icon-btn,.seg button,.shop-item,.loadout-grid button),#ui :is(.hud-chip,.hud-btn,.prompt,.toast,.chat-toggle,.yard-panel,.teambar){
+ background:var(--wash);color:var(--paper);border:1px solid var(--edge);box-shadow:none;text-shadow:none;border-radius:3px;
+ font:600 16px/1.24 var(--font-ui);transition:background-color var(--fast),color var(--fast),border-color var(--fast),transform var(--fast)
+}
+#overlay #panel button:enabled:hover,#ui button.hud-btn:hover{background-color:#273744;border-color:#d9c79988;filter:none}
+#overlay #panel button:enabled:active{transform:translateY(1px)}
+#overlay #panel .btn.primary:not([data-gear]){
+ background:linear-gradient(105deg,#d4af71,#f2dbab 55%,#d9b778);color:#161c21;font:700 16px/1.25 var(--font-title);
+ border:none;letter-spacing:.055em;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)
+}
+#overlay #panel .btn.primary:enabled:hover{filter:brightness(1.1)}
+#panel .btn.primary .ico{color:inherit}
+#overlay #panel :is(.tile.sel,.shop-item.sel,.seg button.sel,.loadout-grid button[aria-pressed=true]){
+ background:#dfbe801c;color:#ffe4b0;border-color:#dabe85;box-shadow:inset 0 -2px #e3c487
+}
+#panel :is(.name-input,.code-input,select),#ui .chat-panel :is(.chat-input,.chat-log){background:#070e16c9;border:1px solid #bccbd13d;color:var(--paper)}
+#panel :is(.group,.stage,.stat,.slot,.board,.detail,.result-grid table,.coop-pitch,.room-code,.team-col,.team-card,.prefs){
+ background:var(--wash);border:0;border-radius:3px;box-shadow:none
+}
+#panel .group h3,#panel .desc,#panel .si-name,#panel .stage-name{color:var(--paper)}
+#panel .shop-item .badge.on,#panel .badge.on{color:#a1ebd2;background:#31776744}
+#panel .bar{background:#050a10;border:none}#panel .bar i{background:var(--gold)}
+#panel .seg{background:none;gap:6px}
+#panel .game-title{color:var(--paper);background:none;letter-spacing:.12em;font-weight:500;font-size:clamp(34px,5vw,60px)}
+#panel .crest{color:var(--gold);width:96px;margin-bottom:0;filter:none}
+#overlay #panel[data-screen=menu] .menu-stack{gap:6px}
+#overlay #panel[data-screen=menu] .btn:not(.primary){min-height:46px;background:none;border:0;justify-content:flex-start;font-size:17px}
+#overlay #panel[data-screen=menu] .btn:not(.primary):hover{background:#c4dcf015;color:var(--gold);transform:translateX(3px)}
+#panel[data-screen=menu] .ico{color:var(--gold)}
+#panel[data-screen=menu] .menu-row{border-top:1px solid var(--edge);padding-top:4px}
+#panel .menu-foot{justify-content:space-between;color:var(--quiet);padding:0 12px}
+#panel .gear-tabs,.create-tabs{display:flex;border-bottom:1px solid var(--edge);gap:6px;margin:0 0 16px}
+#overlay #panel .gear-tabs .btn,#overlay #panel .create-tabs button{
+ flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--quiet);font:600 16px var(--font-ui);margin:0;box-shadow:none
+}
+#overlay #panel .gear-tabs .btn.primary,#overlay #panel .create-tabs button[aria-selected=true]{color:var(--gold);border-bottom-color:var(--gold)}
+#panel .loadout-grid canvas{border:0;transition:transform var(--settle)}
+#panel .loadout-grid button:hover canvas{transform:scale(1.05)}
+#panel .loadout-grid strong{font:600 17px var(--font-ui)}
+#panel .loadout-grid small,#panel .loadout-note,#panel .note{color:var(--quiet)}
+#overlay #panel .race-tile .rt-name{background:#08121cb3;color:var(--quiet);padding-block:7px}
+#overlay #panel .race-tile.sel .rt-name{color:var(--gold);background:#231e17}
+#panel .race-tile.sel:before{background:var(--gold);box-shadow:none}
+#panel .tone{border-color:var(--night);box-shadow:0 0 0 1px #ffffff40}
+#panel .tone.sel{box-shadow:0 0 0 2px var(--gold)}
+#panel .create-foot{border-color:var(--edge);background:none}
+.stage-hint{background:var(--glass);color:var(--paper);letter-spacing:.04em}
+#panel .stat-n,#panel .scoreline,#panel .yp-n{font:800 36px/1 ImpactFigures,sans-serif}
+#panel .result-head .eyebrow{font-size:19px;color:#eda399}
+#panel .result-head.won .eyebrow{color:var(--gold)}
+#panel .result-head h2{color:var(--paper);text-shadow:none}
+#panel tr.me,#panel li.me{background:#d8b87f20;box-shadow:inset 2px 0 var(--gold)}
+#ui :is(.hud-btn,.hud-chip,.prompt,.toast,.chat-toggle,.yard-panel,.teambar){background:var(--glass);font-size:14px}
+#ui :is(.toast,.prompt){border-left:2px solid var(--gold);padding:12px 18px;font-size:16px}
+#ui kbd,#panel kbd{color:var(--gold);background:#101e29;border:1px solid #dabb814f;box-shadow:none}
+#boot .boot-title{font-family:var(--font-title);font-weight:500;letter-spacing:.16em;color:var(--paper)}
+#boot .boot-bar{height:3px;background:#ffffff30;border:0}
+#boot .boot-bar i{background:var(--gold)}
+#boot .boot-row{font:500 14px var(--font-ui);color:var(--paper)}
+@media(max-width:600px),(max-height:650px){
+ #overlay #panel .create-head h2{font-size:20px} .kicker{display:none}
+ #panel .create-tabs{margin-bottom:6px}
+ #overlay #panel[data-screen=menu] .btn:not(.primary){min-height:40px;font-size:15px;padding:6px}
+ #panel .title-block{margin-bottom:8px}
+ #panel .crest{display:none}
+}
+@media(prefers-reduced-motion:reduce){#panel *{transition:none!important;animation:none!important}}
+.reduce-motion #panel *{transition:none!important;animation:none!important}
+
+:root{--c-parch-ink:var(--paper);--c-parch-dim:var(--quiet);--c-parch-line:var(--edge)}
+#panel :is(.game-title,.result-title){-webkit-text-fill-color:currentColor;background:none}
+#panel :is(.keys,.parch,.room-code-card,.invite-url,.room-code){color:var(--paper);background:var(--wash);text-shadow:none;border:none;box-shadow:none}
+#panel .room-code{color:var(--gold);font-size:clamp(21px,5vw,38px);letter-spacing:.09em;background:none}
+#panel .invite-url{background:#080e16;color:var(--quiet)}
+#panel .board td,#panel .keys dd,#panel .keys dt{color:var(--paper);border-color:var(--edge)}
+#panel .board tr.mvp:not(.me){background:transparent}
+#panel .board .you,#panel .board .mvp-badge{color:var(--gold);background:none}
+#overlay #panel .char-grid .tile[data-fk^=tone-]{background:var(--tone);border-radius:50%;box-shadow:0 0 0 2px var(--night)}
+#overlay #panel .char-grid .tile.sel[data-fk^=tone-]{box-shadow:0 0 0 2px var(--gold)}
+#panel .stage-name{background:linear-gradient(transparent,#08131df2)}
+#panel[data-screen=coop]{width:min(540px,96vw)}
+#panel[data-screen=help]{width:min(580px,96vw)}
+#panel[data-screen=coop] .group{padding:12px 16px;margin-bottom:8px}
+#panel[data-screen=coop] .group h3{margin:0 0 6px}
+#panel[data-screen=coop] .actions{margin:6px 0 0}
+#panel[data-screen=coop] .btn{min-height:42px;padding-block:7px}
+#panel .loadout-grid:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel .loadout-grid:has(>button:only-child){grid-template-columns:1fr}
+#panel .btn[disabled]{opacity:.6}
+#panel .gear-tabs .btn{clip-path:none}
+#overlay #panel .create-tabs button[aria-selected=true]{background:transparent}
+#panel .stat-name{position:relative;cursor:help}
+#panel .stat-name:is(:focus-visible,:hover):after{content:attr(data-tip);position:absolute;bottom:120%;left:0;width:max-content;max-width:190px;padding:8px 12px;background:var(--night);color:var(--paper);border-left:2px solid var(--gold);z-index:2}
+
+
+#ui .standings{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,540px);background:var(--glass);border-top:1px solid var(--gold);padding:20px;color:var(--paper)}
+:is(#ui .standings,#panel[data-screen=standings]) .board :is(th,td){text-align:right;padding:9px;color:var(--paper)}
+:is(#ui .standings,#panel[data-screen=standings]) .board :is(th,td):nth-child(2){text-align:left}
+#ui .standings tr.me{background:#e6c68920;box-shadow:inset 2px 0 var(--gold)}
+#panel .keys div{min-height:29px;border-color:var(--edge)}
+#panel .keys dt{font:600 15px var(--font-ui)}
+#panel .rules{font:400 15px/1.32 var(--font-ui)}
+#panel .rules li{margin:5px 0}
+#panel .create-body .wear-grid canvas{height:clamp(66px,13vh,135px);width:100%;object-fit:contain}
+#panel .create-body .wear-grid{gap:6px}
+#panel .create-body .bow-pick .shop-item{min-height:64px;padding:6px 10px}
+#panel .create-body .bow-pick canvas{width:66px;height:66px}
+#panel .name-row .name-input{font:600 18px var(--font-ui);letter-spacing:.015em}
+#ui .prompt{top:auto;bottom:14vh}
+#panel .create-body .race-grid .rt-name{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #panel .create-body .race-grid .rt-name{font-size:11px}
+ #panel .create-body .wear-grid .rt-name{font-size:12px}
+ #panel .create-body .bow-pick canvas{width:48px;height:48px}
+ #panel .create-body .bow-pick .shop-item{gap:6px}
+ #panel .room-code-card{padding-inline:6px}
+ #panel .board :is(td,th){padding-inline:3px;font-size:12px;letter-spacing:0}
+}
+
+
+.style-choice{display:flex;align-items:center;justify-content:space-between;margin-top:10px;color:var(--quiet)}
+.style-choice select{min-height:38px;padding:0 15px;width:62%;font:600 16px var(--font-ui)}
+#boot .boot-bar{box-shadow:none}
+#panel .wear-grid .race-tile{overflow:hidden}
+#panel .create-body .wear-grid canvas{object-fit:cover;object-position:center 30%}
+@media(min-aspect-ratio:1/1) and (max-height:780px){
+ #panel .create-body .wear-grid canvas{height:clamp(60px,11vh,86px)}
+ #panel .create-body .wear-grid .rt-name{padding-block:4px}
+ #panel .create-body .bow-pick canvas{height:58px;width:58px}
+ #panel .create-body .shop-item .si-desc{font-size:14px}
+ #panel .create-head{margin-bottom:8px}
+ #panel .create-tabs{margin-bottom:8px}
+}
+@media(max-aspect-ratio:1/1){
+ #panel .create-body .wear-grid{grid-template-columns:repeat(3,1fr)}
+ #panel .create-body .wear-grid canvas{height:65px}
+ #panel .create-body .wear-grid .rt-name{padding-block:3px}
+ #panel .create-body .race-grid canvas{max-height:58px;object-fit:contain}
+ #panel .create-body .field-label{margin:5px 0}
+ #panel .create-tabs button{min-height:38px}
+ #panel .create-body .char-grid .tile{min-height:38px}
+}
+
+
+/* Only post-match tables stagger their rows. Live scores can change mid-frame. */
+#ui .standings tr,#panel[data-screen=standings] tr{animation:none}
+#ui .standings .board tr.me td,#panel .board tr.me td{background:#efd19512;color:#ffe4aa}
+#panel[data-screen=standings]{width:min(540px,94vw)}
+#panel[data-screen=results] .result-title{font-size:clamp(34px,5vh,50px);line-height:1.2}
+#panel[data-screen=results] .team-result .result-title{background:none}
+#panel[data-screen=results] .breakdown{line-height:1.5}
+#panel[data-screen=menu] .menu-foot{background:none;border-top:1px solid var(--edge);padding-top:12px}
+#panel .gear-tabs button[aria-pressed=true]:focus-visible{outline-offset:-3px}
+
+
+@media(max-aspect-ratio:1/1){
+ #overlay:has([data-screen=menu]){background:linear-gradient(0deg,#06111bf7 12%,#08131de8 43%,#08131d96 61%,transparent 85%)}
+ #panel[data-screen=menu] .game-title{font-size:clamp(32px,10vw,54px);text-shadow:0 2px 6px #000}
+ #panel .preferences{gap:8px}
+ #panel .preferences .group{padding:12px}
+ #panel .preferences .field{gap:2px}
+ #panel[data-screen=settings] .actions{position:sticky;bottom:calc(-1 * var(--pad));padding-block:8px;background:var(--night)}
+}
+@media(max-width:480px){
+ #overlay #panel .create-head .btn{padding:6px 9px;font-size:14px}
+ #panel .style-choice{margin:4px 0}
+ #panel .create-body .wear-grid canvas{height:56px}
+ #panel .create-body .wear-grid .rt-name{font-size:11px}
+ #panel .create-body{padding-bottom:4px}
+}
+
+
+#ui .chat-panel .chat-send{background:var(--gold);color:var(--night);font:600 14px var(--font-ui);border:0;text-shadow:none}
+#ui .chat-panel .chat-input:focus{border-color:var(--gold)}
+#ui .chat-panel .chat-act{background:var(--night);border-color:var(--edge);color:var(--paper)}
+@media(max-aspect-ratio:1/1){
+ #panel .create-body .tone{height:36px;width:36px}
+ #overlay[data-layout=stage]{background:linear-gradient(0deg,#07101b99 45%,transparent 60%)}
+ .stage-hint{font-size:13px;bottom:calc(56% + 6px)}
+}
+
+.create-start{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#panel .create-start .btn{padding-inline:14px;white-space:nowrap}
+#challenge{color:var(--gold);text-align:center;line-height:1.25;margin:0}
+#challenge:empty,#challenge:not(:empty) + .stage-hint{display:none}
+#overlay #panel[data-screen=menu] #challenge:not(:empty) ~ .menu-row #quick{color:var(--gold);background:var(--wash)}
+#panel[data-screen=rankings] .board td:nth-child(2){overflow-wrap:anywhere}
+.stage-hint.challenge{display:block;width:max-content;max-width:90vw}
+@media(max-height:560px) and (min-aspect-ratio:1/1){
+ #panel .create-foot{grid-template-columns:minmax(0,1fr) auto}
+ #panel .create-foot .name-row{min-width:0}
+ #panel .create-foot .name-input{width:0}
+ #overlay #panel .create-start .btn{padding-inline:9px;min-height:44px;font-size:14px}
+ #panel .create-start svg{display:none}
+ .stage-hint.challenge{left:22vw;bottom:10px;max-width:40vw}
+}
+@media(max-height:560px) and (min-aspect-ratio:1/1) and (max-width:640px){
+ #panel .create-foot{grid-template-columns:1fr;gap:6px}
+}
+
+/* Let the player drag through the tip to aim. Only Skip takes touch input. */
+#ui #tutorial{
+ pointer-events:none;position:fixed;display:flex;align-items:center;gap:12px;padding-left:14px;
+ top:calc(64px + var(--safe-t));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);
+ background:var(--glass);color:var(--paper);border-left:2px solid var(--gold);border-radius:3px;
+ font:600 15px/1.25 var(--font-ui)
+}
+#tutorial button{
+ pointer-events:auto;min-height:44px;min-width:58px;border:0;border-left:1px solid var(--edge);
+ padding-inline:12px;background:var(--wash);color:var(--gold);font:inherit;white-space:nowrap;cursor:pointer
+}
+#tutorial button:hover{background:#273744}
+#ui:has(.toast:not([hidden])) #tutorial,#ui:has(.standings:not([hidden])) #tutorial{visibility:hidden}
+@media(max-width:540px),(max-height:480px){
+ #ui #tutorial{font-size:14px;gap:8px;padding-left:10px;top:calc(58px + var(--safe-t))}
+}
+@media(max-width:480px){
+ #ui #tutorial{left:calc(64px + var(--safe-l));transform:none;max-width:calc(100vw - 76px - var(--safe-l) - var(--safe-r))}
+}
+
+/* Observatory. The free side of the stage is the camera's framing area. */
+#overlay[data-layout=stage]{background:linear-gradient(90deg,transparent 42%,#040b167d 100%)}
+#panel[data-screen=loadout]{width:min(510px,46vw);cursor:auto;touch-action:pan-y}
+#panel[data-screen=loadout] .loadout-grid canvas{height:clamp(60px,14vh,120px)}
+#panel[data-screen=loadout] .loadout-grid strong{font-size:15px}
+#overlay:has(#panel[data-screen=race]){background:#070e19f7}
+#panel[data-view=bow] .bow-pick .sel .si-name:after{content:"  ·  Ultimate";font-size:12px;color:var(--gold)}
+@media(max-aspect-ratio:1/1){
+ #overlay[data-layout=stage]{background:none}
+ #panel[data-screen=loadout]{width:100%;height:56%;padding:12px 16px}
+ #panel[data-screen=loadout] .loadout-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel[data-screen=loadout] .loadout-grid canvas{height:clamp(44px,7vh,80px)}
+ #panel[data-screen=loadout] .loadout-grid strong{font-size:12px}
+ #panel[data-screen=loadout] .loadout-note{margin:5px auto}
+ #panel[data-screen=loadout] .gear-tabs{margin-bottom:6px}
+ #panel[data-screen=loadout] .loadout-grid button{padding-block:5px}
+ #panel[data-screen=loadout] .scr-sub{display:none}
+ #panel[data-screen=loadout] .scr-head{padding:0;margin-bottom:6px}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1){
+ #panel[data-screen=loadout]{padding:6px 12px}
+ #panel[data-screen=loadout] .scr-sub{display:none}
+ #panel[data-screen=loadout] .scr-head{padding:0;margin-bottom:0}
+ #panel[data-screen=loadout] .gear-tabs{margin-bottom:5px}
+ #panel[data-screen=loadout] .loadout-grid{gap:4px}
+ #panel[data-screen=loadout] .loadout-grid button{padding:3px 1px;gap:1px}
+ #panel[data-screen=loadout] .loadout-grid canvas{height:clamp(39px,12vh,62px)}
+ #panel[data-screen=loadout] .loadout-grid strong{font-size:12px}
+ #panel[data-screen=loadout] .loadout-grid small{font-size:11px}
+ #panel[data-screen=loadout] .loadout-note{font-size:13px;margin:4px auto}
+ #overlay #panel[data-screen=loadout] .loadout-start{min-height:44px;padding-block:6px}
+}
+
+#overlay:has(#panel[data-screen=character],#panel[data-screen^="shop:"]){background:#070e19c4}
+#overlay .replay-ultimate{
+ position:absolute;top:28px;left:4vw;padding:10px 15px;cursor:pointer;pointer-events:auto;
+ background:var(--glass);color:var(--gold);border:1px solid var(--edge);border-radius:3px;
+ font:600 15px var(--font-ui);transition:color var(--fast),border-color var(--fast)
+}
+#overlay .replay-ultimate:is(:hover,:focus-visible){color:var(--paper);border-color:var(--gold)}
+@media(max-width:600px),(max-height:520px){
+ #overlay .replay-ultimate{top:8px;left:10px;padding:7px 10px;font-size:13px}
+}
+
+.helmet-choice{display:inline-flex;align-items:center;gap:7px;min-height:36px;cursor:pointer;color:var(--quiet)}
+.helmet-choice input{width:18px;height:18px;accent-color:var(--gold)}
+.loadout-note:has(.helmet-choice){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#panel .loadout-grid [data-cut] canvas{aspect-ratio:1;object-fit:contain}
+/* Keep the hairstyle and helmet controls beside the body and tone options. */
+#panel .create-body [data-looks]:has([data-hair]){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center
+}
+#panel [data-looks]:has([data-hair]) .field-label{grid-row:1;margin:10px 0 6px}
+#panel [data-looks] [data-hair-controls]{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px}
+#panel [data-hair-controls] .style-choice{flex:1;margin:0;gap:8px}
+#panel [data-hair-controls] select{min-width:140px;padding-inline:6px}
+#panel [data-hair-controls] .helmet-choice{font-size:14px}
+@media(max-width:480px){
+ #panel .create-body [data-looks]:has([data-hair]){column-gap:8px}
+ #panel .create-body [data-looks] .tone-row{gap:6px}
+ #panel .create-body [data-looks] .char-grid .tile{padding-inline:3px}
+}

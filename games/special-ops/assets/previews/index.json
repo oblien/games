@@ -1,0 +1,59 @@
+{
+ "fps": 10,
+ "w": 400,
+ "h": 224,
+ "maps": {
+  "yard": {
+   "name": "Container Yard",
+   "still": "yard.jpg",
+   "frames": 40,
+   "anim": "yard.webp"
+  },
+  "duel": {
+   "name": "Duel Yard",
+   "still": "duel.jpg",
+   "frames": 40,
+   "anim": "duel.webp"
+  },
+  "terminal": {
+   "name": "Night Terminal",
+   "still": "terminal.jpg",
+   "frames": 40,
+   "anim": "terminal.webp"
+  },
+  "warehouse": {
+   "name": "Cold Store",
+   "still": "warehouse.jpg",
+   "frames": 40,
+   "anim": "warehouse.webp"
+  },
+  "qanat": {
+   "name": "Qanat",
+   "still": "qanat.jpg",
+   "frames": 40,
+   "anim": "qanat.webp"
+  }
+ },
+ "modes": {
+  "mode_bomb": {
+   "still": "mode_bomb.jpg",
+   "anim": "mode_bomb.webp"
+  },
+  "mode_tdm": {
+   "still": "mode_tdm.jpg",
+   "anim": "mode_tdm.webp"
+  },
+  "mode_ffa": {
+   "still": "mode_ffa.jpg",
+   "anim": "mode_ffa.webp"
+  },
+  "any_mode": {
+   "still": "any_mode.jpg",
+   "anim": "any_mode.webp"
+  },
+  "any_map": {
+   "still": "any_map.jpg",
+   "anim": "any_map.webp"
+  }
+ }
+}
