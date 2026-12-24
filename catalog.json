@@ -158,5 +158,19 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "crystal-garden": {
+    "title": "Crystal Garden",
+    "source": "https://crystal-garden.thrivingreindeer8.chatgpt.site/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "rainbow-mower": {
+    "title": "Rainbow Mower",
+    "source": "https://vkhrystych.dev/ideas/rainbow-mower/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

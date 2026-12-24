@@ -1,6 +1,6 @@
 # Offline validation
 
-Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. All 39 scenarios passed across 22 editions of 19 games. The player served all 1,783 web files from disk with matching bytes. The 22 per-edition launchers also passed their file and permission checks. Chromium decoded 752 local images and fonts, including those outside the tested gameplay paths.
+Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. All 41 scenarios passed across 24 editions of 21 games. The player served all 1,791 web files from disk with matching bytes. The 24 per-edition launchers also passed their file and permission checks. Chromium decoded 755 local images and fonts, including those outside the tested gameplay paths.
 
 Each scenario used a new browser context with offline mode enabled, no saved browser data and no service workers. The tests checked for failed local responses, external requests, content policy violations, uncaught page errors and broken visible images. They used controls and checked the resulting game UI or rendered canvas. The Bicycle Kicks check covers the Rive file, its local WebAssembly runtime, input and a rendered screen.
 
@@ -10,6 +10,7 @@ Each scenario used a new browser context with offline mode enabled, no saved bro
 | [Archery](games/archery) | 206 | First battle |
 | [Bicycle Kicks](games/bicycle-kicks) | 6 | First touch |
 | [ClaudeCraft Arena](games/claudecraft-arena) | 449 | Tusk Ring training, Lion Court bot match |
+| [Crystal Garden](games/crystal-garden) | 2 | Plant a seed, finish all seven days and verify the mineral collection and growth record |
 | [Dragonsong Siege](games/dragonsong-siege) | 210 | Solo defense at Mount Changbai, Great Desert, Linyu Pass, Clockwork Hall and Peach Blossom Maze |
 | [Dune Spice Run](games/dune-spice-run) | 32 | Worm, Flight |
 | [Formica](games/formica) | 74 | Walk to a seed, pick it up and check the carried item |
@@ -22,6 +23,7 @@ Each scenario used a new browser context with offline mode enabled, no saved bro
 | [Odbrana PC](games/odbrana/pc) | 23 | First campaign wave |
 | [Posljednji Junak 3D](games/posljednji-junak/3d) | 29 | First campaign mission |
 | [Posljednji Junak PC](games/posljednji-junak/pc) | 29 | First campaign mission |
+| [Rainbow Mower](games/rainbow-mower) | 6 | Move through First Mow and check for both cut grass and clippings in the pack |
 | [Relic Runner](games/relic-runner) | 14 | Start run and jump |
 | [Special Ops](games/special-ops) | 210 | Qanat, Night Terminal, Container Yard, Duel Yard, Cold Store |
 | [Store Clerk](games/store-clerk) | 29 | Day 1 training |

@@ -41,6 +41,7 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [archery](games/archery) | `src/main.js`, `src/war/tuning.js`, `src/progress/`, `src/town/` |
 | [bicycle-kicks](games/bicycle-kicks) | `player.js` and `player.css` for the player. The game itself is compiled in `file.riv` |
 | [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
+| [crystal-garden](games/crystal-garden) | `game.js` for seed care and mineral generation, `index.html` for the interface |
 | [dragonsong-siege](games/dragonsong-siege) | `assets/sim-BNxAbF9r.js` for combat, `assets/map-BTntZ7Ml.js` for maps, `assets/index-C08LgS1x.js` for the lobby and map display |
 | [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
 | [formica](games/formica) | `game.js` for movement and the colony, `microcosm.js`, `optics.js` and `assets/ant/` |
@@ -53,6 +54,7 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [odbrana-pc](games/odbrana/pc) | `game.js`, `game.css`, `audio/` |
 | [posljednji-junak-3d](games/posljednji-junak/3d) | `game.js`, `game.css`, `audio/` |
 | [posljednji-junak-pc](games/posljednji-junak/pc) | `game.js`, `game.css`, `audio/` |
+| [rainbow-mower](games/rainbow-mower) | `assets/index-DtPeltCS.js` for yards, mowing and upgrades |
 | [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
 | [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
 | [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
@@ -63,6 +65,8 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 Too Close runs in solo mode with computer drivers. Its `game.js` sets `room: false` so **Start round** works without a matchmaking service. ClaudeCraft Arena opens directly at the game menu.
 
 Dragonsong Siege opens the saved English defense edition in dark mode. **Play alone** starts a private game. The full map uses the local terrain and roads. Mount Changbai also has a captured image overlay. Formica starts at **Entrer dans le monde**, with the host portal omitted. In Nacre select **Seul**. In Tramontane choose a course. All six courses use the compact textures and the same captured evening sky, with their individual tracks and lighting. Room lists and public rankings require online services and are disabled here.
+
+Crystal Garden opens in Japanese. Close the update notes with **タイトルへ**, then choose **はじめる**. Grow a mineral for seven turns. **保存** prepares the specimen image locally. Rainbow Mower starts with **Play** or Enter. Use WASD or drag to steer. The offline client runs without ad providers.
 
 The files reflect the delivered browser clients. Some have separate modules and comments. Some have formatted production bundles, generated names or embedded libraries. Original private source trees, editor projects, backend code and cloud data are unavailable. Editing the Bicycle Kicks player is possible here. Changing the internals of its Rive game would require the authoring project. Keep the library private and retain the notices and licenses supplied with the files.
 

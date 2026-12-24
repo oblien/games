@@ -1,6 +1,6 @@
 # Game logic experiments
 
-The browser clients of 21 editions contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
+The browser clients of 23 editions contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
 
 ## Reproduce the examples
 
@@ -26,6 +26,7 @@ Paths are relative to the corresponding game inside [games](../games). For the P
 | Ants of Empire | `assets/game-DLOMsln0.js` | `this.playTime` and `this.speed` for simulation speed |
 | Archery | `src/sim.js` | `DRAW_SPEED` and `CFG` for movement and combat |
 | ClaudeCraft Arena | `assets/abilities-BijQv1Pl.js` | `damage` on ability definitions |
+| Crystal Garden | `game.js` | `care(i)` and `result(run)` for growth and mineral selection |
 | Dragonsong Siege | `assets/sim-BNxAbF9r.js` | `waveSize` and `secondBoss` for wave scaling |
 | Dune Spice Run | `rules.mjs`, `flight-rules.mjs` | `advance`, `collectSpice`, `flightTuning` |
 | Formica | `game.js` | `resourcePositions`, `interact()` and `movement(dt,t)` |
@@ -35,6 +36,7 @@ Paths are relative to the corresponding game inside [games](../games). For the P
 | Nacre | `assets/jeu-ChYnO-Pn.js` | `perles: 8` for the pearl target. Check the corresponding instruction text too. |
 | Odbrana PC and 3D | `game.js` | `this.wave++` and `this.cash` for waves and rewards |
 | Posljednji Junak PC and 3D | `game.js` | `protect: 100` and `cooldown: 1.2` for mission setup |
+| Rainbow Mower | `assets/index-DtPeltCS.js` | Search for `First Mow` to edit the yard size and reward. See `tryUnload` for selling grass. |
 | Relic Runner | `game.js` | `speedAtDistance` for the difficulty curve |
 | Special Ops | `src/sim/rules_entry.js`, `src/sim/match.js` | `step`, `mt_begin`, `mt_end` and `mt_view` |
 | Store Clerk | `game.js`, `tune.json` | `shift_seconds` for day length and targets |

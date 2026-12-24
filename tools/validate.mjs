@@ -136,6 +136,21 @@ for (const course of ['Morzine', 'Whistler', 'Fort William', 'Andorre', 'Val di 
   );
 }
 
+test(
+  'crystal-garden',
+  'Grow and record a mineral over seven days',
+  ['#updatesDone', '#enter', 800, '朝露', '種を植える', '湧き水', '鉄分', '銅分', 'マンガン', '硫黄', '湧き水', '鉄分', '#skip', 650],
+  /1\s*\/\s*47[\s\S]*育成記録[\s\S]*次の種へ/,
+  ['/game.js'],
+);
+test(
+  'rainbow-mower',
+  'Mow grass and fill the pack in First Mow',
+  [800, 'key:Enter', 900, 'hold:w', 'hold:d', 'hold:w'],
+  /\b[1-9]\d*%\s+[1-9]\d*\/108\s+Meadow/i,
+  ['/assets/index-DtPeltCS.js', '/assets/index-DLQu_D11.css'],
+);
+
 async function run(browser, item, capture) {
   let preview;
   const { id, scenario, steps, expected, required } = item;
