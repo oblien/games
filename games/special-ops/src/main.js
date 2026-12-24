@@ -60,7 +60,6 @@ import { createSoldier, rayCorpses, woundCorpse, clearCorpses, setCorpseHook, lo
 import { createOutro } from './game/outro.js';
 import { createArmoury } from './game/armoury.js';
 import { createShop } from './game/shop.js';
-import { createNews } from './game/news.js';
 import { loadGunModels } from './actors/guns.js';
 import { SKINS } from './actors/skins.js';
 import { createFlashlights } from './actors/flashlights.js';
@@ -161,7 +160,6 @@ let squad = null;                  // the people this player goes into matches w
 let squadUi = null;
 let ranked = null;                 // Ranked and Casual: the profile, the search, the rating (game/ranked.js)
 let rankedScreens = null;
-let news = null;                   // what is new, once after an update (game/news.js)
 let shop = null;                   // the shop's screen and its room (game/shop.js)
 let armoury = null;                // coins, what is owned and worn (game/armoury.js)
 let gunsBuilt = 0;                 // 1 once the baked guns are there: guns made before are made again
@@ -2532,7 +2530,6 @@ function wireMenu() {
   menu.on('titleDone', () => {
     if (state !== 'title') return;
     setState('main');
-    if (news && params.news !== '0') setTimeout(() => news.offer(), 900);
   });
   menu.on('playOffline', (e) => {
     settings.set('lastMap', e.map);
@@ -3149,7 +3146,6 @@ async function boot() {
       onAgain: () => back(true), onMenu: () => back(false),
     });
     shop = createShop({ menu, armoury, engine, sound: (n) => audio.ui(n), reduced: !!(menuScene && menuScene.reduced) });
-    news = createNews({ menu, armoury, sound: (n) => audio.ui(n), still: !!(menuScene && menuScene.reduced) });
     squad = createSquad({ mb: MB, me: () => { const m = ranked.me(); return { rank: m.shown, rp: m.rp }; } });
     squadUi = createSquadUi({ root: menuEl, squad, sound: (n) => audio.ui(n), toast: (t, ms) => menu.toast(t, ms) });
     wireSquad();

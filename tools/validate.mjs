@@ -89,7 +89,7 @@ for (const map of ['Qanat', 'Night Terminal', 'Container Yard', 'Duel Yard', 'Co
   test(
     'special-ops',
     map,
-    ['continue', 'to the menu', 'practice with bots', map, 'deploy', '^Play$', 5200, 'hold:w'],
+    ['practice with bots', map, 'deploy', '^Play$', 5200, 'hold:w'],
     /PLATES|\bHP\b/i,
   );
 }

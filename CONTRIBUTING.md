@@ -2,7 +2,7 @@
 
 [Catalog](README.md) · [Local player](PLAYING.md) · [Online setup](ONLINE.md)
 
-[Catalog data](catalog.json) drives the launcher and the README gallery. Use one permanent ID per game or edition. The ID is the folder name, screenshot filename without its extension, and future online integration key. The launcher keeps catalog order. The gallery sorts titles alphabetically.
+[Catalog data](catalog.json) drives the launcher and the README gallery. Use one permanent ID per game or edition. Use the ID for screenshots and future online services. A single game uses its ID as its folder name. The launcher keeps catalog order. The gallery sorts titles alphabetically.
 
 The commands below run from the repository root. Run `./Play.command --list` once to unpack the bundled runtime on an Apple silicon Mac. For catalog commands alone, an installed Node.js 22+ also works.
 
@@ -10,7 +10,7 @@ The commands below run from the repository root. Run `./Play.command --list` onc
 
 Keep the game entry point, editable client code, required libraries, gameplay assets and supplied notices together. Preserve authorship, license text and credits, including notices embedded in HTML or bundled scripts. Keep the source URL in the catalog. Offline readiness records a test result and grants no publication rights.
 
-Leave capture archives, hosting pages, trailers, social previews, analytics and unused install icons outside the game folder. Check late-loading assets and menus before dropping files. Keep elements that game code updates, such as the localized description in Ants of Empire. The catalog check flags social tags and the hosting platform’s `__mb/app` directory for review. It never deletes files.
+Leave capture archives, hosting pages, trailers, social previews, analytics and unused install icons outside the game folder. Check late-loading assets and menus before dropping files. Keep elements that game code updates, such as the localized description in Ants of Empire. Keep video files and promotional screens out of the offline client. The catalog check rejects videos and flags social tags and the hosting platform’s `__mb/app` directory for review. It never deletes files.
 
 ## Add a game
 
@@ -46,12 +46,29 @@ Leave capture archives, hosting pages, trailers, social previews, analytics and 
    git diff --cached --stat
    ```
 
+## Group editions of one title
+
+Create one parent folder and put each playable client in its own subfolder. For a new game, the following commands register two editions after you place their files.
+
+```sh
+./runtime/bin/node tools/catalog.mjs add forest-run/pc "Forest Run PC"
+./runtime/bin/node tools/catalog.mjs add forest-run/3d "Forest Run 3D"
+```
+
+End each title with the edition label. The catalog keeps one row for the title, with separate screenshots, launch IDs, test scenarios and statuses. For example, `katun-pc` points to `games/katun/pc/`. A single-edition test uses `./Play.command --test katun-pc`. Run both with `./Play.command --test katun`. Keep gameplay assets inside the corresponding edition so it works by itself.
+
 ## Export one game
 
 From the repository root, this command creates a ZIP of the last committed Galop client and its assets. Replace each instance of `galop` for another title. It omits the Mac shortcut, shared runtime and gallery.
 
 ```sh
 git archive --format=zip --prefix=galop/ -o ../galop.zip HEAD:games/galop . ':(exclude)Open Offline.command'
+```
+
+For a grouped edition, use its nested path in Git.
+
+```sh
+git archive --format=zip --prefix=katun-pc/ -o ../katun-pc.zip HEAD:games/katun/pc . ':(exclude)Open Offline.command'
 ```
 
 Serve the extracted folder as the local HTTP root so browser modules and absolute asset paths resolve. For an isolated offline session, launch the game in the repository with `./Play.command galop`.

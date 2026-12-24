@@ -1,6 +1,6 @@
 # Game logic experiments
 
-The browser clients of 17 games contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
+The browser clients of 17 editions contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
 
 ## Reproduce the examples
 

@@ -1,3 +1,4 @@
+import { gameFolder, groupGames } from './library.mjs';
 import assert from 'node:assert/strict';
 import { constants } from 'node:fs';
 import { access, readFile, readdir, stat, writeFile } from 'node:fs/promises';
@@ -53,18 +54,26 @@ function escape(value) {
   return value.replace(/[&<>"|`\[\]*_~\\]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
 
-async function add(id, title, source) {
+function shortcut(id, folder) {
+  const up = folder.includes('/') ? '../../..' : '../..';
+  return '#!/bin/sh\nset -eu\ncd "$(dirname "$0")/' + up + '"\nexec ./Play.command ' + id + '\n';
+}
+
+async function add(folder, title, source) {
+  const id = folder?.replace('/', '-');
   assert(
     args.length === 2 || args.length === 3,
-    'Usage: node tools/catalog.mjs add <game-id> "Title" [source-url]',
+    'Usage: node tools/catalog.mjs add <game-id[/edition]> "Title" [source-url]',
   );
   assert(!Object.hasOwn(games, id), 'Already registered · ' + id);
   const entry = { title, source, offline: 'untested', release: 'unconfirmed', online: 'not-started' };
+  if (folder !== id) entry.folder = folder;
   validate(id, entry);
-  const dir = join(root, 'games', id);
+  groupGames({ ...games, [id]: entry });
+  const dir = join(root, 'games', folder);
   assert((await stat(join(dir, 'index.html'))).isFile(), 'Create the game directory with index.html first');
   const launcher = join(dir, 'Open Offline.command');
-  const body = '#!/bin/sh\nset -eu\ncd "$(dirname "$0")/../.."\nexec ./Play.command ' + id + '\n';
+  const body = shortcut(id, folder);
   try {
     await writeFile(launcher, body, { flag: 'wx', mode: 0o755 });
   } catch (e) {
@@ -91,12 +100,15 @@ async function generate() {
   const items = Object.entries(games).sort(([, a], [, b]) =>
     a.title.localeCompare(b.title, 'en', { numeric: true }),
   );
+  const groups = groupGames(Object.fromEntries(items));
   const total = (field, value) => items.filter(([, g]) => g[field] === value).length;
   const lines = [
     '<!-- catalog:start -->',
     '**' +
-      items.length +
+      groups.size +
       ' games** · ' +
+      items.length +
+      ' editions · ' +
       total('offline', 'ready') +
       ' ready offline · ' +
       total('release', 'published') +
@@ -110,12 +122,20 @@ async function generate() {
   const images = new Set(
     (await readdir(join(root, 'screenshots'))).filter((name) => name.endsWith('.jpg')),
   );
+  const editions = new Map();
   for (const [id, game] of items) {
     validate(id, game);
-    const dir = join(root, 'games', id);
+    const folder = gameFolder(id, game);
+    const dir = join(root, 'games', folder);
     assert((await stat(join(dir, 'index.html'))).isFile(), 'Missing index.html · ' + id);
     await access(join(dir, 'Open Offline.command'), constants.X_OK);
-    if (action === '--check') await checkGamePage(dir, id);
+    if (action === '--check') {
+      await checkGamePage(dir, id);
+      assert.equal(await readFile(join(dir, 'Open Offline.command'), 'utf8'), shortcut(id, folder), 'Stale shortcut · ' + id);
+      const files = await readdir(dir, { recursive: true });
+      const video = files.find((f) => /\.(mp4|webm|m4v|mkv|avi|mov|ogv|m3u8)$/i.test(f));
+      assert(!video, 'Remove video from ' + folder + '/' + video);
+    }
     const name = escape(game.title);
     const path = 'screenshots/' + id + '.jpg';
     let preview = 'Pending';
@@ -126,25 +146,44 @@ async function generate() {
         'Invalid JPEG · ' + path,
       );
       preview =
-        '<a href="' + path + '"><img src="' + path + '" width="192" alt="' + name + ' gameplay"></a>';
+        '<a href="' + path + '"><img src="' + path + '" width="192" title="' + name + '" alt="' + name + ' gameplay"></a>';
     } else {
       assert(game.offline !== 'ready' && game.release !== 'published', 'Missing screenshot · ' + id);
     }
-    const title = '<a href="games/' + id + '"><strong>' + name + '</strong></a><br><code>' + id + '</code>';
     let release = labels.release[game.release];
     if (game.publishedUrl)
       release = '<a href="' + escape(new URL(game.publishedUrl).href) + '">' + release + '</a>';
-    lines.push(
-      '| ' +
-        [preview, title, labels.offline[game.offline], release, labels.online[game.online]].join(' | ') +
-        ' |',
-    );
+    editions.set(id, { preview, offline: labels.offline[game.offline], release, online: labels.online[game.online] });
+  }
+  for (const [key, { title, ids }] of groups) {
+    const label = (id) => escape(games[id].title.slice(title.length).trim());
+    const status = (field) => {
+      const values = ids.map((id) => editions.get(id)[field]);
+      if (new Set(values).size === 1) return values[0];
+      return ids.map((id, i) => label(id) + ' · ' + values[i]).join('<br>');
+    };
+    const preview = ids.map((id) => editions.get(id).preview).join('<br>');
+    const heading = '<a href="games/' + key + '"><strong>' + escape(title) + '</strong></a>';
+    const links = ids.map((id) => {
+      const folder = gameFolder(id, games[id]);
+      return folder === id ? '<code>' + id + '</code>' : '<a href="games/' + folder + '">' + label(id) + '</a>';
+    });
+    const cells = [preview, heading + '<br>' + links.join(' · '), status('offline'), status('release'), status('online')];
+    lines.push('| ' + cells.join(' | ') + ' |');
   }
   assert(!images.size, 'Unregistered screenshots · ' + [...images].join(', '));
   if (action === '--check') {
     for (const entry of await readdir(join(root, 'games'), { withFileTypes: true })) {
-      if (entry.isDirectory() && !entry.name.startsWith('.'))
-        assert(Object.hasOwn(games, entry.name), 'Unregistered game · ' + entry.name);
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+      const group = groups.get(entry.name);
+      assert(group, 'Unregistered game · ' + entry.name);
+      if (group.ids.includes(entry.name)) continue;
+      const expected = group.ids.map((id) => gameFolder(id, games[id]));
+      for (const child of await readdir(join(root, 'games', entry.name))) {
+        if (child === '.DS_Store') continue;
+        const folder = entry.name + '/' + child;
+        assert(expected.includes(folder), 'Unregistered edition or extra file · ' + folder);
+      }
     }
   }
   lines.push('<!-- catalog:end -->');
@@ -158,7 +197,7 @@ async function generate() {
     if (action === 'add') await writeFile(catalog, JSON.stringify(games, null, 2) + '\n');
     if (next !== current) await writeFile(readme, next);
   }
-  console.log(items.length + ' games · catalog ' + (action === '--check' ? 'checked' : 'updated'));
+  console.log(groups.size + ' games · ' + items.length + ' editions · catalog ' + (action === '--check' ? 'checked' : 'updated'));
 }
 generate().catch((e) => {
   console.error(e.message);

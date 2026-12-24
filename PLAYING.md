@@ -1,10 +1,10 @@
 # Playing and editing games
 
-Each game has its own folder under [games](games). The shared offline player reads these files from disk. Source addresses in [catalog.json](catalog.json) identify the original captures.
+Each title has its own folder under [games](games). Related editions share one parent folder. The shared offline player reads these files from disk. Source addresses in [catalog.json](catalog.json) identify the original captures.
 
 ## Play on an Apple silicon Mac
 
-Double-click **Play.command** and type a game number. For a direct shortcut, open **Open Offline.command** inside any game folder. Keep the game folders together with the launcher and portable runtime.
+Double-click **Play.command** and type a game number. For a title with several editions, choose one by number or name. For a direct shortcut, open **Open Offline.command** inside any game folder. Keep the game folders together with the launcher and portable runtime.
 
 The first launch checks and extracts the included Node.js, Playwright and Chrome for Testing archive. You can disconnect before that first launch. No package install, browser cache or sign-in is needed to play. The browser opens a temporary local address for one game. Close the window to stop. Each launch starts a clean session, so browser saves and settings do not carry over.
 
@@ -29,6 +29,8 @@ See the [catalog guide](CONTRIBUTING.md) to add new games, update release status
 
 See the [logic experiments and rule locations](experiments/README.md) for repeatable examples that run entirely offline.
 
+The grouped games also keep their individual IDs. For example, `./Play.command katun` offers an edition choice, `./Play.command katun-pc` opens the PC edition and `./Play.command --test katun` checks both editions.
+
 1. Pick a folder under [games](games). Edit its `index.html` or the files in the table below. Assets use local paths from that folder. Keep case and extensions consistent.
 2. Launch it using the shortcut or a command such as `./Play.command store-clerk`. Save your changes and use **⌘R** in the game. No build step is needed. If a game has a tuning file, try changing one setting there first.
 3. Run `./Play.command --test store-clerk` to replay its test. Update the test selectors in [tools/validate.mjs](tools/validate.mjs) if you intentionally change menu labels. Review your edits with `git diff`.
@@ -41,13 +43,13 @@ See the [logic experiments and rule locations](experiments/README.md) for repeat
 | [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
 | [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
 | [galop](games/galop) | `game.js`, `game.css`, `audio/` |
-| [katun-3d](games/katun-3d) | `game.js`, `game.css`, `audio/`, `media-*` |
-| [katun-pc](games/katun-pc) | `game.js`, `game.css`, `audio/` |
+| [katun-3d](games/katun/3d) | `game.js`, `game.css`, `audio/`, `media-*` |
+| [katun-pc](games/katun/pc) | `game.js`, `game.css`, `audio/` |
 | [league-of-football](games/league-of-football) | `src/main.js`, `src/characters.js`, `src/teamAI.js`, `src/stadium.js` |
-| [odbrana-3d](games/odbrana-3d) | `game.js`, `game.css`, `audio/` |
-| [odbrana-pc](games/odbrana-pc) | `game.js`, `game.css`, `audio/` |
-| [posljednji-junak-3d](games/posljednji-junak-3d) | `game.js`, `game.css`, `audio/` |
-| [posljednji-junak-pc](games/posljednji-junak-pc) | `game.js`, `game.css`, `audio/` |
+| [odbrana-3d](games/odbrana/3d) | `game.js`, `game.css`, `audio/` |
+| [odbrana-pc](games/odbrana/pc) | `game.js`, `game.css`, `audio/` |
+| [posljednji-junak-3d](games/posljednji-junak/3d) | `game.js`, `game.css`, `audio/` |
+| [posljednji-junak-pc](games/posljednji-junak/pc) | `game.js`, `game.css`, `audio/` |
 | [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
 | [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
 | [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
@@ -62,7 +64,7 @@ The files reflect the delivered browser clients. Some have separate modules and 
 
 - `./Play.command --list` shows the available IDs.
 - `./Play.command --verify` checks [games.sha256](games.sha256), verifies the launchers are executable and compares every served file with its bytes on disk. It also decodes images and fonts in offline Chromium. It reports intentional edits too. To update the baseline after reviewing and staging your changes, use `git ls-files -z games | xargs -0 shasum -a 256 > games.sha256` from this directory.
-- `./Play.command --test` runs all the [gameplay checks](VALIDATION.md) and writes a local report to `reports/all.json`. Supply one or more folder names to run a subset.
+- `./Play.command --test` runs all the [gameplay checks](VALIDATION.md) and writes a local report to `reports/all.json`. Supply one or more game or edition IDs to run a subset.
 - `./Play.command --screenshots galop` runs Galop’s offline checks and refreshes [its preview](screenshots/galop.jpg). Omit the game ID to capture the full library.
 - `./Play.command --serve galop` starts a loopback development preview. The ordinary browser you use for this preview has its own network settings. Use the default launcher or tests for offline isolation.
 

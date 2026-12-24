@@ -1,3 +1,4 @@
+import { gameFolder } from './library.mjs';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -35,7 +36,7 @@ const policy =
   "default-src 'self' data: blob:; connect-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";
 export async function serve(id, onMiss = console.warn) {
   if (!Object.hasOwn(games, id)) throw Error('Unknown game ' + id);
-  const dir = await realpath(resolve(root, 'games', id));
+  const dir = await realpath(resolve(root, 'games', gameFolder(id, games[id])));
   let origin;
   const server = createServer(async (req, res) => {
     const fail = (code) => {

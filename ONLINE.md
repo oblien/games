@@ -4,7 +4,7 @@
 
 ## Where the first implementation goes
 
-Use the same game ID in [catalog.json](catalog.json), `games/<id>/` and `online/games/<id>/`. A game can be published for local play while its server is still in development.
+Use the stable ID in [catalog.json](catalog.json) for `online/games/<id>/`. Find its client at `games/<folder>/` if the catalog specifies a folder, or `games/<id>/` otherwise. For example, `katun-pc` lives in `games/katun/pc/`. A game can be published for local play while its server is still in development.
 
 | Planned path | Purpose |
 | --- | --- |

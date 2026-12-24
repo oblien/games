@@ -46,14 +46,16 @@
     "source": "https://katun.bogosavljevic.me/",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "katun/3d"
   },
   "katun-pc": {
     "title": "Katun PC",
     "source": "https://play.bogosavljevic.me/katun-pc",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "katun/pc"
   },
   "league-of-football": {
     "title": "League of Football",
@@ -67,28 +69,32 @@
     "source": "https://play.bogosavljevic.me/odbrana-3d",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "odbrana/3d"
   },
   "odbrana-pc": {
     "title": "Odbrana PC",
     "source": "https://play.bogosavljevic.me/odbrana-pc",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "odbrana/pc"
   },
   "posljednji-junak-3d": {
     "title": "Posljednji Junak 3D",
     "source": "https://play.bogosavljevic.me/posljednji-junak-3d",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "posljednji-junak/3d"
   },
   "posljednji-junak-pc": {
     "title": "Posljednji Junak PC",
     "source": "https://play.bogosavljevic.me/posljednji-junak-pc",
     "offline": "ready",
     "release": "unconfirmed",
-    "online": "not-started"
+    "online": "not-started",
+    "folder": "posljednji-junak/pc"
   },
   "relic-runner": {
     "title": "Relic Runner",
