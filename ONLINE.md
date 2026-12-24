@@ -1,18 +1,10 @@
-# Online setup
+# Online games
 
-[online/](online/) is reserved for future services and multiplayer work. Its only file is a Git placeholder. No service is deployed by this repository.
+[Build, test and publish the three ONVO games](online/README.md). Each project in [online/games](online/games/) supplies gameplay and a creator manifest. ONVO runs the shared player and room services. Pushing this repository does not deploy a service or publish a game.
 
-## Where the first implementation goes
+## Adding online play to the offline catalog
 
 Use the stable ID in [catalog.json](catalog.json) for `online/games/<id>/`. Find its client at `games/<folder>/` if the catalog specifies a folder, or `games/<id>/` otherwise. For example, `katun-pc` lives in `games/katun/pc/`. A game can be published for local play while its server is still in development.
-
-| Planned path | Purpose |
-| --- | --- |
-| `online/games/<id>/` | Game-specific server, client adapter, protocol tests and run instructions |
-| `online/shared/` | Code used by multiple games, such as room management and session handling |
-| `online/README.md` | Shared setup, local launch commands, deployment and rollback instructions once a service exists |
-
-## First integration
 
 1. Pick one game and set its `online` field to `in-progress`. For example, Special Ops already separates [match rules](games/special-ops/src/sim/rules_entry.js) from [local rooms](games/special-ops/src/net/localroom.js).
 2. Keep the normal offline launcher independent. Give network play its own explicit start option. Keep real credentials out of Git and document any required environment variables with example values.

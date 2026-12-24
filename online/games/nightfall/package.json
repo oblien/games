@@ -1,0 +1,24 @@
+{
+  "name": "undertow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node build.mjs --watch",
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:online": "node test/online.mjs",
+    "test:tasks": "node test/tasks.mjs",
+    "test:movement": "node test/movement.mjs",
+    "test:performance": "node test/performance.mjs",
+    "test:channels": "node test/channels.mjs",
+    "test:breach": "node test/breach.mjs",
+    "test:voice": "node test/voice.mjs",
+    "creator": "node ../../creator.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "sharp": "0.34.5"
+  }
+}
