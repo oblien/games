@@ -179,5 +179,12 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "rim-rush": {
+    "title": "Rim Rush · Quick Play",
+    "source": "https://rimrush.app/#quick-play",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

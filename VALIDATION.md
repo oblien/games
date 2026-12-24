@@ -1,6 +1,6 @@
 # Offline validation
 
-Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. 43 scenarios passed across 25 editions of 22 games, including one on retry. The player served all 1,792 web files from disk with matching bytes. The 25 per-edition launchers also passed their file and permission checks. Chromium decoded 755 local images and fonts, including those outside the tested gameplay paths.
+Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. 45 scenarios passed across 26 editions of 23 games, including one on retry. The two Rim Rush checks ran separately from the earlier 43. The player served all 1,841 web files from disk with matching bytes. The 26 per-edition launchers also passed their file and permission checks. Chromium decoded 792 local images and fonts, including those outside the tested gameplay paths.
 
 Each scenario used a new browser context with offline mode enabled, no saved browser data and no service workers. The tests checked for failed local responses, external requests, content policy violations, uncaught page errors and broken visible images. They used controls and checked the resulting game UI or rendered canvas. The Bicycle Kicks check covers the Rive file, its local WebAssembly runtime, input and a rendered screen.
 
@@ -26,11 +26,14 @@ Each scenario used a new browser context with offline mode enabled, no saved bro
 | [Posljednji Junak PC](games/posljednji-junak/pc) | 29 | First campaign mission |
 | [Rainbow Mower](games/rainbow-mower) | 6 | Move through First Mow and check for both cut grass and clippings in the pack |
 | [Relic Runner](games/relic-runner) | 14 | Start run and jump |
+| [Rim Rush · Quick Play](games/rim-rush) | 49 | Oklahoma City vs San Antonio and Boston vs San Antonio. Tip off, move, verify a score and pause and resume. |
 | [Special Ops](games/special-ops) | 210 | Qanat, Night Terminal, Container Yard, Duel Yard, Cold Store |
 | [Store Clerk](games/store-clerk) | 29 | Day 1 training |
 | [Too Close](games/too-close) | 171 | Solo round with computer drivers |
 | [Tramontane](games/tramontane) | 39 | Descend Morzine, Whistler, Fort William, Andorre, Val di Sole and Moab |
 | [Vojvoda](games/vojvoda) | 25 | Grahovo campaign |
+
+Rim Rush covers two Quick Play matchups with six players. Both directions of the pause-menu team switch also reached tip-off offline. The ready status applies only to those matchups.
 
 Formica loaded all 74 paths in the full run, but the seed pickup check timed out. The same interaction passed in three separate reruns with the original game files. To repeat it, run `./Play.command --test formica`.
 

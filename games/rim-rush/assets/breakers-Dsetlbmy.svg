@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 164" preserveAspectRatio="none">
+<path d="M-60 7C410 308 1030 -195 1500 101" id="curl" fill="none" stroke="#4bc1d8" stroke-opacity=".19" stroke-width="1.25"/>
+<use href="#curl" y="9"/>
+<use href="#curl" y="18"/>
+<use href="#curl" y="27"/>
+<use href="#curl" y="36"/>
+<use href="#curl" y="45"/>
+<use href="#curl" y="54"/>
+<use href="#curl" y="63"/>
+<use href="#curl" y="72"/>
+<use href="#curl" y="81"/>
+</svg>

@@ -57,11 +57,14 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [posljednji-junak-pc](games/posljednji-junak/pc) | `game.js`, `game.css`, `audio/` |
 | [rainbow-mower](games/rainbow-mower) | `assets/index-DtPeltCS.js` for yards, mowing and upgrades |
 | [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
+| [rim-rush](games/rim-rush) | `assets/game.js` contains the client. Search for `loadOfflineMatchup` for the two local rosters and `switchOfflineTeam` for team switching. Player files are in `lineups/nba/`. |
 | [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
 | [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
 | [too-close](games/too-close) | `game.js` for the interface and input, `simulation.js` for the game rules, `game.css` for the HUD |
 | [tramontane](games/tramontane) | `assets/jeu-B6rSYFbL.js` for course definitions, `assets/moteur-CbFMVrrj.js` for rendering, `assets/ouvrier-B4CtEMos.js` for the worker |
 | [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
+
+**Rim Rush · Quick Play** opens Oklahoma City vs San Antonio directly. Press **Space** for tip-off. Use **WASD** to move. To switch to Boston, pause and select **Play as Boston**, then confirm. Switching starts a new match against San Antonio. This edition has six saved players, fixed jerseys and two tested matchups. Season, substitutions, other teams and online play are unavailable.
 
 For **−34° Endless Rally**, choose **Drive as a guest** and pick **Endless Rally** or **Sprint**. Hold the up arrow to accelerate. The solo client includes the supplied art and code from the embedded game. The hosting page and remote leaderboard are excluded. Personal records are local to the browser session.
 

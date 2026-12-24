@@ -9,7 +9,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 [LotrProject offline maps](maps/lotrproject/) are available separately from the game catalog.
 
 <!-- catalog:start -->
-**22 games** · 25 editions · 25 ready offline · 0 confirmed releases · 0 live online
+**23 games** · 26 editions · 26 ready offline · 0 confirmed releases · 0 live online
 
 | Gameplay | Game | Offline | Oblien release | Online |
 | :--- | :--- | :--- | :--- | :--- |
@@ -30,6 +30,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 | <a href="screenshots/posljednji-junak-3d.jpg"><img src="screenshots/posljednji-junak-3d.jpg" width="192" title="Posljednji Junak 3D" alt="Posljednji Junak 3D gameplay"></a><br><a href="screenshots/posljednji-junak-pc.jpg"><img src="screenshots/posljednji-junak-pc.jpg" width="192" title="Posljednji Junak PC" alt="Posljednji Junak PC gameplay"></a> | <a href="games/posljednji-junak"><strong>Posljednji Junak</strong></a><br><a href="games/posljednji-junak/3d">3D</a> · <a href="games/posljednji-junak/pc">PC</a> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/rainbow-mower.jpg"><img src="screenshots/rainbow-mower.jpg" width="192" title="Rainbow Mower" alt="Rainbow Mower gameplay"></a> | <a href="games/rainbow-mower"><strong>Rainbow Mower</strong></a><br><code>rainbow-mower</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/relic-runner.jpg"><img src="screenshots/relic-runner.jpg" width="192" title="Relic Runner" alt="Relic Runner gameplay"></a> | <a href="games/relic-runner"><strong>Relic Runner</strong></a><br><code>relic-runner</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/rim-rush.jpg"><img src="screenshots/rim-rush.jpg" width="192" title="Rim Rush · Quick Play" alt="Rim Rush · Quick Play gameplay"></a> | <a href="games/rim-rush"><strong>Rim Rush · Quick Play</strong></a><br><code>rim-rush</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/special-ops.jpg"><img src="screenshots/special-ops.jpg" width="192" title="Special Ops" alt="Special Ops gameplay"></a> | <a href="games/special-ops"><strong>Special Ops</strong></a><br><code>special-ops</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/store-clerk.jpg"><img src="screenshots/store-clerk.jpg" width="192" title="Store Clerk" alt="Store Clerk gameplay"></a> | <a href="games/store-clerk"><strong>Store Clerk</strong></a><br><code>store-clerk</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/too-close.jpg"><img src="screenshots/too-close.jpg" width="192" title="Too Close" alt="Too Close gameplay"></a> | <a href="games/too-close"><strong>Too Close</strong></a><br><code>too-close</code> | 🟢 Ready | Unconfirmed | Not started |

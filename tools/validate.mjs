@@ -155,6 +155,25 @@ test(
   ['/assets/index-DtPeltCS.js', '/assets/index-DLQu_D11.css'],
 );
 
+for (const [code, title, players] of [
+  ['okc', 'Oklahoma City', ['shai-gilgeous-alexander', 'chet-holmgren']],
+  ['bos', 'Boston', ['jayson-tatum', 'derrick-white']],
+]) {
+  test(
+    'rim-rush',
+    title + ' vs San Antonio',
+    ['tip-off', 'hold:d', 450],
+    new RegExp(code + '[\\s\\S]*SAS', 'i'),
+    [
+      '/assets/game.js',
+      '/lineups/nba/sas/dylan-harper.js',
+      '/lineups/nba/sas/victor-wembanyama.js',
+      ...players.map((name) => '/lineups/nba/' + code + '/' + name + '.js'),
+    ],
+    code === 'okc' ? '/' : '/?team=bos',
+  );
+}
+
 async function run(browser, item, capture) {
   let preview;
   const { id, scenario, steps, expected, required } = item;
@@ -189,7 +208,14 @@ async function run(browser, item, capture) {
         await p.waitForTimeout(step);
         continue;
       }
-      if (step === 'drive') {
+      if (step === 'tip-off') {
+        const prompt = p.getByText(/space for tip-off/i).first();
+        await prompt.waitFor();
+        await p.waitForTimeout(900);
+        await p.keyboard.press('Space', { delay: 120 });
+        await prompt.waitFor({ state: 'hidden' });
+        await p.waitForFunction(() => Number(document.querySelector('#possession span').textContent) < 12);
+      } else if (step === 'drive') {
         await p.locator('#meters').waitFor({ state: 'visible' });
         await p.keyboard.down('ArrowUp');
         try {
@@ -248,6 +274,15 @@ async function run(browser, item, capture) {
         await p.locator('.pass-sheet').first().click();
         await p.waitForTimeout(550);
       }
+    }
+    if (id === 'rim-rush') {
+      // A canvas can be visible while the match is still waiting for player files.
+      await p.waitForFunction(() =>
+        Array.from(document.querySelectorAll('#scores .tally strong')).some((el) => Number(el.textContent) > 0),
+      );
+      await p.getByRole('button', { name: /^Pause game$/i }).click();
+      await p.getByRole('button', { name: /^Resume$/i }).click();
+      await p.waitForTimeout(1200);
     }
     if (id === 'archery')
       await p.getByRole('button', { name: /pause/i }).first().waitFor({ timeout: 6000 });
