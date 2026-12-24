@@ -66,13 +66,13 @@ for (const [index, name] of ['Sunfall Glade', 'Moonveil Grove', 'Emberwood'].ent
   test(
     'ants-of-empire',
     name + ' skirmish',
-    ['new skirmish', name, 'start battle', 2500],
+    ['new skirmish', name, '#tutorial-toggle', 'start battle', 2500],
     /Founding Age|Colony/i,
     ['/art/map-1.webp', '/art/map-2.webp', '/art/map-3.webp', '/art/radar-' + (index + 1) + '.webp'],
   );
 }
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
-test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'click'], null, [
+test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'draw'], null, [
   '/assets/arena/arena.glb',
 ]);
 test('bicycle-kicks', 'First touch', [8500, 'click', 'key:Space', 'hold:ArrowRight', 1500], null, [
@@ -88,7 +88,8 @@ for (const map of ['Qanat', 'Night Terminal', 'Container Yard', 'Duel Yard', 'Co
   );
 }
 
-async function run(browser, item) {
+async function run(browser, item, capture) {
+  let preview;
   const { id, scenario, steps, expected, required } = item;
   const start = Date.now(),
     issues = new Set(),
@@ -127,7 +128,12 @@ async function run(browser, item) {
         await p.waitForTimeout(650);
         await p.keyboard.up(key);
       } else if (step.startsWith('key:')) await p.keyboard.press(step.slice(4));
-      else if (step === 'click') await p.mouse.click(720, 450);
+      else if (step === 'draw') {
+        // Draw and release without moving the mouse and pitching the camera up.
+        await p.mouse.down();
+        await p.waitForTimeout(850);
+        await p.mouse.up();
+      } else if (step === 'click') await p.mouse.click(720, 450);
       else if (/^[#.]/.test(step)) await p.locator(step).first().click();
       else
         await p
@@ -158,6 +164,7 @@ async function run(browser, item) {
     if (!state.canvas && id !== 'ants-of-empire') throw Error('No rendered game canvas');
     for (const path of required) assert.ok(paths.has(path), 'Not loaded: ' + path);
     if (id === 'bicycle-kicks') assert.ok((await p.screenshot()).length > 75000, 'Blank Rive screen');
+    if (capture) preview = await p.screenshot({ type: 'jpeg', quality: 86 });
   } catch (e) {
     issues.add(e.message.split('\n')[0].slice(0, 240));
     if (process.env.DEBUG_GAMES)
@@ -171,6 +178,11 @@ async function run(browser, item) {
   } finally {
     await context.close();
   }
+  if (preview && !issues.size) {
+    const folder = resolve(root, 'screenshots');
+    await mkdir(folder, { recursive: true });
+    await writeFile(resolve(folder, id + '.jpg'), preview);
+  }
   return {
     id,
     scenario,
@@ -180,19 +192,26 @@ async function run(browser, item) {
   };
 }
 
-export async function validate(ids = []) {
-  for (const id of ids.length ? ids : Object.keys(games))
-    assert.ok(
-      routes.some((r) => r.id === id),
-      'No test case for ' + id,
-    );
+export async function validate(ids = [], { screenshots = false } = {}) {
+  const enabled = new Set(ids.length ? ids : Object.keys(games));
+  const previews = new Set();
+  for (const id of enabled) {
+    assert.ok(Object.hasOwn(games, id), 'Unknown game ' + id);
+    const scenarios = routes.filter((r) => r.id === id);
+    assert.ok(scenarios.length, 'No test case for ' + id);
+    if (screenshots) {
+      const name = games[id].previewScenario;
+      const preview = name ? scenarios.find((item) => item.scenario === name) : scenarios[0];
+      assert.ok(preview, 'Unknown preview scenario for ' + id + ' · ' + name);
+      previews.add(preview);
+    }
+  }
   const browser = await launch({ offline: true });
   const results = [];
-  const enabled = new Set(ids.length ? ids : Object.keys(games));
   const selected = routes.filter((t) => enabled.has(t.id));
   try {
     for (const item of selected) {
-      const result = await run(browser, item);
+      const result = await run(browser, item, previews.has(item));
       results.push(result);
       console.log(
         result.issues.length ? 'FAIL' : 'PASS',

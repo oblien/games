@@ -1,70 +1,121 @@
 {
   "ants-of-empire": {
     "title": "Ants of Empire",
-    "source": "https://ants-of-empire.vercel.app/"
+    "source": "https://ants-of-empire.vercel.app/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "archery": {
     "title": "Archery",
-    "source": "https://archery.mindblown.ai/"
+    "source": "https://archery.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "bicycle-kicks": {
     "title": "Bicycle Kicks",
-    "source": "https://bicycle-kicks-e179jl.uat.rive.to/"
+    "source": "https://bicycle-kicks-e179jl.uat.rive.to/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "claudecraft-arena": {
     "title": "ClaudeCraft Arena",
-    "source": "https://claudecraft-arena.pages.dev/"
+    "source": "https://claudecraft-arena.pages.dev/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "dune-spice-run": {
     "title": "Dune Spice Run",
-    "source": "https://dune-spice-run.mindblown.ai/"
+    "source": "https://dune-spice-run.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "galop": {
     "title": "Galop",
-    "source": "https://play.bogosavljevic.me/galop"
+    "source": "https://play.bogosavljevic.me/galop",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "katun-3d": {
     "title": "Katun 3D",
-    "source": "https://katun.bogosavljevic.me/"
+    "source": "https://katun.bogosavljevic.me/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "katun-pc": {
     "title": "Katun PC",
-    "source": "https://play.bogosavljevic.me/katun-pc"
+    "source": "https://play.bogosavljevic.me/katun-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "league-of-football": {
     "title": "League of Football",
-    "source": "https://league-of-football.mindblown.ai/"
+    "source": "https://league-of-football.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "odbrana-3d": {
     "title": "Odbrana 3D",
-    "source": "https://play.bogosavljevic.me/odbrana-3d"
+    "source": "https://play.bogosavljevic.me/odbrana-3d",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "odbrana-pc": {
     "title": "Odbrana PC",
-    "source": "https://play.bogosavljevic.me/odbrana-pc"
+    "source": "https://play.bogosavljevic.me/odbrana-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "posljednji-junak-3d": {
     "title": "Posljednji Junak 3D",
-    "source": "https://play.bogosavljevic.me/posljednji-junak-3d"
+    "source": "https://play.bogosavljevic.me/posljednji-junak-3d",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "posljednji-junak-pc": {
     "title": "Posljednji Junak PC",
-    "source": "https://play.bogosavljevic.me/posljednji-junak-pc"
+    "source": "https://play.bogosavljevic.me/posljednji-junak-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "relic-runner": {
     "title": "Relic Runner",
-    "source": "https://relic-runner.mindblown.ai/"
+    "source": "https://relic-runner.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "special-ops": {
     "title": "Special Ops",
-    "source": "https://special-ops.mindblown.ai/"
+    "source": "https://special-ops.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "store-clerk": {
     "title": "Store Clerk",
-    "source": "https://store-clerk.mindblown.ai/"
+    "source": "https://store-clerk.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "vojvoda": {
     "title": "Vojvoda",
-    "source": "https://play.bogosavljevic.me/vojvoda"
+    "source": "https://play.bogosavljevic.me/vojvoda",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

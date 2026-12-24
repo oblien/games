@@ -7,9 +7,12 @@ const all = Object.keys(games);
 if (args.includes('--verify')) {
   const { verify } = await import('./verify.mjs');
   await verify();
-} else if (args.includes('--test')) {
+} else if (args.includes('--test') || args.includes('--screenshots')) {
   const { validate } = await import('./validate.mjs');
-  await validate(args.filter((s) => !s.startsWith('--')));
+  await validate(
+    args.filter((s) => !s.startsWith('--')),
+    { screenshots: args.includes('--screenshots') },
+  );
 } else {
   let id = args.find((s) => !s.startsWith('--'));
   if (!id || args.includes('--list')) {

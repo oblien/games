@@ -1,63 +1,33 @@
-# Offline games
+# Oblien Games
 
-17 browser games from the local saved library. Each game has its own editable folder. A shared offline player reads the files from disk on every launch. Source addresses in [catalog.json](catalog.json) are for reference only.
+[Play locally](PLAYING.md) · [Add a game](CONTRIBUTING.md) · [Update a status](CONTRIBUTING.md#status-fields) · [Online setup](ONLINE.md) · [Logic experiments](experiments/README.md)
 
-## Play on an Apple silicon Mac
+Open **Play.command** on an Apple silicon Mac to choose a game. Select a screenshot below for the full image or a title for its files.
 
-Double-click **Play.command** and type a game number. For a direct shortcut, open **Open Offline.command** inside any game folder. Keep the game folders together with the launcher and portable runtime.
+**Offline** tracks tested local play. **Oblien release** tracks publication by Oblien. **Unconfirmed** means the publication status hasn’t been recorded. **Online** tracks our own network integration.
 
-The first launch checks and extracts the included Node.js, Playwright and Chrome for Testing archive. You can disconnect before that first launch. No package install, browser cache or sign-in is needed to play. The browser opens a temporary local address for one game. Close the window to stop. Each launch starts a clean session, so browser saves and settings do not carry over.
+<!-- catalog:start -->
+**17 games** · 17 ready offline · 0 confirmed releases · 0 live online
 
-## Get a copy on another Mac
+| Gameplay | Game | Offline | Oblien release | Online |
+| :--- | :--- | :--- | :--- | :--- |
+| <a href="screenshots/ants-of-empire.jpg"><img src="screenshots/ants-of-empire.jpg" width="192" alt="Ants of Empire gameplay"></a> | <a href="games/ants-of-empire"><strong>Ants of Empire</strong></a><br><code>ants-of-empire</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/archery.jpg"><img src="screenshots/archery.jpg" width="192" alt="Archery gameplay"></a> | <a href="games/archery"><strong>Archery</strong></a><br><code>archery</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/bicycle-kicks.jpg"><img src="screenshots/bicycle-kicks.jpg" width="192" alt="Bicycle Kicks gameplay"></a> | <a href="games/bicycle-kicks"><strong>Bicycle Kicks</strong></a><br><code>bicycle-kicks</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/claudecraft-arena.jpg"><img src="screenshots/claudecraft-arena.jpg" width="192" alt="ClaudeCraft Arena gameplay"></a> | <a href="games/claudecraft-arena"><strong>ClaudeCraft Arena</strong></a><br><code>claudecraft-arena</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/dune-spice-run.jpg"><img src="screenshots/dune-spice-run.jpg" width="192" alt="Dune Spice Run gameplay"></a> | <a href="games/dune-spice-run"><strong>Dune Spice Run</strong></a><br><code>dune-spice-run</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/galop.jpg"><img src="screenshots/galop.jpg" width="192" alt="Galop gameplay"></a> | <a href="games/galop"><strong>Galop</strong></a><br><code>galop</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/katun-3d.jpg"><img src="screenshots/katun-3d.jpg" width="192" alt="Katun 3D gameplay"></a> | <a href="games/katun-3d"><strong>Katun 3D</strong></a><br><code>katun-3d</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/katun-pc.jpg"><img src="screenshots/katun-pc.jpg" width="192" alt="Katun PC gameplay"></a> | <a href="games/katun-pc"><strong>Katun PC</strong></a><br><code>katun-pc</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/league-of-football.jpg"><img src="screenshots/league-of-football.jpg" width="192" alt="League of Football gameplay"></a> | <a href="games/league-of-football"><strong>League of Football</strong></a><br><code>league-of-football</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/odbrana-3d.jpg"><img src="screenshots/odbrana-3d.jpg" width="192" alt="Odbrana 3D gameplay"></a> | <a href="games/odbrana-3d"><strong>Odbrana 3D</strong></a><br><code>odbrana-3d</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/odbrana-pc.jpg"><img src="screenshots/odbrana-pc.jpg" width="192" alt="Odbrana PC gameplay"></a> | <a href="games/odbrana-pc"><strong>Odbrana PC</strong></a><br><code>odbrana-pc</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/posljednji-junak-3d.jpg"><img src="screenshots/posljednji-junak-3d.jpg" width="192" alt="Posljednji Junak 3D gameplay"></a> | <a href="games/posljednji-junak-3d"><strong>Posljednji Junak 3D</strong></a><br><code>posljednji-junak-3d</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/posljednji-junak-pc.jpg"><img src="screenshots/posljednji-junak-pc.jpg" width="192" alt="Posljednji Junak PC gameplay"></a> | <a href="games/posljednji-junak-pc"><strong>Posljednji Junak PC</strong></a><br><code>posljednji-junak-pc</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/relic-runner.jpg"><img src="screenshots/relic-runner.jpg" width="192" alt="Relic Runner gameplay"></a> | <a href="games/relic-runner"><strong>Relic Runner</strong></a><br><code>relic-runner</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/special-ops.jpg"><img src="screenshots/special-ops.jpg" width="192" alt="Special Ops gameplay"></a> | <a href="games/special-ops"><strong>Special Ops</strong></a><br><code>special-ops</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/store-clerk.jpg"><img src="screenshots/store-clerk.jpg" width="192" alt="Store Clerk gameplay"></a> | <a href="games/store-clerk"><strong>Store Clerk</strong></a><br><code>store-clerk</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/vojvoda.jpg"><img src="screenshots/vojvoda.jpg" width="192" alt="Vojvoda gameplay"></a> | <a href="games/vojvoda"><strong>Vojvoda</strong></a><br><code>vojvoda</code> | 🟢 Ready | Unconfirmed | Not started |
+<!-- catalog:end -->
 
-While connected, use a GitHub account with access to the private repository. Git LFS is needed for the shared runtime. A GitHub source ZIP can contain only a pointer to it.
-
-```sh
-git lfs install
-gh repo clone Hydralerne/offline-games
-cd offline-games
-git lfs pull
-shasum -a 256 -c portable/SHA256SUMS
-./Play.command --verify
-```
-
-After this, the entire directory can be copied to another Apple silicon Mac. Other operating systems need a matching Node.js 22+, Playwright Core 1.66.1 and Chrome or Chromium installation. With those dependencies present, the entry point is `node tools/play.mjs`. The bundled runtime and validation are for macOS arm64.
-
-## Change a game
-
-See the [logic experiments and rule locations](experiments/README.md) for repeatable examples that run entirely offline.
-
-1. Pick a folder under [games](games). Edit its `index.html` or the files in the table below. Assets use local paths from that folder. Keep case and extensions consistent.
-2. Launch it using the shortcut or a command such as `./Play.command store-clerk`. Save your changes and use **⌘R** in the game. No build step is needed. If a game has a tuning file, try changing one setting there first.
-3. Run `./Play.command --test store-clerk` to replay its test. Update the test selectors in [tools/validate.mjs](tools/validate.mjs) if you intentionally change menu labels. Review your edits with `git diff`.
-
-| Folder | Good starting points inside the folder |
-| --- | --- |
-| [ants-of-empire](games/ants-of-empire) | `assets/index-Cm8bdb08.js` for menus, `assets/game-DLOMsln0.js` for play, `art/` for maps |
-| [archery](games/archery) | `src/main.js`, `src/war/tuning.js`, `src/progress/`, `src/town/` |
-| [bicycle-kicks](games/bicycle-kicks) | `_player/hosted.js` and `_player/hosted.css` for the player. The game itself is compiled in `file.riv` |
-| [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
-| [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
-| [galop](games/galop) | `game.js`, `game.css`, `audio/` |
-| [katun-3d](games/katun-3d) | `game.js`, `game.css`, `audio/`, `media-*` |
-| [katun-pc](games/katun-pc) | `game.js`, `game.css`, `audio/` |
-| [league-of-football](games/league-of-football) | `src/main.js`, `src/characters.js`, `src/teamAI.js`, `src/stadium.js` |
-| [odbrana-3d](games/odbrana-3d) | `game.js`, `game.css`, `audio/` |
-| [odbrana-pc](games/odbrana-pc) | `game.js`, `game.css`, `audio/` |
-| [posljednji-junak-3d](games/posljednji-junak-3d) | `game.js`, `game.css`, `audio/` |
-| [posljednji-junak-pc](games/posljednji-junak-pc) | `game.js`, `game.css`, `audio/` |
-| [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
-| [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
-| [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
-| [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
-
-The files reflect the delivered browser clients. Some have separate modules and comments. Some have formatted production bundles, generated names or embedded libraries. Original private source trees, editor projects, backend code and cloud data are unavailable. Editing the Bicycle Kicks player is possible here. Changing the internals of its Rive game would require the authoring project. Keep the library private and retain the notices and licenses supplied with the files.
-
-## Offline checks
-
-- `./Play.command --list` shows the available IDs.
-- `./Play.command --verify` checks [games.sha256](games.sha256), verifies the launchers are executable and compares every served file with its bytes on disk. It also decodes images and fonts in offline Chromium. It reports intentional edits too. To update the baseline after reviewing and staging your changes, use `git ls-files -z games | xargs -0 shasum -a 256 > games.sha256` from this directory.
-- `./Play.command --test` runs all the [gameplay checks](VALIDATION.md) and writes a local report to `reports/all.json`. Supply one or more folder names to run a subset.
-- `./Play.command --serve galop` starts a loopback development preview. The ordinary browser you use for this preview has its own network settings. Use the default launcher or tests for offline isolation.
-
-The default player uses a clean browser context with offline mode enabled. It blocks service workers, WebSockets and outside requests. Only local reads from the current game's loopback address are fulfilled. Live multiplayer, sign-in, remote leaderboards and cloud saves require their original servers. Use practice, local or bot options where offered. Test coverage lists the scenarios actually exercised. It cannot establish that every later game state is reachable.
+[Catalog data](catalog.json) · [Offline validation](VALIDATION.md) · [Player and editing guide](PLAYING.md)
