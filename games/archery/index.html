@@ -1,15 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="manifest" href="/__mb/app/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/__mb/app/icon-180.png">
-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ARCHERY</title>
 <script type="importmap">{"imports":{"./src/shared/highlands.js":"./src/shared/highlands.js?v=ridge13","./src/war/horizon.js":"./src/war/horizon.js?v=summit1","./src/war/pins.js":"./src/war/pins.js?v=field9","./src/war/arena.js":"./src/war/arena.js?v=summit1","./src/net/codec.js":"./src/net/codec.js?v=field9","./src/town/builder.js":"./src/town/builder.js?v=summit1","./src/war/feel.js":"./src/war/feel.js?v=motion7","./src/chat/transport.js":"./src/chat/transport.js?v=arcade5","./src/sim.js":"./src/sim.js?v=field9","./src/war/bows.js":"./src/war/bows.js?v=motion7","./src/cosmetics/catalog.js":"./src/cosmetics/catalog.js?v=arcade5","./src/shared/shot-guide.js":"./src/shared/shot-guide.js?v=flight8","./src/shared/fpbow.js":"./src/shared/fpbow.js?v=motion7","./src/shared/fx.js":"./src/shared/fx.js?v=dragon16","./src/war/hud.js":"./src/war/hud.js?v=dragon16","./src/ui/ribbon.js":"./src/ui/ribbon.js?v=forge1","./src/town/textures.js":"./src/town/textures.js?v=forge1","./src/shared/audio.js":"./src/shared/audio.js?v=dragon16","./src/war/world.js":"./src/war/world.js?v=hero3","./src/war/streak-aura.js":"./src/war/streak-aura.js?v=hero5","./src/war/camera.js":"./src/war/camera.js?v=orbit5","./src/town/index.js":"./src/town/index.js?v=bow-motion1","three":"./src/vendor/three/three.module.min.js","three/addons/":"./src/vendor/three/","./src/shared/characters.js":"./src/shared/characters.js?v=classic-run1","./src/shared/follow.js":"./src/shared/follow.js?v=orbit5","./src/town/actors.js":"./src/town/actors.js?v=forge1","./src/war/index.js":"./src/war/index.js?v=season1","./src/ui/index.js":"./src/ui/index.js?v=season1","./src/ui/create.js":"./src/ui/create.js?v=season1","./src/ui/charpreview.js":"./src/ui/charpreview.js?v=season1","./src/cosmetics/fantasy.js":"./src/cosmetics/fantasy.js?v=forge1","./src/cosmetics/races.js":"./src/cosmetics/races.js?v=forge1","./src/cosmetics/index.js":"./src/cosmetics/index.js?v=season1","./src/profile.js":"./src/profile.js?v=forge1","./src/town/yard.js":"./src/town/yard.js?v=bow-motion1","./src/shared/constants.js":"./src/shared/constants.js?v=forge1","./src/war/runs.js":"./src/war/runs.js?v=season1","./src/net/index.js":"./src/net/index.js?v=season1","./src/net/town.js":"./src/net/town.js?v=bow-motion1","./src/net/look.js":"./src/net/look.js?v=season1","./src/town/remote.js":"./src/town/remote.js?v=bow-motion1","./src/ui/sanctum.js":"./src/ui/sanctum.js?v=season1","./src/ui/coop.js":"./src/ui/coop.js?v=season1","./src/cosmetics/bowmodel.js":"./src/cosmetics/bowmodel.js?v=season1","./src/cosmetics/bowforge.js":"./src/cosmetics/bowforge.js?v=season1","./src/progress/index.js":"./src/progress/index.js?v=season1","./src/progress/ui.js":"./src/progress/ui.js?v=season1","./src/progress/progression.js":"./src/progress/progression.js?v=season1","./src/war/dragon.js":"./src/war/dragon.js?v=bow-motion1","./src/shared/style.js":"./src/shared/style.js?v=summit1","./src/shared/vista.js":"./src/shared/vista.js?v=summit1","./src/shared/range.js":"./src/shared/range.js?v=summit1","./src/town/scenery.js":"./src/town/scenery.js?v=summit1","./src/town/woodland.js":"./src/town/woodland.js?v=summit1","./src/war/flames.js":"./src/war/flames.js?v=summit1"}}</script>
 <link rel="modulepreload" href="src/vendor/three/three.module.min.js">
-<meta name="description" content="A playable first-person 3D archery game in the browser: walk a town, buy bows and outfits, then fight bot archers in an arena with fast arrows and a glowing trajectory guide. Mouse and keyboard or touch.">
 <link rel="stylesheet" href="src/ui/boot.css?v=4">
 <link rel="stylesheet" href="src/ui/tokens.css">
 <link rel="stylesheet" href="src/ui/ui.css">
@@ -20,19 +16,6 @@
 <link rel="stylesheet" href="src/ui/collection.css">
 <link rel="stylesheet" href="src/progress/season.css?v=1">
 <link rel="stylesheet" href="src/progress/precision.css?v=1">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="mindblown">
-<meta property="og:title" content="ARCHERY">
-<meta property="og:description" content="A playable first-person 3D archery game in the browser: walk a town, buy bows and outfits, then fight bot archers in an arena with fast arrows and a glowing trajectory guide. Mouse and keyboard or touch.">
-<meta property="og:url" content="https://archery.mindblown.ai/">
-<meta property="og:image" content="https://mindblown-prod-public.s3.us-east-1.amazonaws.com/game-art/226a930a-4cea-4f27-8ff4-dffca7eb6f44/thumbnail-a19979ecf9184f41.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="675">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ARCHERY">
-<meta name="twitter:description" content="A playable first-person 3D archery game in the browser: walk a town, buy bows and outfits, then fight bot archers in an arena with fast arrows and a glowing trajectory guide. Mouse and keyboard or touch.">
-<meta name="twitter:image" content="https://mindblown-prod-public.s3.us-east-1.amazonaws.com/game-art/226a930a-4cea-4f27-8ff4-dffca7eb6f44/thumbnail-a19979ecf9184f41.jpg">
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
 </head>
 <body>
 <canvas id="gl"></canvas>

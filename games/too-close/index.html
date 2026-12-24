@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script type="importmap">
+      {
+        "imports": {
+          "@spawnite/engine": "./vendor/@spawnite/engine.js",
+          "@spawnite/engine/core": "./vendor/@spawnite/engine/core.js",
+          "@spawnite/engine/cameras": "./vendor/@spawnite/engine/cameras.js",
+          "@react-three/fiber": "./vendor/@react-three/fiber.js",
+          "react": "./vendor/react.js",
+          "react/jsx-runtime": "./vendor/react/jsx-runtime.js",
+          "three": "./vendor/three.js",
+          "three/webgpu": "./vendor/three/webgpu.js",
+          "three/tsl": "./vendor/three/tsl.js",
+          "three/examples/jsm/": "./vendor/three/addons/",
+          "@spawnite/engine/looks/overcast": "./vendor/@spawnite/engine/looks/overcast.js",
+          "@spawnite/engine/three": "./vendor/@spawnite/engine/three.js"
+        }
+      }
+    </script>
+    <meta charset="utf-8" />
+    <title>Too Close</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script type="module" crossorigin src="./game.js"></script>
+    <link rel="stylesheet" crossorigin href="./game.css" />
+    <style>
+      #spawnite-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        overflow: hidden;
+        background-color: var(--color-loading-background, oklch(14.5% 0 0));
+        color: var(--color-loading-text, oklch(97% 0 0));
+      }
+      #spawnite-loading [data-loading-foot] {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 0 max(1.5rem, 6vw, var(--game-inset-right, env(safe-area-inset-right, 0px)))
+          max(1.75rem, var(--game-inset-bottom, env(safe-area-inset-bottom, 0px)))
+          max(1.5rem, 6vw, var(--game-inset-left, env(safe-area-inset-left, 0px)));
+      }
+      #spawnite-loading [data-loading-under] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-top: 2rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+      }
+      @media (max-height: 540px) {
+        #spawnite-loading [data-loading-under] {
+          margin-top: 1.25rem;
+        }
+      }
+      #spawnite-loading [data-loading-status] {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 0.875rem;
+      }
+      #spawnite-loading [data-loading-under] p {
+        margin: 0;
+      }
+      @layer base {
+        #spawnite-loading [data-loading-foot] > :not([data-loading-under]),
+        #spawnite-loading [data-loading-words],
+        #spawnite-loading [data-loading-bar],
+        #spawnite-loading [data-loading-notice] {
+          visibility: hidden;
+        }
+      }
+      @property --loading-progress {
+        syntax: '<number>';
+        inherits: true;
+        initial-value: 0;
+      }
+      @keyframes spawnite-loading-page {
+        to {
+          --loading-progress: 0.2;
+        }
+      }
+      #spawnite-loading {
+        animation: spawnite-loading-page 12s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+      }
+      @keyframes spawnite-loading-page-bar {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(0.2);
+        }
+      }
+      #spawnite-loading [data-loading-bar-fill] {
+        animation: spawnite-loading-page-bar 12s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+      }
+      @keyframes spawnite-loading-stall {
+        to {
+          visibility: visible;
+          position: static;
+        }
+      }
+      #spawnite-loading [data-shell-stall] {
+        visibility: hidden;
+        animation: spawnite-loading-stall 0s 20s forwards;
+      }
+      @keyframes spawnite-loading-stall-shade {
+        to {
+          background: linear-gradient(
+            to top,
+            var(--loading-shade) 25%,
+            color-mix(in srgb, var(--loading-shade) 75%, transparent)
+          );
+        }
+      }
+      @media (max-height: 540px) {
+        #spawnite-loading [data-loading-shade] {
+          animation: spawnite-loading-stall-shade 0s 20s forwards;
+        }
+      }
+      @keyframes spawnite-loading-stall-band {
+        to {
+          visibility: visible;
+        }
+      }
+      @media not all and (max-height: 540px) {
+        #spawnite-loading:has(> [data-loading-art])::before {
+          content: '';
+          position: relative;
+          grid-area: 2 / 1;
+          margin-top: -6.5rem;
+          background: linear-gradient(
+            to top,
+            transparent 4rem,
+            color-mix(in srgb, var(--loading-shade) 78%, transparent) 10rem calc(100% - 6rem),
+            color-mix(in srgb, var(--loading-shade) 45%, transparent) calc(100% - 3rem),
+            transparent
+          );
+          --loading-band-end: calc(
+            max(1.5rem, 6vw, var(--game-inset-left, env(safe-area-inset-left, 0px))) + 60ch
+          );
+          mask-image: linear-gradient(
+            to right,
+            #000 var(--loading-band-end),
+            transparent calc(var(--loading-band-end) + 28rem)
+          );
+          visibility: hidden;
+          animation: spawnite-loading-stall-band 0s 20s forwards;
+        }
+      }
+      [data-loading-screen] {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      #spawnite-loading [data-loading-foot],
+      [data-loading-screen] [data-loading-foot] {
+        position: relative;
+        grid-area: 2 / 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: auto;
+      }
+      #spawnite-loading [data-loading-foot],
+      [data-loading-screen] [data-loading-foot] {
+        margin-top: -1.5rem;
+        padding-top: 1.5rem;
+        scroll-padding-top: 1.5rem;
+      }
+      [data-loading-foot]:has(> [role='status']) {
+        pointer-events: auto;
+      }
+      [data-loading-problem] {
+        position: static;
+      }
+      [data-shell-stall] {
+        position: absolute;
+      }
+      :is([data-loading-problem], [data-shell-stall]) {
+        order: -1;
+        grid-row: span 3;
+        display: grid;
+        grid-template-rows: subgrid;
+        justify-items: start;
+        overflow-wrap: anywhere;
+      }
+      :is([data-loading-problem], [data-shell-stall]) > p:last-of-type {
+        min-height: 1lh;
+        overflow: auto;
+      }
+      @media (max-height: 540px) {
+        :is([data-loading-problem], [data-shell-stall]) {
+          margin-bottom: 0.5rem;
+        }
+        [data-loading-foot]:has(> [role='status']) {
+          grid-template-rows: auto min-content;
+        }
+        [data-loading-foot] > [role='status'] > p:last-of-type {
+          max-height: max(4.5lh, 100dvh - 16rem);
+        }
+        [data-loading-notice-on-cover]:has(> [data-loading-foot] > [data-loading-problem][role='status'])
+          > [data-loading-foot] {
+          margin-bottom: max(2.5rem, var(--game-inset-bottom, env(safe-area-inset-bottom, 0px)));
+          padding-bottom: 5px !important;
+        }
+      }
+      @container ((not style(--color-loading-background)) or style(--color-loading-background: var(--color-neutral-950))) and ((not style(--color-loading-label)) or style(--color-loading-label: var(--color-neutral-400))) and ((not style(--color-loading-indicator)) or style(--color-loading-indicator: var(--color-neutral-200))) and ((not style(--color-loading-bar)) or style(--color-loading-bar: var(--color-neutral-200))) and ((not style(--color-loading-text)) or style(--color-loading-text: var(--color-neutral-100))) and ((not style(--color-loading-track)) or style(--color-loading-track: rgb(255 255 255 / 14%)) or style(--color-loading-track: #ffffff24)) {
+        [data-loading-default] {
+          background-image:
+            radial-gradient(ellipse 95% 110% at 100% 0%, #6243d858, transparent),
+            radial-gradient(ellipse 100% 100% at 10% 0%, #3d6bf539, transparent),
+            linear-gradient(#17191e, #111216);
+        }
+        [data-loading-default]::before {
+          content: '';
+          width: min(56vw, clamp(14rem, 22vw, 28rem));
+          justify-self: center;
+          opacity: 0.72;
+          background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -210 1075 250'><path fill='%23e8edf5' d='M69 2q-12 0-23-2q-11-2-19-5q-9-4-14-10q-6-7-6-15q0-1 0-2q0-1 1-1h37q0 0 0 1q0 0 0 1q0 4 3 6q4 3 9 4q6 1 12 1q6 0 12 0q6-1 10-3q4-2 4-6q0-5-5-6q-6-2-15-3q-9-2-20-3q-9-2-17-4q-8-2-14-5q-6-4-10-10q-3-5-3-14q0-9 4-16q5-6 13-10q8-4 19-6q11-2 24-2q11 0 21 2q10 1 19 5q8 4 12 10q5 5 5 13q0 1 0 2q0 1 0 1h-37v-1q0-4-3-6q-3-2-8-3q-5-1-10-1q-2 0-6 0q-4 0-8 1q-4 1-6 3q-3 1-3 4q0 4 5 6q4 2 12 2q7 1 16 2q10 1 19 3q9 2 16 5q8 4 12 10q4 6 4 16q0 10-4 17q-5 7-13 12q-9 4-20 6q-12 1-25 1zM147 38v-144h29l3 17h2q7-11 18-15q10-4 22-4q16 0 28 6q12 6 19 18q7 12 7 31q0 19-7 31q-6 12-18 18q-12 6-28 6q-7 0-14-1q-7-2-13-5q-6-3-10-8h-2v50zM211-25q9 0 15-3q6-4 9-9q3-6 3-14v-4q0-7-3-13q-3-6-9-9q-6-3-15-3q-10 0-16 3q-6 3-9 9q-3 6-3 14v2q0 6 2 11q1 5 5 9q4 3 9 5q5 2 12 2zM331 2q-9 0-18-1q-8-2-14-5q-6-3-10-9q-3-7-3-16q0-12 7-20q6-7 18-10q13-4 29-5q17-1 37-1v-3q0-6-3-10q-3-3-9-5q-5-1-14-1q-6 0-12 1q-5 1-9 3q-4 2-4 5v2h-36q-1-1-1-1q0-1 0-2q0-9 8-17q7-7 21-11q14-4 35-4q19 0 33 4q13 3 20 11q7 7 7 20v43q0 3 2 5q1 2 5 2h10v22q-3 1-9 2q-6 2-13 2q-9 0-15-3q-6-2-9-5q-3-4-4-8h-2q-5 5-12 8q-7 4-16 6q-9 1-19 1zM342-21q4 0 10-1q6-1 12-3q5-3 9-6q4-4 4-9v-6q-19 0-31 2q-12 1-18 5q-6 3-6 8q0 4 3 6q3 3 7 3q5 1 10 1zM471 0l-45-106h39l17 48q1 4 2 8q2 4 3 8q1 3 2 6h1q1-3 2-7q1-3 2-7q1-4 2-8l16-48h40l15 48q1 2 2 6q1 4 2 8q1 4 2 8h2q1-4 2-8q1-3 2-7q2-4 3-7l17-48h36l-45 106h-36l-16-47q-1-4-2-8q-2-5-3-8q-1-4-2-7h-1q-1 3-2 7q-1 4-2 8q-2 4-3 9l-15 46zM643 0v-106h30l2 18h2q6-7 13-12q7-4 15-6q8-2 16-2q15 0 25 5q10 5 15 14q5 10 5 25v64h-36v-59q0-6-2-10q-2-4-4-6q-3-3-7-4q-4-2-10-2q-7 0-14 4q-6 3-10 8q-3 6-3 13v56zM786 0v-106h37v106zM895 2q-13 0-22-3q-9-3-13-10q-4-7-4-20v-50h-20v-25h21l7-31h28v31h28v25h-28v43q0 8 3 12q3 3 13 3h12v22q-2 1-7 2q-5 1-10 1q-5 0-8 0zM1001 2q-21 0-37-5q-15-6-24-19q-8-12-8-31q0-18 8-30q8-13 24-19q15-6 36-6q21 0 36 6q15 6 23 18q8 12 8 30v9h-97q0 8 4 13q4 6 11 8q7 3 17 3q5 0 10-1q4-1 8-3q4-3 7-5q2-3 2-7h38q0 9-5 16q-5 8-14 13q-8 5-21 8q-12 2-26 2zM970-65h58q0-4-2-8q-2-4-5-6q-4-3-9-4q-5-1-11-1q-10 0-16 2q-7 2-11 7q-3 4-4 10z'/><g transform='translate(755 -211) scale(4.167)'><path fill='%2394adfa' d='M12 1 3.5 8.6 12 11z'/><path fill='%233d6bf5' d='M12 1l8.5 7.6L12 11z'/><path fill='%23ffba3a' d='M3.5 8.6 12 11v12z'/><path fill='%23b38229' d='M20.5 8.6 12 11v12z'/></g></svg>")
+            center 46% / contain no-repeat;
+        }
+        [data-loading-default]:has([data-loading-name])::before {
+          opacity: 0.45;
+        }
+        [data-loading-default] [data-loading-foot] {
+          pointer-events: auto;
+        }
+        [data-loading-default] [data-loading-tile]::before,
+        [data-loading-default-tile] [data-quality-switch-still] [data-loading-tile]:empty::before {
+          content: '';
+          position: absolute;
+          inset: 18%;
+          background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%2394adfa' d='M12 1 3.5 8.6 12 11z'/><path fill='%233d6bf5' d='M12 1l8.5 7.6L12 11z'/><path fill='%23ffba3a' d='M3.5 8.6 12 11v12z'/><path fill='%23b38229' d='M20.5 8.6 12 11v12z'/></svg>")
+            center / contain no-repeat;
+        }
+      }
+      [data-loading-face='system'] [data-loading-name] {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial,
+          sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+      }
+      [data-loading-face='archivo'] [data-loading-name] {
+        font-family:
+          'Spawnite Archivo',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          'Noto Sans',
+          Arial,
+          sans-serif,
+          'Apple Color Emoji',
+          'Segoe UI Emoji',
+          'Segoe UI Symbol',
+          'Noto Color Emoji';
+      }
+      [data-loading-case='none'] [data-loading-name] {
+        text-transform: none;
+      }
+      [data-loading-case='uppercase'] [data-loading-name] {
+        text-transform: uppercase;
+      }
+      [data-loading-art],
+      [data-loading-backdrop],
+      [data-loading-image],
+      [data-loading-shade] {
+        position: absolute;
+        inset: 0;
+      }
+      [data-loading-art] {
+        overflow: hidden;
+      }
+      [data-loading-backdrop] {
+        inset: -10%;
+        background-position: center;
+        background-size: cover;
+        filter: blur(24px);
+      }
+      [data-loading-image] {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      [data-loading-shade] {
+        --loading-shade-reach: var(--loading-shade-height, 55%);
+        background: linear-gradient(
+          to top,
+          var(--loading-shade) 0%,
+          var(--loading-shade) calc(var(--loading-shade-reach) * 0.23),
+          color-mix(in srgb, var(--loading-shade) 60%, transparent) calc(var(--loading-shade-reach) * 0.6),
+          transparent var(--loading-shade-reach)
+        );
+      }
+      @media (max-height: 540px) {
+        [data-loading-shade] {
+          background: linear-gradient(
+            to top,
+            var(--loading-shade) 0%,
+            var(--loading-shade) calc(var(--loading-shade-reach) * 0.43),
+            color-mix(in srgb, var(--loading-shade) 60%, transparent)
+              calc(var(--loading-shade-reach) * 0.89),
+            transparent calc(var(--loading-shade-reach) * 1.29)
+          );
+        }
+      }
+      @media (max-height: 540px) {
+        [data-loading-screen]:has(> [data-loading-foot] > [data-loading-problem][role='status'])
+          [data-loading-shade] {
+          background: linear-gradient(
+            to top,
+            var(--loading-shade) 25%,
+            color-mix(in srgb, var(--loading-shade) 75%, transparent)
+          );
+        }
+      }
+      @media not all and (max-height: 540px) {
+        [data-loading-screen]:has(> :is([data-loading-art], [data-loading-own-art])):has(
+            > [data-loading-foot] > [data-loading-problem][role='status']
+          )::before {
+          content: '';
+          position: relative;
+          grid-area: 2 / 1;
+          margin-top: -6.5rem;
+          background: linear-gradient(
+            to top,
+            transparent 4rem,
+            color-mix(in srgb, var(--loading-shade) 78%, transparent) 10rem calc(100% - 6rem),
+            color-mix(in srgb, var(--loading-shade) 45%, transparent) calc(100% - 3rem),
+            transparent
+          );
+          --loading-band-end: calc(
+            max(1.5rem, 6vw, var(--game-inset-left, env(safe-area-inset-left, 0px))) + 60ch
+          );
+          mask-image: linear-gradient(
+            to right,
+            #000 var(--loading-band-end),
+            transparent calc(var(--loading-band-end) + 28rem)
+          );
+        }
+        [data-loading-screen]:has(> [data-loading-own-art])::before {
+          --loading-shade: var(--color-loading-background);
+        }
+      }
+      [data-loading-screen] > :is([data-loading-art], [data-loading-own-art]) {
+        z-index: -1;
+      }
+      [data-loading-mark] {
+        --loading-tile: clamp(2.75rem, 4.5vw, 3.75rem);
+        position: relative;
+        flex: none;
+        width: calc(var(--loading-tile) + 10px);
+        height: calc(var(--loading-tile) + 10px);
+        margin: -5px 0 -5px -5px;
+        background: none;
+        transition: opacity 0.3s;
+      }
+      [data-loading-breath] {
+        position: absolute;
+        inset: 5px;
+        animation: spawnite-loading-breathe 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+        will-change: transform;
+      }
+      [data-loading-glow] {
+        position: absolute;
+        inset: 0;
+        border-radius: 22%;
+        box-shadow: 0 0 14px 2px var(--color-loading-bar, oklch(92.2% 0 0));
+        opacity: 0.1;
+        animation: spawnite-loading-glow 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+        will-change: opacity;
+      }
+      [data-loading-tile] {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: 22%;
+        background-color: var(--color-loading-track, rgb(255 255 255 / 14%));
+      }
+      [data-loading-tile]::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+      }
+      [data-loading-picture] {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      [data-loading-rim] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        fill: none;
+        stroke: none;
+      }
+      [data-loading-bar] {
+        position: absolute;
+        left: calc(100% + 0.875rem);
+        top: calc(50% + 0.875rem);
+        width: min(clamp(9rem, 20vw, 20rem), calc(100vw - 2 * max(1.5rem, 6vw) - 13rem));
+        height: 3px;
+        overflow: hidden;
+        border-radius: 1.5px;
+        background-color: var(--color-loading-track, rgb(255 255 255 / 14%));
+      }
+      [data-loading-bar-fill] {
+        position: absolute;
+        inset: 0;
+        transform-origin: left center;
+        background-color: var(--color-loading-bar, oklch(92.2% 0 0));
+        transition: transform 500ms linear;
+      }
+      @media (max-width: 24rem) {
+        [data-loading-bar] {
+          top: calc(100% - 5px + 0.125rem);
+        }
+      }
+      @media (max-width: 40rem) {
+        [data-loading-notice-on-cover] [data-loading-words] {
+          align-self: flex-start;
+        }
+        [data-loading-notice-on-cover] [data-loading-bar] {
+          top: calc(5px + 1.375rem);
+        }
+      }
+      [data-loading-bar-fill][data-done] {
+        transition-duration: 100ms;
+      }
+      [data-reduced-motion] [data-loading-bar-fill] {
+        transition: none;
+      }
+      @keyframes spawnite-loading-breathe {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.05);
+        }
+      }
+      @keyframes spawnite-loading-glow {
+        from {
+          opacity: 0.1;
+        }
+        to {
+          opacity: 0.45;
+        }
+      }
+      @keyframes spawnite-loading-glow-still {
+        from {
+          opacity: 0.1;
+        }
+        to {
+          opacity: 0.4;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #spawnite-loading [data-loading-breath] {
+          animation: none;
+        }
+        #spawnite-loading [data-loading-glow] {
+          animation: spawnite-loading-glow-still 2.4s ease-in-out infinite alternate;
+        }
+      }
+      [data-reduced-motion] [data-loading-breath] {
+        animation: none;
+      }
+      [data-reduced-motion] [data-loading-glow] {
+        animation: spawnite-loading-glow-still 2.4s ease-in-out infinite alternate;
+      }
+      [data-loading-mark][data-failed] {
+        opacity: 0.5;
+      }
+      [data-loading-mark][data-failed] [data-loading-breath],
+      [data-loading-mark][data-failed] [data-loading-glow] {
+        animation: none;
+      }
+      [data-loading-mark][data-failed] [data-loading-glow] {
+        opacity: 0;
+      }
+      [data-loading-mark][data-failed] [data-loading-tile] {
+        filter: grayscale(1);
+      }
+    </style>
+    <style>
+      @font-face {
+        font-family: 'Spawnite Archivo';
+        src: url('./assets/Archivo-DXrUVZxZ.woff2') format('woff2');
+        font-weight: 100 900;
+        font-stretch: 62% 125%;
+        font-style: normal;
+        font-display: swap;
+      }
+    </style>
+    <link rel="preload" as="font" type="font/woff2" href="./assets/Archivo-DXrUVZxZ.woff2" crossorigin />
+    <link
+      rel="preload"
+      as="image"
+      imagesrcset="./assets/loading-art-fe2afb7c-720.webp 720w, ./assets/loading-art-fe2afb7c-1920.webp 1920w"
+      imagesizes="(orientation: portrait) max(100vw, 177.78vh), 100vw"
+      fetchpriority="high"
+    />
+  </head>
+  <body>
+    <div
+      id="spawnite-loading"
+      data-loading-screen
+      data-loading-face="archivo"
+      data-loading-case="none"
+      class="pointer-events-none fixed inset-0 z-[60] overflow-hidden bg-loading-background font-sans text-loading-text antialiased"
+      style="--loading-shade: rgb(18 15 12)"
+    >
+      <div data-loading-art>
+        <div
+          data-loading-backdrop
+          style="
+            background-image: url('data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoQAAkAAoBCJYgCdADp9J0R0CJAAP7BKQo1B2UN9/tM8DdOM8BHi3efICaMHoVa1x0SySYuertdE3pzuHqwd2B0L+cvOVxna5TuQ9P4+bkHq0dbV36kVpZLv26GQlAA');
+          "
+        ></div>
+        <img
+          data-loading-image
+          alt=""
+          src="./assets/loading-art-fe2afb7c-1920.webp"
+          srcset="
+            ./assets/loading-art-fe2afb7c-720.webp   720w,
+            ./assets/loading-art-fe2afb7c-1920.webp 1920w
+          "
+          sizes="(orientation: portrait) max(100vw, 177.78vh), 100vw"
+          width="1920"
+          height="1080"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <div data-loading-shade></div>
+      </div>
+      <div
+        data-loading-foot
+        class="absolute inset-x-0 bottom-0 pr-[max(1.5rem,6vw,var(--game-inset-right,env(safe-area-inset-right,0px)))] pb-[max(1.75rem,var(--game-inset-bottom,env(safe-area-inset-bottom,0px)))] pl-[max(1.5rem,6vw,var(--game-inset-left,env(safe-area-inset-left,0px)))]"
+      >
+        <div
+          data-shell-stall
+          role="status"
+          class="absolute right-[max(1.5rem,6vw,var(--game-inset-right,env(safe-area-inset-right,0px)))] bottom-full left-[max(1.5rem,6vw,var(--game-inset-left,env(safe-area-inset-left,0px)))] mb-8 max-w-[60ch]"
+        >
+          <p class="text-lg font-semibold">This is taking longer than usual</p>
+          <p class="mt-1 text-sm text-loading-text/90">Still loading the game.</p>
+          <a
+            href=""
+            data-shell-reload
+            class="pointer-events-auto mt-4 inline-block rounded-md border border-loading-text/35 px-4 py-2 text-sm font-medium hover:bg-loading-text/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-loading-text"
+            >Reload</a
+          >
+        </div>
+        <h1
+          data-loading-name
+          class="visible text-[clamp(2.75rem,8vw,6rem)] leading-[0.92] font-bold tracking-tight text-balance wrap-anywhere [@media(max-height:540px)]:text-[2.25rem]"
+        >
+          Too Close
+        </h1>
+        <p
+          data-loading-tagline
+          class="visible mt-3 max-w-[42ch] text-[clamp(1rem,1.6vw,1.25rem)] wrap-anywhere text-loading-text/75"
+        >
+          Everyone chases the same tornado. The closest car scores most.
+        </p>
+        <div
+          data-loading-under
+          class="visible mt-8 flex items-center justify-between gap-6 text-sm [@media(max-height:540px)]:mt-5"
+        >
+          <div data-loading-status class="flex min-w-0 items-center gap-3.5">
+            <div
+              data-loading-mark
+              class="shrink-0 bg-loading-bar"
+              role="progressbar"
+              aria-label="Loading"
+              aria-valuetext="Loading the game"
+              data-loading-stage="page"
+            >
+              <div data-loading-breath>
+                <div data-loading-glow></div>
+                <div data-loading-tile>
+                  <img
+                    data-loading-picture
+                    alt=""
+                    src="./assets/loading-art-fe2afb7c-1920.webp"
+                    srcset="
+                      ./assets/loading-art-fe2afb7c-720.webp   720w,
+                      ./assets/loading-art-fe2afb7c-1920.webp 1920w
+                    "
+                    sizes="(orientation: portrait) max(100vw, 177.78vh), 100vw"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+              <svg data-loading-rim viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="1" y="1" width="98" height="98" rx="26" ry="26" pathLength="100"></rect>
+              </svg>
+              <div data-loading-bar aria-hidden="true" class="visible">
+                <div data-loading-bar-fill></div>
+              </div>
+            </div>
+            <p data-loading-words aria-live="polite" class="visible text-loading-label">Loading the game</p>
+          </div>
+          <p data-loading-notice class="visible shrink-0 text-xs text-loading-label">
+            Made with<a
+              title="Spawnite"
+              class="pointer-events-auto ml-1 font-bold underline underline-offset-2"
+              >Spawnite</a
+            >
+          </p>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+  </body>
+</html>

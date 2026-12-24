@@ -37,7 +37,7 @@ See the [logic experiments and rule locations](experiments/README.md) for repeat
 | --- | --- |
 | [ants-of-empire](games/ants-of-empire) | `assets/index-Cm8bdb08.js` for menus, `assets/game-DLOMsln0.js` for play, `art/` for maps |
 | [archery](games/archery) | `src/main.js`, `src/war/tuning.js`, `src/progress/`, `src/town/` |
-| [bicycle-kicks](games/bicycle-kicks) | `_player/hosted.js` and `_player/hosted.css` for the player. The game itself is compiled in `file.riv` |
+| [bicycle-kicks](games/bicycle-kicks) | `player.js` and `player.css` for the player. The game itself is compiled in `file.riv` |
 | [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
 | [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
 | [galop](games/galop) | `game.js`, `game.css`, `audio/` |
@@ -51,7 +51,10 @@ See the [logic experiments and rule locations](experiments/README.md) for repeat
 | [relic-runner](games/relic-runner) | `game.js`, `style.css`, `assets/` |
 | [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
 | [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
+| [too-close](games/too-close) | `game.js` for the interface and input, `simulation.js` for the game rules, `game.css` for the HUD |
 | [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
+
+Too Close runs in solo mode with computer drivers. Its `game.js` sets `room: false` so **Start round** works without a matchmaking service. ClaudeCraft Arena opens directly at the game menu.
 
 The files reflect the delivered browser clients. Some have separate modules and comments. Some have formatted production bundles, generated names or embedded libraries. Original private source trees, editor projects, backend code and cloud data are unavailable. Editing the Bicycle Kicks player is possible here. Changing the internals of its Rive game would require the authoring project. Keep the library private and retain the notices and licenses supplied with the files.
 

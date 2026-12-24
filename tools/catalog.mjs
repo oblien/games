@@ -74,6 +74,17 @@ async function add(id, title, source) {
   games[id] = entry;
 }
 
+async function checkGamePage(dir, id) {
+  const html = await readFile(join(dir, 'index.html'), 'utf8');
+  const head = html.split(/<\/head\s*>/i, 1)[0].replace(/<!--[\s\S]*?-->/g, '');
+  const promotion = /<meta\s[^>]*\b(?:name|property)\s*=\s*["']?(?:og|twitter|agent):/i;
+  assert(!promotion.test(head), 'Review hosting or social metadata · ' + id);
+  const appDir = await stat(join(dir, '__mb', 'app')).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  assert(!appDir?.isDirectory(), 'Review hosting files in __mb/app · ' + id);
+}
+
 async function generate() {
   assert(!action || action === '--check' || action === 'add', 'Use --check, add, or no arguments');
   if (action === 'add') await add(...args);
@@ -104,6 +115,7 @@ async function generate() {
     const dir = join(root, 'games', id);
     assert((await stat(join(dir, 'index.html'))).isFile(), 'Missing index.html · ' + id);
     await access(join(dir, 'Open Offline.command'), constants.X_OK);
+    if (action === '--check') await checkGamePage(dir, id);
     const name = escape(game.title);
     const path = 'screenshots/' + id + '.jpg';
     let preview = 'Pending';

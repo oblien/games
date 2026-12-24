@@ -1,6 +1,6 @@
 # Game logic experiments
 
-The browser clients of 16 games contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
+The browser clients of 17 games contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
 
 ## Reproduce the examples
 
@@ -35,6 +35,7 @@ Paths are relative to the corresponding game inside [games](../games). For the P
 | Relic Runner | `game.js` | `speedAtDistance` for the difficulty curve |
 | Special Ops | `src/sim/rules_entry.js`, `src/sim/match.js` | `step`, `mt_begin`, `mt_end` and `mt_view` |
 | Store Clerk | `game.js`, `tune.json` | `shift_seconds` for day length and targets |
+| Too Close | `simulation.js`, `game.js` | `tickRate` for the simulation clock and `room: false` for local play |
 | Vojvoda | `game.js` | `supply: 7` and `morale: 20` for the campaign start |
 
 For a persistent experiment, work on a branch. Change a single rule and compare the same input in both versions. Run `./Play.command --test GAME_ID` for the relevant game and check the diff. A successful launch alone does not prove that the rule you changed is active.

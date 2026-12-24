@@ -93,11 +93,7 @@ export async function verify() {
             await access(filename, constants.X_OK);
             continue;
           }
-          if (
-            /\.(webp|png|svg|jpe?g|woff2?|ico|gif)$/i.test(relative) ||
-            (id === 'bicycle-kicks' && relative === 'card')
-          )
-            media.get(id).push(relative);
+          if (/\.(webp|png|svg|jpe?g|woff2?|ico|gif)$/i.test(relative)) media.get(id).push(relative);
           const url = site.origin + '/' + relative.split('/').map(encodeURIComponent).join('/');
           const res = await fetch(url, { redirect: 'error' });
           if (res.status !== 200 || sha !== digest(Buffer.from(await res.arrayBuffer()))) {

@@ -117,5 +117,12 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "too-close": {
+    "title": "Too Close",
+    "source": "https://85618478.spawnite.net/v/13/e/0.2.2/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

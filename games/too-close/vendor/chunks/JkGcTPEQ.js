@@ -1,0 +1,1 @@
+var e=.08,t=1e-4,n=1e3;function r(e,t){return 2*Math.round(t*n)+e}export{n as i,r as n,t as r,e as t};

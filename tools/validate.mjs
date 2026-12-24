@@ -42,7 +42,7 @@ test(
 test(
   'claudecraft-arena',
   'Tusk Ring training',
-  ['play now', '^Training$', 'start training', 'ready', 5000, 'key:Tab', 'key:1'],
+  ['^Training$', 'start training', 'ready', 5000, 'key:Tab', 'key:1'],
   /Tusk Ring/i,
   ['/assets/ui/kart.webp'],
 );
@@ -50,7 +50,6 @@ test(
   'claudecraft-arena',
   'Lion Court bot match',
   [
-    'play now',
     '.m-valg:has-text("Arena") button',
     '.rad-valg:has-text("Lion Court")',
     '^Fight$',
@@ -71,6 +70,13 @@ for (const [index, name] of ['Sunfall Glade', 'Moonveil Grove', 'Emberwood'].ent
     ['/art/map-1.webp', '/art/map-2.webp', '/art/map-3.webp', '/art/radar-' + (index + 1) + '.webp'],
   );
 }
+test(
+  'too-close',
+  'Solo round with computer drivers',
+  ['last truck', '^Teal$', 'start round', 6200, 'hold:w', 1700],
+  /\d+:\d{2}[\s\S]*closest/i,
+  ['/game.js', '/simulation.js', '/assets/wheel-CyIAZG06.bin', '/assets/land-ground.webp'],
+);
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
 test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'draw'], null, [
   '/assets/arena/arena.glb',

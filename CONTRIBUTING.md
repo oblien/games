@@ -6,6 +6,12 @@
 
 The commands below run from the repository root. Run `./Play.command --list` once to unpack the bundled runtime on an Apple silicon Mac. For catalog commands alone, an installed Node.js 22+ also works.
 
+## Keep game folders self-contained
+
+Keep the game entry point, editable client code, required libraries, gameplay assets and supplied notices together. Preserve authorship, license text and credits, including notices embedded in HTML or bundled scripts. Keep the source URL in the catalog. Offline readiness records a test result and grants no publication rights.
+
+Leave capture archives, hosting pages, trailers, social previews, analytics and unused install icons outside the game folder. Check late-loading assets and menus before dropping files. Keep elements that game code updates, such as the localized description in Ants of Empire. The catalog check flags social tags and the hosting platform’s `__mb/app` directory for review. It never deletes files.
+
 ## Add a game
 
 1. Put the local client in `games/forest-run/` with `index.html` at its root. Replace `forest-run` with your ID. Use lowercase letters, numbers and single hyphens. Include local assets and license notices. Keep credentials, browser profiles and private account responses out of the folder.
@@ -39,6 +45,16 @@ The commands below run from the repository root. Run `./Play.command --list` onc
    git add catalog.json README.md tools/validate.mjs games.sha256 screenshots/forest-run.jpg
    git diff --cached --stat
    ```
+
+## Export one game
+
+From the repository root, this command creates a ZIP of the last committed Galop client and its assets. Replace each instance of `galop` for another title. It omits the Mac shortcut, shared runtime and gallery.
+
+```sh
+git archive --format=zip --prefix=galop/ -o ../galop.zip HEAD:games/galop . ':(exclude)Open Offline.command'
+```
+
+Serve the extracted folder as the local HTTP root so browser modules and absolute asset paths resolve. For an isolated offline session, launch the game in the repository with `./Play.command galop`.
 
 ## Status fields
 

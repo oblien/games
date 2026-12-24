@@ -7,7 +7,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Select a screens
 **Offline** tracks tested local play. **Oblien release** tracks publication by Oblien. **Unconfirmed** means the publication status hasn’t been recorded. **Online** tracks our own network integration.
 
 <!-- catalog:start -->
-**17 games** · 17 ready offline · 0 confirmed releases · 0 live online
+**18 games** · 18 ready offline · 0 confirmed releases · 0 live online
 
 | Gameplay | Game | Offline | Oblien release | Online |
 | :--- | :--- | :--- | :--- | :--- |
@@ -27,6 +27,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Select a screens
 | <a href="screenshots/relic-runner.jpg"><img src="screenshots/relic-runner.jpg" width="192" alt="Relic Runner gameplay"></a> | <a href="games/relic-runner"><strong>Relic Runner</strong></a><br><code>relic-runner</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/special-ops.jpg"><img src="screenshots/special-ops.jpg" width="192" alt="Special Ops gameplay"></a> | <a href="games/special-ops"><strong>Special Ops</strong></a><br><code>special-ops</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/store-clerk.jpg"><img src="screenshots/store-clerk.jpg" width="192" alt="Store Clerk gameplay"></a> | <a href="games/store-clerk"><strong>Store Clerk</strong></a><br><code>store-clerk</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/too-close.jpg"><img src="screenshots/too-close.jpg" width="192" alt="Too Close gameplay"></a> | <a href="games/too-close"><strong>Too Close</strong></a><br><code>too-close</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/vojvoda.jpg"><img src="screenshots/vojvoda.jpg" width="192" alt="Vojvoda gameplay"></a> | <a href="games/vojvoda"><strong>Vojvoda</strong></a><br><code>vojvoda</code> | 🟢 Ready | Unconfirmed | Not started |
 <!-- catalog:end -->
 
