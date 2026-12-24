@@ -68,6 +68,7 @@ export async function serve(id, onMiss = console.warn) {
         'x-dns-prefetch-control': 'off',
       };
       if (id === 'bicycle-kicks') {
+        if (path === '/card') headers['content-type'] = 'image/png';
         headers['cross-origin-opener-policy'] = 'same-origin';
         headers['cross-origin-embedder-policy'] = 'require-corp';
       }

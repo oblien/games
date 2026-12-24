@@ -1,6 +1,6 @@
 # Offline validation
 
-Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. All 25 scenarios passed across 17 games. The player served all 1,323 web files from disk with matching bytes. The 17 per-game launchers also passed their file and permission checks.
+Verified on 24 December 2026 on an Apple silicon Mac using the portable runtime. All 25 scenarios passed across 17 games. The player served all 1,323 web files from disk with matching bytes. The 17 per-game launchers also passed their file and permission checks. Chromium decoded 623 local images and fonts, including those outside the tested gameplay paths.
 
 Each scenario used a new browser context with offline mode enabled, no saved browser data and no service workers. The tests checked for failed local responses, external requests, content policy violations, uncaught page errors and broken visible images. They used controls and checked the resulting game UI or rendered canvas. The Bicycle Kicks check covers the Rive file, its local WebAssembly runtime, input and a rendered screen.
 

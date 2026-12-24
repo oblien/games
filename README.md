@@ -54,7 +54,7 @@ The files reflect the delivered browser clients. Some have separate modules and 
 ## Offline checks
 
 - `./Play.command --list` shows the available IDs.
-- `./Play.command --verify` checks [games.sha256](games.sha256), verifies the launchers are executable and compares every served file with its bytes on disk. It reports intentional edits too. To update the baseline after reviewing and staging your changes, use `git ls-files -z games | xargs -0 shasum -a 256 > games.sha256` from this directory.
+- `./Play.command --verify` checks [games.sha256](games.sha256), verifies the launchers are executable and compares every served file with its bytes on disk. It also decodes images and fonts in offline Chromium. It reports intentional edits too. To update the baseline after reviewing and staging your changes, use `git ls-files -z games | xargs -0 shasum -a 256 > games.sha256` from this directory.
 - `./Play.command --test` runs all the [gameplay checks](VALIDATION.md) and writes a local report to `reports/all.json`. Supply one or more folder names to run a subset.
 - `./Play.command --serve galop` starts a loopback development preview. The ordinary browser you use for this preview has its own network settings. Use the default launcher or tests for offline isolation.
 
