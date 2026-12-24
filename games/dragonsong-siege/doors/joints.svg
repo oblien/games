@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="edge" x2="1" y2="1">
+      <stop stop-color="#eee0bf"/><stop offset=".24" stop-color="#ae956b"/>
+      <stop offset=".38" stop-color="#6d5b46"/><stop offset=".55" stop-color="#cab38a"/>
+      <stop offset=".85" stop-color="#776047"/><stop offset="1" stop-color="#4b4033"/>
+    </linearGradient>
+    <g id="end">
+      <path fill="#0c0d0f" stroke="#16130e" d="M1 1H32L26 6H16L6 16V26L1 32Z"/>
+      <path fill="none" stroke="url(#edge)" stroke-width="2" d="M2 31V2H31M5 22V15L15 5H22M9 18 18 9"/>
+      <path fill="#cab993" d="M6 4 8 6 6 8 4 6Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#end"/><use xlink:href="#end" transform="translate(100 0) scale(-1 1)"/>
+  <use xlink:href="#end" transform="translate(100 100) scale(-1)"/>
+  <use xlink:href="#end" transform="translate(0 100) scale(1 -1)"/>
+</svg>

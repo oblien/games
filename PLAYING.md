@@ -41,11 +41,14 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [archery](games/archery) | `src/main.js`, `src/war/tuning.js`, `src/progress/`, `src/town/` |
 | [bicycle-kicks](games/bicycle-kicks) | `player.js` and `player.css` for the player. The game itself is compiled in `file.riv` |
 | [claudecraft-arena](games/claudecraft-arena) | `assets/main-DzB_M-Hh.js`, `assets/abilities-BijQv1Pl.js`, `assets/world/` and `assets/world2/` |
+| [dragonsong-siege](games/dragonsong-siege) | `assets/sim-BNxAbF9r.js` for combat, `assets/map-BTntZ7Ml.js` for maps, `assets/index-C08LgS1x.js` for the lobby and map display |
 | [dune-spice-run](games/dune-spice-run) | `tune.json`, `game.js`, `rules.mjs`, `flight-rules.mjs` and `flight.mjs` |
+| [formica](games/formica) | `game.js` for movement and the colony, `microcosm.js`, `optics.js` and `assets/ant/` |
 | [galop](games/galop) | `game.js`, `game.css`, `audio/` |
 | [katun-3d](games/katun/3d) | `game.js`, `game.css`, `audio/`, `media-*` |
 | [katun-pc](games/katun/pc) | `game.js`, `game.css`, `audio/` |
 | [league-of-football](games/league-of-football) | `src/main.js`, `src/characters.js`, `src/teamAI.js`, `src/stadium.js` |
+| [nacre](games/nacre) | `assets/jeu-ChYnO-Pn.js` for rules and menus, `assets/moteur-DhIiCw-h.js` for the reef |
 | [odbrana-3d](games/odbrana/3d) | `game.js`, `game.css`, `audio/` |
 | [odbrana-pc](games/odbrana/pc) | `game.js`, `game.css`, `audio/` |
 | [posljednji-junak-3d](games/posljednji-junak/3d) | `game.js`, `game.css`, `audio/` |
@@ -54,9 +57,12 @@ The grouped games also keep their individual IDs. For example, `./Play.command k
 | [special-ops](games/special-ops) | `tune.json`, `slots.json`, `src/main.js`, `src/sim/`, `src/world/` |
 | [store-clerk](games/store-clerk) | `tune.json`, `game.js`, `snd/` |
 | [too-close](games/too-close) | `game.js` for the interface and input, `simulation.js` for the game rules, `game.css` for the HUD |
+| [tramontane](games/tramontane) | `assets/jeu-B6rSYFbL.js` for course definitions, `assets/moteur-CbFMVrrj.js` for rendering, `assets/ouvrier-B4CtEMos.js` for the worker |
 | [vojvoda](games/vojvoda) | `game.js`, `game.css`, `audio/` |
 
 Too Close runs in solo mode with computer drivers. Its `game.js` sets `room: false` so **Start round** works without a matchmaking service. ClaudeCraft Arena opens directly at the game menu.
+
+Dragonsong Siege opens the saved English defense edition in dark mode. **Play alone** starts a private game. The full map uses the local terrain and roads. Mount Changbai also has a captured image overlay. Formica starts at **Entrer dans le monde**, with the host portal omitted. In Nacre select **Seul**. In Tramontane choose a course. All six courses use the compact textures and the same captured evening sky, with their individual tracks and lighting. Room lists and public rankings require online services and are disabled here.
 
 The files reflect the delivered browser clients. Some have separate modules and comments. Some have formatted production bundles, generated names or embedded libraries. Original private source trees, editor projects, backend code and cloud data are unavailable. Editing the Bicycle Kicks player is possible here. Changing the internals of its Rive game would require the authoring project. Keep the library private and retain the notices and licenses supplied with the files.
 

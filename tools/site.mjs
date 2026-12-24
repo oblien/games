@@ -19,6 +19,7 @@ const types = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
+  avif: 'image/avif',
   png: 'image/png',
   gif: 'image/gif',
   ico: 'image/x-icon',
@@ -31,6 +32,8 @@ const types = {
   woff: 'font/woff',
   ttf: 'font/ttf',
   glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  gz: 'application/gzip',
 };
 const policy =
   "default-src 'self' data: blob:; connect-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";

@@ -5,8 +5,8 @@ import { launch } from './browser.mjs';
 import { games, offline, root } from './site.mjs';
 
 const routes = [];
-function test(id, scenario, steps, expected, required = []) {
-  routes.push({ id, scenario, steps, expected, required });
+function test(id, scenario, steps, expected, required = [], entry = '/') {
+  routes.push({ id, scenario, steps, expected, required, entry });
 }
 test('galop', 'Grahovo race', ['igraj', 1600, 'key:Space', 'hold:ArrowRight'], /MJESTO/i, [
   '/audio/track.mp3',
@@ -94,6 +94,48 @@ for (const map of ['Qanat', 'Night Terminal', 'Container Yard', 'Duel Yard', 'Co
   );
 }
 
+test(
+  'nacre',
+  'Solo reef swim',
+  ['#commencer', 950, 'hold:z', 'key:f', 650],
+  /Dormir/i,
+  ['/assets/jeu-ChYnO-Pn.js', '/assets/moteur-DhIiCw-h.js'],
+);
+test(
+  'formica',
+  'Forage on the forest floor',
+  ['#start', 1000, 'forage', 600],
+  /GRAINE TRANSPORTÉE/i,
+  ['/assets/ant/worker.glb', '/assets/ant/skin.bin', '/assets/forest_grove.hdr'],
+);
+for (const [map, name] of [
+  ['truongbach', 'Mount Changbai'],
+  ['daimac', 'Great Desert'],
+  ['lamdu', 'Linyu Pass'],
+  ['huyenco', 'Clockwork Hall'],
+  ['daohoa', 'Peach Blossom Maze'],
+]) {
+  const play = ['.lq-solo', 7400, 'key:Space', 'key:q', 1100];
+  const entry = map === 'truongbach' ? '/' : '/?game=defence&mod=poe2&lang=en&map=' + map;
+  test(
+    'dragonsong-siege',
+    name + ' solo defense',
+    play,
+    /Wave 1\s*\/\s*(9|10|12)/i,
+    ['/assets/index-C08LgS1x.js', ...(map === 'truongbach' ? ['/truongbach/cinder/minimap.webp'] : [])],
+    entry,
+  );
+}
+for (const course of ['Morzine', 'Whistler', 'Fort William', 'Andorre', 'Val di Sole', 'Moab']) {
+  test(
+    'tramontane',
+    course + ' descent',
+    ['^' + course, 4500, 'hold:ArrowUp', 800, 'key:Space'],
+    /[1-9]\d*\s*km\/h/i,
+    ['/models/cockpit.bin', '/models/nature.bin', '/textures/nature.json', '/ciels/soir.webp'],
+  );
+}
+
 async function run(browser, item, capture) {
   let preview;
   const { id, scenario, steps, expected, required } = item;
@@ -102,7 +144,7 @@ async function run(browser, item, capture) {
     paths = new Set();
   const { context, origin } = await offline(browser, id, (m) => issues.add(String(m)));
   const p = await context.newPage();
-  p.setDefaultTimeout(30000);
+  p.setDefaultTimeout(id === 'formica' ? 60000 : 30000);
   p.on('pageerror', (e) => issues.add(e.message.slice(0, 220)));
   p.on('response', (r) => {
     const u = new URL(r.url());
@@ -121,14 +163,22 @@ async function run(browser, item, capture) {
     );
   });
   try {
-    await p.goto(origin, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await p.goto(origin + item.entry, { waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(await p.evaluate(() => navigator.onLine), false);
     for (const step of steps) {
       if (typeof step === 'number') {
         await p.waitForTimeout(step);
         continue;
       }
-      if (step.startsWith('hold:')) {
+      if (step === 'forage') {
+        await p.keyboard.down('w');
+        try {
+          await p.waitForFunction(() => document.querySelector('#hint')?.textContent.includes('Ramasser'));
+        } finally {
+          await p.keyboard.up('w');
+        }
+        await p.keyboard.press('e');
+      } else if (step.startsWith('hold:')) {
         const key = step.slice(5);
         await p.keyboard.down(key);
         await p.waitForTimeout(650);
@@ -154,6 +204,21 @@ async function run(browser, item, capture) {
         [expected.source, expected.flags],
         { timeout: 12000 },
       );
+    if (id === 'dragonsong-siege') {
+      const place = scenario.replace(' solo defense', '');
+      await p.waitForFunction((name) => document.body.innerText.includes(name), place, { timeout: 8000 });
+      const map = p.locator('.pass-map-open').first();
+      if (await map.isVisible()) {
+        await map.click();
+        await p.locator('.pass-sheet canvas').first().waitFor({ state: 'visible', timeout: 5000 });
+        assert.ok(await p.locator('.pass-sheet canvas').first().evaluate((canvas) => {
+          const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+          return rgba.some((v, i) => i % 4 === 3 && v > 0);
+        }), 'Empty map terrain');
+        await p.locator('.pass-sheet').first().click();
+        await p.waitForTimeout(550);
+      }
+    }
     if (id === 'archery')
       await p.getByRole('button', { name: /pause/i }).first().waitFor({ timeout: 6000 });
     const state = await p.evaluate(() => ({

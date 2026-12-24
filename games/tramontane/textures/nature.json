@@ -1,0 +1,43 @@
+{
+ "materiaux": {
+  "ecorce": {
+   "couleur": "ecorce_coul.webp",
+   "normale": "ecorce_nor.webp"
+  },
+  "branches": {
+   "couleur": "branches.webp",
+   "normale": "branches_nor.webp",
+   "seuil_alpha": 0.4
+  },
+  "souche": {
+   "couleur": "souche_coul.webp",
+   "normale": "souche_nor.webp"
+  },
+  "fougere": {
+   "couleur": "fougere_coul.webp",
+   "normale": "fougere_nor.webp",
+   "seuil_alpha": 0.4
+  },
+  "herbe": {
+   "couleur": "herbe_coul.webp",
+   "normale": null,
+   "seuil_alpha": 0.4
+  }
+ },
+ "imposteurs": {
+  "couleur": "pins_loin.webp",
+  "normale": "pins_loin_nor.webp",
+  "colonnes": 8,
+  "lignes": 4,
+  "lignes_ordre": [
+   "pin_1",
+   "pin_2",
+   "pin_3",
+   "sapin_2"
+  ],
+  "case_m": [
+   9.0,
+   23.0
+  ]
+ }
+}

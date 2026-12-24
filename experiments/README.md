@@ -1,6 +1,6 @@
 # Game logic experiments
 
-The browser clients of 17 editions contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
+The browser clients of 21 editions contain editable JavaScript game logic. Bicycle Kicks has a compiled Rive game with a separate JavaScript player. Editing its internal game logic would need the original authoring project. Some clients are production bundles. Search the code by a rule, string or state property before changing a short generated variable name.
 
 ## Reproduce the examples
 
@@ -26,16 +26,20 @@ Paths are relative to the corresponding game inside [games](../games). For the P
 | Ants of Empire | `assets/game-DLOMsln0.js` | `this.playTime` and `this.speed` for simulation speed |
 | Archery | `src/sim.js` | `DRAW_SPEED` and `CFG` for movement and combat |
 | ClaudeCraft Arena | `assets/abilities-BijQv1Pl.js` | `damage` on ability definitions |
+| Dragonsong Siege | `assets/sim-BNxAbF9r.js` | `waveSize` and `secondBoss` for wave scaling |
 | Dune Spice Run | `rules.mjs`, `flight-rules.mjs` | `advance`, `collectSpice`, `flightTuning` |
+| Formica | `game.js` | `resourcePositions`, `interact()` and `movement(dt,t)` |
 | Galop | `game.js` | `Grahovo` and `t.speed * t.duration` |
 | Katun PC and 3D | `game.js` | `stock.hay` and `families` for seasonal supply changes |
 | League of Football | `src/teamAI.js` | `computeOutfieldDecisions` for CPU players |
+| Nacre | `assets/jeu-ChYnO-Pn.js` | `perles: 8` for the pearl target. Check the corresponding instruction text too. |
 | Odbrana PC and 3D | `game.js` | `this.wave++` and `this.cash` for waves and rewards |
 | Posljednji Junak PC and 3D | `game.js` | `protect: 100` and `cooldown: 1.2` for mission setup |
 | Relic Runner | `game.js` | `speedAtDistance` for the difficulty curve |
 | Special Ops | `src/sim/rules_entry.js`, `src/sim/match.js` | `step`, `mt_begin`, `mt_end` and `mt_view` |
 | Store Clerk | `game.js`, `tune.json` | `shift_seconds` for day length and targets |
 | Too Close | `simulation.js`, `game.js` | `tickRate` for the simulation clock and `room: false` for local play |
+| Tramontane | `assets/jeu-B6rSYFbL.js` | `morzine:` for the first course and its lighting |
 | Vojvoda | `game.js` | `supply: 7` and `morale: 20` for the campaign start |
 
 For a persistent experiment, work on a branch. Change a single rule and compare the same input in both versions. Run `./Play.command --test GAME_ID` for the relevant game and check the diff. A successful launch alone does not prove that the rule you changed is active.

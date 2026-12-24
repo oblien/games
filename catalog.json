@@ -130,5 +130,33 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "dragonsong-siege": {
+    "title": "Dragonsong Siege",
+    "source": "https://wuxiasol.app/index.html?game=defence&mod=poe2&lang=en",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "formica": {
+    "title": "Formica",
+    "source": "https://freudix.games/jouer/formica",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "nacre": {
+    "title": "Nacre",
+    "source": "https://nacre.freudix.studio/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "tramontane": {
+    "title": "Tramontane",
+    "source": "https://tramontane.freudix.studio/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

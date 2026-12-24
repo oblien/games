@@ -1,0 +1,885 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      .lq-game-prev,.lq-game-next,.lq-together { display: none !important; }
+    </style>
+<script>
+  if (!location.search) history.replaceState(null, '', '?game=defence&mod=poe2&lang=en');
+</script>
+    <meta charset="utf-8" />
+    <script>
+      // Match src/i18n.js. The frozen client can only read the saved choice.
+      (function () {
+        var saved, nav = window.navigator, root = document.documentElement;
+        var link = new URLSearchParams(location.search).get('lang')?.split('-')[0].toLowerCase();
+        try { saved = localStorage.getItem('qaln.lang'); } catch (e) {}
+        var lang = link === 'en' || link === 'vi' ? link : saved;
+        if (lang !== 'en' && lang !== 'vi') {
+          lang = !nav || /^vi(-|$)/i.test(nav.languages?.[0] || nav.language) ? 'vi' : 'en';
+        }
+        if (lang !== saved) {
+          try { localStorage.setItem('qaln.lang', lang); } catch (e) {}
+        }
+        root.lang = lang;
+        if (link == null) return;
+        // Both clients change <html lang>. Update the current link before a reload, leaving other fields verbatim.
+        function sync() {
+          var url = new URL(location.href), seen = false;
+          url.search = '?' + url.search.slice(1).split('&').flatMap(function (field) {
+            if (!new URLSearchParams('&' + field).has('lang')) return field;
+            if (seen) return [];
+            seen = true;
+            return 'lang=' + root.lang;
+          }).join('&');
+          if (seen && url.href !== location.href) history.replaceState(history.state, '', url);
+        }
+        sync();
+        new MutationObserver(sync).observe(root, { attributeFilter: ['lang'] });
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c1014" />
+
+    <meta name="format-detection" content="telephone=no" />
+    
+    <title>Dragonsong Siege</title>
+
+    <!-- The loading screen is styled here, not in style.css: it must be on screen before anything else arrives. -->
+    <style>
+      /* the title's letters only, from Charm Bold (Cadson Demak, SIL Open Font License 1.1), so the title is drawn
+         in its face from the very first frame; its own family name keeps it apart from the lobby's fonts */
+      @font-face { font-family: "QALN Title"; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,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) format("woff2"); }
+      html, body { margin: 0; height: 100%; background: #0a0d11; }
+      /* One landscape for the chooser and loading. The launcher ships before either client's styles. */
+      #boot {
+        position: fixed; inset: 0; z-index: 10000; overflow: auto;
+        --paper: #f3ebd8; --brass: #ceb489; --hair: #bc9c6899;
+        --serif: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+        --brush: var(--serif);
+        --rail: linear-gradient(90deg, transparent, var(--hair), transparent);
+        --sides: max(3.8vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+        --dragon-side: 46%; --portrait-side: 6%;
+        background: #0c1014 radial-gradient(ellipse at 50% 12%, #37404b, #0b0d10 80%) center / cover;
+        color: var(--paper); font: 400 16px/1.4 system-ui, sans-serif;
+        text-align: center; cursor: default; isolation: isolate;
+        -webkit-user-select: none; user-select: none; transition: opacity .4s ease;
+      }
+      #boot *, #boot *::before, #boot *::after { box-sizing: border-box; }
+      #boot.out { opacity: 0; pointer-events: none; }
+      #boot .b-col {
+        position: relative; width: 100%; min-height: 100%;
+        display: flex; flex-direction: column; align-items: center;
+        padding: env(safe-area-inset-top, 0px) var(--sides) env(safe-area-inset-bottom, 0px);
+      }
+      /* The first layer stays readable even with slow or unavailable artwork. */
+      #boot .b-col::before, #boot .b-col::after {
+        content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      }
+      #boot .b-col::before {
+        background: radial-gradient(ellipse 88% 86% at center, transparent 46%, #02040780),
+          linear-gradient(0deg, #080a0cf7, #080b0ed9 14%, #080a0c00 46%);
+      }
+      #boot .b-col::after {
+        background: linear-gradient(#05060808, #0b0c1014 24%, #06090d99 43%, #07090def 58%),
+          radial-gradient(ellipse 30% 28% at 50% 21%, #080d1499, transparent);
+        opacity: 0;
+      }
+      #boot.loading .b-col::after { transition: opacity .45s ease; }
+      #boot.doors .b-col::after, #boot.inapp .b-col::after { opacity: 1; }
+      #boot .b-scenery {
+        position: absolute; inset: 0; z-index: -2; pointer-events: none;
+      }
+      #boot .b-scenery img {
+        display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--dragon-side) 13%;
+      }
+      #boot .b-mast, #boot.doors .b-load { display: none; }
+      #boot.doors .b-mast {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 3.5vh 0 4vh;
+      }
+      /* The embedded brush font covers only the Vietnamese titles. */
+      #boot:lang(vi) { --brush: "QALN Title", var(--serif); }
+      #boot .b-logo, #boot .b-title {
+        position: relative; margin: 0; color: #f4ebd6;
+        font: 700 clamp(44px, min(7.1vw, 12vh), 154px)/1.25 var(--brush);
+        text-shadow: 0 2px 2px #0c0907, 0 5px 21px #000a;
+      }
+      #boot .b-logo { padding-bottom: .17em; }
+      #boot .b-stamp {
+        position: absolute; top: 14%; left: calc(100% + .13em); width: .42em; height: .44em;
+        transform: rotate(4deg); filter: drop-shadow(0 1px 2px #000a);
+      }
+      #boot .b-caption {
+        display: flex; align-items: center; justify-content: center; gap: 1.25em;
+        margin-top: .65em; color: #e6d1ac; font: 600 clamp(11px, 1vw, 18px)/1.35 system-ui, sans-serif;
+        text-transform: uppercase; letter-spacing: .24em; text-shadow: 0 1px 4px #06070a;
+      }
+      #boot .b-caption::before, #boot .b-caption::after {
+        content: ""; display: block; width: 6em; height: .55em;
+        background: linear-gradient(90deg, transparent, #c1a578) left center / calc(100% - .4em) 1px no-repeat,
+          linear-gradient(45deg, transparent 25%, #cdb184 25% 75%, transparent 75%) right center / .5em .5em no-repeat;
+      }
+      #boot .b-caption::after { transform: scaleX(-1); }
+
+      /* Two games, each with its original and dark edition. */
+      #boot .b-doors {
+        --gap: clamp(9px, 1.05vw, 22px);
+        width: min(100%, 180vh, 1780px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: calc(3 * var(--gap));
+      }
+      #boot .b-group { position: relative; min-width: 0; }
+      #boot .b-group + .b-group::before {
+        content: ""; position: absolute; left: calc(-1.5 * var(--gap)); top: 0; bottom: 0; width: 1px;
+        background: linear-gradient(transparent, #cfb58a78, transparent);
+      }
+      #boot .bd-heading {
+        display: flex; align-items: center; justify-content: center; gap: .45em;
+        margin: 0; font: 700 clamp(18px, min(2.35vw, 4.3vh), 46px)/1.4 var(--serif);
+        color: #f3ebd9; text-shadow: 0 2px 4px #000;
+      }
+      #boot .bd-heading svg { width: 1.13em; height: 1.13em; color: var(--brass); filter: drop-shadow(0 1px 2px #090908); }
+      #boot .bd-fact {
+        margin: .44em 0 0; color: #d1c6b3; font-size: clamp(12px, min(1.08vw, 2.1vh), 21px);
+        letter-spacing: .035em; text-shadow: 0 1px 3px #000;
+      }
+      #boot .bd-options { display: flex; gap: var(--gap); margin-top: clamp(12px, 2.8vh, 36px); }
+      #boot .b-door {
+        appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; position: relative;
+        margin: 0; padding: 0; border: 1px solid #837154; border-radius: 0;
+        font: inherit; color: var(--paper); background: #161614; cursor: pointer;
+        box-shadow: 0 0 0 2px #060707aa, 0 6px 16px #0009;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+        transition: transform .23s ease, border-color .18s;
+      }
+      #boot .b-door::after {
+        content: ""; position: absolute; inset: -3px; border: 1px solid transparent;
+        border-image: url('/doors/joints.svg') 32 / clamp(14px,1.55vw,30px);
+        pointer-events: none;
+      }
+      #boot .b-door picture {
+        position: relative; display: block; overflow: hidden; aspect-ratio: 1.66;
+        background: radial-gradient(ellipse at 50% 20%, #523a29, #181512);
+      }
+      #boot .b-dark picture { background: radial-gradient(ellipse at 50% 20%, #2e434c, #151919); }
+      #boot .bd-pic {
+        width: 100%; height: 100%; display: block; object-fit: cover; object-position: center;
+        filter: saturate(.82) brightness(.93); transition: transform .45s ease, filter .28s ease;
+      }
+      #boot .b-door picture::after {
+        content: ""; position: absolute; inset: 0; box-shadow: inset 0 1px 12px #07060488;
+        background: linear-gradient(0deg, #0e0e0eaa, transparent 25%);
+      }
+      /* The vanguard enters at the bottom of the wave shot. */
+      #boot .b-wave .bd-pic { filter: none; }
+      #boot .b-wave picture::after { background: linear-gradient(0deg, #0e0e0e66, transparent 10%); }
+      #boot .bd-tx {
+        display: flex; align-items: center; justify-content: center; gap: .5em;
+        padding: .25em; min-height: 2.75em; white-space: nowrap;
+        font: 600 clamp(16px, min(1.52vw, 2.8vh), 31px)/1.2 var(--serif); letter-spacing: .018em;
+        background: var(--rail) center top / 100% 1px no-repeat, linear-gradient(110deg, #171511, #2a251e, #151310);
+        text-shadow: 0 1px 3px #000;
+      }
+      #boot .b-dark .bd-tx { background: var(--rail) center top / 100% 1px no-repeat, linear-gradient(110deg, #101418, #1d292f, #0f1316); }
+      #boot .bd-tx svg { width: 1em; height: 1em; flex: none; color: #dab77f; }
+      #boot .b-dark .bd-tx svg { color: #b8cdd6; }
+      #boot .bd-beta {
+        color: #f1cbaa; border: 1px solid #a163467d; background: #6a2d20a6;
+        font: 600 max(9px, .48em)/1.45 system-ui, sans-serif; letter-spacing: .1em;
+        padding: 0 .36em 0 .46em; text-transform: uppercase;
+      }
+      #boot .b-foot {
+        padding: clamp(18px,5.3vh,72px) 0 clamp(20px,7vh,100px);
+        font-size: clamp(12px,1vw,18px); line-height: 1.45; color: #b9b3a6; text-wrap: balance;
+      }
+      @media (hover: hover) {
+        #boot .b-door:hover { transform: translateY(-3px); border-color: #dcbf8b; }
+        #boot .b-door:hover .bd-pic { transform: scale(1.045); filter: none; }
+      }
+      #boot .b-door:focus-visible { outline: 2px solid #f2dbad; outline-offset: 5px; }
+      #boot .b-door:active { transform: scale(.985); border-color: #ead1a5; }
+      #boot .b-door:active .bd-pic, #boot .b-door:focus-visible .bd-pic { filter: none; }
+
+      /* The loading track uses the same measured, moving window as the percentage. */
+      #boot .b-load {
+        width: min(100%, 860px); margin-top: auto; padding: 8vh 0 9vh;
+        display: flex; align-items: center; flex-direction: column;
+      }
+      #boot .b-title { font-size: clamp(32px, min(6.2vw, 8.5vh), 94px); white-space: nowrap; }
+      #boot .b-edition { margin: 0 0 1.05em; color: var(--brass); }
+      #boot .b-brush, #boot .b-line { width: min(88%, 48vw, 720px); }
+      #boot .b-brush {
+        position: relative; height: 16px; margin: clamp(11px, 2.7vh, 32px) auto 6px;
+        background: linear-gradient(#95836d66, #95836d66) center / 100% 2px no-repeat;
+      }
+      #boot .b-brush::before, #boot .b-brush::after {
+        content: ""; position: absolute; width: 7px; height: 7px; top: 50%; left: 0;
+        transform: translate(-50%, -50%) rotate(45deg);
+        border: 1px solid #c3a470; box-shadow: 0 0 0 2px #110f0c; background: #bfa373;
+      }
+      #boot .b-brush::after { left: 100%; background: #191918; }
+      #boot .b-track { position: absolute; inset: 0; overflow: hidden; }
+      #boot .b-win, #boot .b-ink {
+        display: block; width: 100%; position: absolute; inset: 0; overflow: hidden;
+        transform: translateX(-100%); transition: transform .3s cubic-bezier(.2,.6,.35,1);
+      }
+      #boot .b-ink {
+        transform: translateX(100%);
+        background: linear-gradient(90deg, #987549, #ebcf94) center / 100% 3px no-repeat;
+      }
+      #boot .b-win::after {
+        content: ""; position: absolute; right: 1px; top: 5px; width: 6px; height: 6px;
+        transform: rotate(45deg); background: #fff2c9; box-shadow: 0 0 7px #ffbd64b8;
+      }
+      #boot.sealed .b-brush::after { background: #f7dfab; }
+      #boot .b-line {
+        display: flex; align-items: baseline; justify-content: space-between; gap: .8em;
+        font: 500 clamp(12px, 1vw, 18px)/1.4 system-ui, sans-serif;
+        color: #d1c6b1; text-shadow: 0 1px 3px #000;
+      }
+      #boot .b-line b { font-variant-numeric: tabular-nums; color: var(--paper); font-weight: 600; }
+      #boot.fail { cursor: pointer; }
+      #boot.fail .b-line { justify-content: center; margin-top: 1em; color: #f0c5a9; }
+      #boot.fail .b-line b, #boot.fail .b-brush { display: none; }
+      #boot.fail .b-load { padding-bottom: 2vh; }
+      #boot .b-back { margin: 0 0 6vh; }
+      #boot.inapp .b-col { justify-content: center; }
+      #boot.inapp .b-load { margin: 0; padding: 1em 0 0; }
+      #boot.inapp .b-brush, #boot.inapp .b-line, #boot.inapp .b-edition { display: none; }
+      #inapp { display: none; margin: 1.1em 0; width: min(88vw, 27em); cursor: auto; font-size: clamp(14px, 2.4vmin, 20px); }
+      #boot.inapp #inapp { display: block; }
+      #inapp .ia-title { font-size: 1.12em; font-weight: 700; color: #ebd2aa; }
+      #inapp .ia-text { margin-top: .5em; font-size: .92em; line-height: 1.45; color: #cec9c0; }
+      #inapp .ia-btns { margin-top: .9em; display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; }
+      #inapp button, #boot .b-back {
+        font: 600 clamp(14px,2vmin,18px)/1.4 system-ui, sans-serif; padding: .65em 1em; cursor: pointer;
+        color: #ece5d9; background: #181919; border: 1px solid #9c8967; -webkit-tap-highlight-color: transparent;
+      }
+      #inapp button.ia-go { color: #fff0d7; background: #622a22; border-color: #c09d68; }
+      #inapp .ia-hint { display: none; margin-top: .8em; font-size: .86em; line-height: 1.45; color: #ddbea4; }
+      #inapp.tried .ia-hint { display: block; }
+
+      /* Short, wide displays keep all four panes in one row. */
+      @media (max-height: 600px) and (orientation: landscape) {
+        #boot { --sides: max(3vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+        #boot.doors .b-mast { padding: 2.5vh 0 3vh; }
+        #boot .b-caption { font-size: 10px; margin-top: .25em; }
+        #boot .b-doors { width: min(100%, 226vh); --gap: clamp(7px, 1vw, 12px); }
+        #boot .bd-heading { font-size: clamp(16px, 2.5vw, 5.3vh); }
+        #boot .bd-fact { font-size: clamp(11px, 1.43vw, 14px); margin-top: .25em; }
+        #boot .bd-options { margin-top: 2.7vh; }
+        #boot .b-door picture { aspect-ratio: 1.84; }
+        #boot .bd-tx { min-height: 2.55em; font-size: clamp(13px, 1.85vw, 18px); gap: .35em; }
+        #boot .b-foot { padding: 4vh 0 5vh; font-size: 11px; }
+        #boot .b-load { padding-bottom: 6vh; }
+        #boot .b-edition { margin: 0 0 .7em; }
+        #boot .b-brush { margin: 1.7vh 0 0; }
+        #boot .b-brush, #boot .b-line { width: 58vw; }
+      }
+      @media (max-height: 359px) and (orientation: landscape) {
+        #boot .b-foot { display: none; }
+        #boot .b-doors { padding-bottom: 5vh; }
+        #boot .b-logo { font-size: 36px; }
+      }
+      /* In portrait each game keeps both editions side by side. */
+      @media (max-aspect-ratio: 1/1), (max-width: 660px) and (min-height: 486px) {
+        #boot .b-scenery {
+          bottom: 19%;
+          -webkit-mask-image: linear-gradient(black 74%, transparent);
+          mask-image: linear-gradient(black 74%, transparent);
+        }
+        #boot .b-scenery img { object-position: var(--portrait-side) top; }
+        #boot .b-col::after { background: linear-gradient(#0b0c0e3b, #070a0ea6 38%, #070a0eeb); }
+        /* Keep the moon and dragon together above the cards. Loading uses the taller crop. */
+        #boot.doors .b-scenery {
+          height: min(80vw, 34vh);
+          -webkit-mask-image: linear-gradient(black 54%, transparent);
+          mask-image: linear-gradient(black 54%, transparent);
+        }
+        #boot.doors .b-scenery img { object-position: var(--dragon-side) top; }
+        #boot.doors .b-col::after { background: linear-gradient(#06090d00, #06090d0a 12%, #070a0eba 36%, #07090def 65%); }
+        #boot .b-logo { font-size: clamp(37px,min(14vw,7.6vh),96px); }
+        #boot .b-caption { margin-top: .3em; font-size: clamp(10px, 1.46vh, 15px); }
+        #boot .b-caption::after, #boot .b-caption::before { width: 4em; }
+        #boot.doors .b-mast { padding: 11vh 0 1vh; }
+        #boot .b-doors { width: min(100%, 56vh); grid-template-columns: 1fr; row-gap: 3.6vh; }
+        #boot .b-group + .b-group::before { content: none; }
+        #boot .bd-heading { font-size: clamp(18px, min(6vw,3.2vh), 36px); }
+        #boot .bd-fact { font-size: clamp(11px, 1.55vh, 17px); margin-top: .2em; }
+        #boot .bd-options { margin-top: 1.5vh; }
+        #boot .bd-tx { min-height: 2.5em; font-size: clamp(14px,min(4vw,2vh),24px); gap: .4em; }
+        #boot .b-door picture { aspect-ratio: 1.65; }
+        #boot .b-foot { max-width: 33em; padding: 3.5vh 0 4vh; font-size: clamp(11px, 1.47vh, 16px); }
+        #boot .b-load { padding-bottom: 11vh; }
+        #boot .b-title { font-size: clamp(24px,8.4vw,64px); }
+        #boot .b-brush, #boot .b-line { width: 90%; }
+        #boot .b-edition { margin-bottom: 1em; }
+      }
+      @media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1), (max-width: 660px) and (min-height: 486px) and (orientation: landscape) {
+        #boot.doors .b-mast { padding: 3vh 0; }
+        #boot .b-logo { font-size: 6.65vw; left: -1.6vw; }
+      }
+      @media (max-height: 700px) and (orientation: portrait) {
+        #boot .b-doors { row-gap: 2.6vh; }
+        #boot .b-foot { padding: 2vh 0; }
+      }
+      @media (max-width: 660px) and (orientation: landscape), (max-height: 580px) and (max-aspect-ratio: 1/1), (max-width: 345px) {
+        #boot .bd-tx svg { display: none; }
+        #boot .bd-tx { font-size: 13px; }
+      }
+      @media (max-width: 530px) and (orientation: landscape), (max-height: 520px) and (max-aspect-ratio: 1/1) {
+        #boot .b-foot { display: none; }
+        #boot .b-doors { padding-bottom: 3vh; }
+        #boot .b-door picture { aspect-ratio: 1.9; }
+        #boot .bd-tx { font-size: 12px; gap: .25em; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .b-door, #boot .bd-pic { transition: none; transform: none; }
+        #boot.loading .b-col::after { transition: none; }
+        #boot .b-win, #boot .b-ink { transition-duration: 0s !important; }
+      }
+    </style>
+    <script>window.__bootEntry=["/assets/index-C08LgS1x.js",3856198];window.__bootShell="/assets/shell-DlsO02Zh.js"</script>
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-ckwbz45p.js">
+    <link rel="modulepreload" crossorigin href="/assets/three.module-DmVVhVvg.js">
+    <link rel="modulepreload" crossorigin href="/assets/crowd-CNJqra3Q.js">
+    <link rel="modulepreload" crossorigin href="/assets/battleView-DuvLsIHW.js">
+    <link rel="modulepreload" crossorigin href="/assets/BufferGeometryUtils-Da9MWot5.js">
+    <link rel="modulepreload" crossorigin href="/assets/map-BTntZ7Ml.js">
+    <link rel="modulepreload" crossorigin href="/assets/changbaiLook-BCefswYW.js">
+    <link rel="modulepreload" crossorigin href="/assets/fx-SsD-wn0D.js">
+    <link rel="modulepreload" crossorigin href="/assets/elements-QiB4Q42q.js">
+    <link rel="modulepreload" crossorigin href="/assets/passScale-sIapnyD2.js">
+    <link rel="modulepreload" crossorigin href="/assets/defs-CM7LMm90.js">
+    <link rel="modulepreload" crossorigin href="/assets/warmFigures-DwpDVYYS.js">
+    <link rel="modulepreload" crossorigin href="/assets/toon-mYFpz2Z5.js">
+    <link rel="modulepreload" crossorigin href="/assets/chibi-yW9gdNv3.js">
+    <link rel="modulepreload" crossorigin href="/assets/heroSight-BDmX5CEf.js">
+    <link rel="modulepreload" crossorigin href="/assets/index-B3_op9zd.js">
+    <link rel="modulepreload" crossorigin href="/assets/mobileRigs-CpbNjA29.js">
+    <link rel="modulepreload" crossorigin href="/assets/bossmoves-_akpE3BO.js">
+    <link rel="modulepreload" crossorigin href="/assets/resolve-C556_1NC.js">
+    <link rel="modulepreload" crossorigin href="/assets/sim-BNxAbF9r.js">
+    <link rel="modulepreload" crossorigin href="/assets/beasts-5r_dHR63.js">
+    <link rel="modulepreload" crossorigin href="/assets/doormarks-CU253iUv.js">
+    <link rel="modulepreload" crossorigin href="/assets/looks-B8KAUUsr.js">
+    <link rel="modulepreload" crossorigin href="/assets/cinderAssets-BjOfoaHH.js">
+    <link rel="modulepreload" crossorigin href="/assets/stormLevel-BVg3CaNg.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DCh935u_.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui"></div>
+    <div id="boot" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <template id="b-art">
+        <picture class="b-scenery">
+          <source type="image/avif" srcset="/doors/amber-moon.avif" />
+          <img alt="" src="/doors/amber-moon.webp" width="2720" height="1530" />
+        </picture>
+      </template>
+      <div class="b-col">
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+          <symbol id="b-gate" viewBox="0 0 40 40">
+            <path fill="currentColor" d="M1 14Q11 14 17 7L20 2 23 7Q29 14 39 14L35 18H5ZM7 20H33V23H7ZM9 24H14V34H9ZM26 24H31V34H26ZM5 35H16V37H5ZM24 35H35V37H24Z"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.7" d="M6 8Q10 12 20 5Q30 12 34 8M20 23V31M17 28H23"/>
+          </symbol>
+          <symbol id="b-swords" viewBox="0 0 40 40">
+            <path fill="currentColor" d="M4 3 11 6 31 27 28 30 7 10ZM33 29 38 34 35 37 30 32ZM36 3 29 6 22 14 25 17 33 10ZM16 20 9 27 12 30 19 23ZM7 29 2 34 5 37 10 32Z"/>
+            <path fill="none" stroke="currentColor" stroke-width="2.8" d="M24 34 35 23M5 23 16 34"/>
+          </symbol>
+          <symbol id="b-sun" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="7" stroke="currentColor" fill="none" stroke-width="2"/>
+            <path stroke="currentColor" stroke-width="2.1" d="M16 1V6M16 26V31M1 16H6M26 16H31M5 5 9 9M23 23 27 27M5 27 9 23M23 9 27 5"/>
+          </symbol>
+          <symbol id="b-moon" viewBox="0 0 32 32">
+            <path fill="currentColor" fill-rule="evenodd" d="M14 2A14 14 0 1 0 30 19Q19 25 13 15Q10 9 14 2ZM10 6Q5 8 4 16Q4 27 16 28Q22 28 25 24Q15 25 11 16Q9 12 10 6ZM23 3 24.5 8 29 9.5 24.5 11 23 16 21.5 11 17 9.5 21.5 8Z"/>
+          </symbol>
+        </svg>
+        <div class="b-mast">
+          <h1 class="b-logo"><span>Dragonsong</span><svg class="b-stamp" viewBox="0 0 64 67" aria-hidden="true">
+            <!-- A carved dragon calling to the pearl. -->
+            <path fill="#84291e" stroke="#c26543" stroke-width="2" d="M2 2 61 1 63 65 1 66Z"/>
+            <path fill="none" stroke="#e5ab79" stroke-width="1.6" d="M5 5 58 4 59 62 5 62Z"/>
+            <g fill="#f8dfaf">
+              <path fill-rule="evenodd" d="M10 30 9 24 18 23 25 17 19 12 32 16Q42 15 47 8L45 14 55 11Q49 18 40 20L55 22 47 26 56 33 49 33 53 44 45 38Q46 48 35 57L37 48Q31 56 16 57 31 51 33 41 35 34 29 31L23 30 18 36 18 30 13 34ZM24 24 35 21Q32 28 24 24ZM13 26 17 25 14 28Z"/>
+              <path d="M14 40 19 42 26 36 27 33 30 36Q27 46 18 47Z"/>
+              <circle cx="12" cy="37" r="2.7"/>
+            </g>
+          </svg></h1>
+          <div class="b-caption b-prompt"></div>
+        </div>
+        <div class="b-load">
+          <div class="b-caption b-edition"></div>
+          <div class="b-title">Dragonsong Siege</div>
+          <div class="b-brush" aria-hidden="true">
+            <div class="b-track"><div class="b-win"><span class="b-ink"></span></div></div>
+          </div>
+          <div class="b-line"><span class="b-msg"></span> <b class="b-num">0%</b></div>
+        </div>
+        <div id="inapp" role="dialog" aria-live="polite">
+          <div class="ia-title"></div>
+          <div class="ia-text"></div>
+          <div class="ia-btns"><button type="button" class="ia-go"></button><button type="button" class="ia-copy"></button><button type="button" class="ia-stay"></button></div>
+          <div class="ia-hint"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // The shell or the game? The page players open is a thin shell that holds the game in a frame, so that the
+      // lobby can bring another map's world without this page being loaded again (src/shell/swap.js says why).
+      // This same file is both: at the top of a window it is the shell, inside a frame it is the game. It is the
+      // plain game, exactly as before there was a shell, when ?shell=0 says so, and in a browser driven by a test
+      // tool unless ?shell=1 asks for the shell (the project's tools and its bot players look at the game itself).
+      // SHELL_DEFAULT false sends every player back to the plain game: the one switch to turn the shell off.
+      (function () {
+        var SHELL_DEFAULT = false; // (off since the night it was built: a second whole game per map change took over a second and stalled the lobby; the lobby now builds the chosen map's scenery in place instead, src/lobby/scenery.js. ?shell=1 still tries it)
+        var framed = true, ask = null;
+        try { framed = window.parent !== window; } catch (e) { /* somebody else's frame: the game */ }
+        try { ask = new URLSearchParams(location.search).get('shell'); } catch (e) { /* no address to read */ }
+        window.__QALN_SHELL = !framed && ask !== '0' && (ask === '1' || (SHELL_DEFAULT && !navigator.webdriver));
+      })();
+    </script>
+    <script>
+      // Some WebGL 2 browsers support modules and top-level await but lack
+      // these two helpers used by both clients. Install only the missing ones.
+      if (!Object.hasOwn) Object.defineProperty(Object, 'hasOwn', {
+        configurable: true, writable: true,
+        value: function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+      });
+      if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', {
+        configurable: true, writable: true,
+        value: function (index) {
+          var i = Math.trunc(index) || 0;
+          if (i < 0) i += this.length;
+          return i < 0 || i >= this.length ? undefined : this[i];
+        }
+      });
+    </script>
+    <script>
+      // src/sim/map.js reads the starting map before anything is built.
+      // Original remembers the last defence map. Beta opens on Mount Changbai.
+      (function () {
+        // Both games share the same simulation between their two editions.
+        window.__QALN_DARK_DOOR = true;
+        var query = new URLSearchParams(location.search);
+        var ask = query.get('doors'), room = query.get('room'), inAddress = query.get('game');
+        // Two games live here (src/sim/map.js): the defence and Long Ngâm Luận Kiếm, whose map is Hoa Sơn. The map says
+        // which game the page plays. A map named by the address or by a room being visited decides; otherwise the game
+        // the player chose (?game=, the door they took on the first screen or the switch in the lobby: qaln.game).
+        // A map transfer or a lobby switch can use this ticket once. A previous
+        // visit's saved game, room map or artwork must never skip the landing page.
+        var pass = false, named = query.get('map'), explicitDark = query.get('mod') === 'poe2';
+        var now = Date.now(), transferMap = null;
+        function recent(at) { return at > 0 && now >= at && now - at < 15000; }
+        try {
+          pass = recent(Number(sessionStorage.getItem('qaln.through')));
+          sessionStorage.removeItem('qaln.through');
+          if (pass || room) named = named || sessionStorage.getItem('qaln.mapOnce');
+          sessionStorage.removeItem('qaln.mapOnce');
+          // Both a lobby switch and travel() use a pass. Only travel carries
+          // an explicit destination. Leave the resume data for the game to consume.
+          if (pass && !named) {
+            var resume = JSON.parse(sessionStorage.getItem('qaln.resume'));
+            if (resume && recent(resume.at)) transferMap = resume.map;
+          }
+        } catch (e) { /* direct links still work without storage */ }
+        var g = inAddress || (explicitDark ? 'defence' : null), m = named;
+        try {
+          m = m || localStorage.getItem('qaln.map');
+          g = g || localStorage.getItem('qaln.game');
+        } catch (e) { /* no saved choices */ }
+        var arena = named ? named === 'hoason' : g === 'luankiem';
+        var defenceMaps = ['lamdu', 'truongbach', 'daimac', 'huyenco', 'daohoa'];
+        // The chooser and loader paint before the game can import src/i18n.js.
+        var vi = document.documentElement?.lang === 'vi';
+        var TITLE = window.__qalnTitles = vi
+          ? { defence: 'Quan Ải Long Ngâm', luankiem: 'Long Ngâm Luận Kiếm' }
+          : { defence: 'Dragonsong Siege', luankiem: 'Dragonsong Duels' };
+        if (vi) {
+          document.querySelector('#boot .b-logo span').textContent = 'Long Ngâm';
+          document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Long Ngâm';
+        }
+        // this page plays game `id`: its map, its title on the tab and on the loading screen
+        window.__qalnGame = function (id, picked) {
+          var edition = id, dark = id === 'dark' || id === 'luankiem-dark';
+          id = id === 'luankiem' || id === 'luankiem-dark' ? 'luankiem' : 'defence';
+          if (picked) {
+            try {
+              localStorage.setItem('qaln.game', id);
+              localStorage.setItem('qaln.dark', dark ? '1' : '0');
+            } catch (e) { /* asked again next time */ }
+          }
+          // The appearance is read from the URL when the game modules first run.
+          // Drop a forced chooser so it can't interrupt an internal map change.
+          if (picked || dark) {
+            var url = new URL(location.href);
+            if (dark) url.searchParams.set('mod', 'poe2');
+            else if (url.searchParams.get('mod') === 'poe2') url.searchParams.delete('mod');
+            if (picked) {
+              url.searchParams.delete('doors');
+              url.searchParams.delete('game');
+              // A bare mod link defaults to Changbai. Keep the arena explicit on reload or share.
+              if (edition === 'luankiem-dark') {
+                url.searchParams.set('game', id);
+                if (url.searchParams.get('hslook') === 'classic') url.searchParams.delete('hslook');
+              }
+              if (named && (named === 'hoason') !== (id === 'luankiem')) url.searchParams.delete('map');
+            }
+            if (url.href !== location.href) history.replaceState(history.state, '', url);
+          }
+          window.__QALN_GAME = id;
+          window.__QALN_EDITION = edition;
+          var field = dark ? named || transferMap : m;
+          if (!defenceMaps.includes(field)) field = dark ? 'truongbach' : 'lamdu';
+          window.__QALN_MAP = id === 'luankiem' ? 'hoason' : field;
+          document.title = TITLE[id];
+          var bt = document.querySelector('#boot .b-title');
+          if (bt) bt.textContent = TITLE[id];
+        };
+        // Wait for a choice on every ordinary visit, even with saved preferences.
+        // Explicit game, map and party links and in-game transitions go straight through.
+        // Existing automated scenarios with query parameters also launch their game.
+        var direct = inAddress || explicitDark || named || room || pass || (navigator.webdriver && location.search);
+        window.__QALN_DOORS = !window.__QALN_SHELL && (ask === '1' || (ask !== '0' && !direct));
+        var resumeDark = explicitDark;
+        if (!window.__QALN_DOORS && !named && !room && !inAddress && g && !query.has('mod')) {
+          try { resumeDark = localStorage.getItem('qaln.dark') === '1'; } catch (e) { /* no saved look */ }
+        }
+        window.__qalnGame(arena ? (resumeDark && query.get('hslook') !== 'classic' ? 'luankiem-dark' : 'luankiem')
+          : resumeDark ? 'dark' : 'defence');
+        if (window.__QALN_DOORS) window.__QALN_HOLD = new Promise(function (go) { window.__qalnGo = go; });
+      })();
+    </script>
+    <script>
+      // Loading screen. The first third covers the game script (estimated
+      // for a direct module load). src/main.js advances the remaining stages.
+      (function () {
+        if (window.__QALN_SHELL) {
+          // the shell: no loading screen of its own (the game in the frame shows its own), and its own small script
+          // (built site: its address is set beside the game's; developing: vite.config.js loads it)
+          var b0 = document.getElementById('boot');
+          if (b0 && b0.parentNode) b0.parentNode.removeChild(b0);
+          if (window.__bootShell) { var s0 = document.createElement('script'); s0.type = 'module'; s0.crossOrigin = 'anonymous'; s0.src = window.__bootShell; document.body.appendChild(s0); }
+          return;
+        }
+        var root = document.getElementById('boot'), win = root.querySelector('.b-win'), ink = root.querySelector('.b-ink'), num = root.querySelector('.b-num'), msg = root.querySelector('.b-msg');
+        var vi = document.documentElement.lang === 'vi';
+        var TXT = vi ? { load: 'Đang tải', fail: 'Không tải được — chạm để thử lại' } : { load: 'Loading', fail: 'Could not load — tap to retry' };
+        root.setAttribute('lang', vi ? 'vi' : 'en');
+        msg.textContent = TXT.load;
+        var target = 0, over = false, failed = false, raf = 0, retryTimer = 0;
+        var retryKey = 'qaln.bootRetry', retried = '', styles = Promise.resolve(true);
+        try {
+          retried = sessionStorage.getItem(retryKey) || '';
+          sessionStorage.removeItem(retryKey);
+        } catch (e) { /* without a per-tab guard only manual retry is safe */ }
+
+        // A failed dependency is cached by the browser's module loader for this
+        // document. A single fresh load retries the whole graph, including imports.
+        function reload(reason) {
+          if (over) return;
+          clearTimeout(retryTimer);
+          try {
+            if (reason) sessionStorage.setItem(retryKey, reason);
+            sessionStorage.setItem('qaln.mapOnce', window.__QALN_MAP);
+            sessionStorage.setItem('qaln.through', String(Date.now()));
+          } catch (e) {
+            if (reason) { offerRetry(reason); return; }
+          }
+          location.reload();
+        }
+        function offerRetry(reason) {
+          root.classList.add('fail');
+          msg.textContent = reason === 'graphics'
+            ? (vi ? 'Lỗi đồ họa WebGL 2 — chạm để thử lại' : 'WebGL 2 unavailable — tap to retry')
+            : reason === 'network'
+              ? (vi ? 'Lỗi kết nối — chạm để thử lại' : 'Connection failed — tap to retry')
+              : TXT.fail;
+          root.setAttribute('role', 'alert');
+          var back = document.createElement('button');
+          back.type = 'button'; back.className = 'b-back';
+          back.textContent = vi ? 'Chọn trò chơi' : 'Choose a game';
+          back.addEventListener('click', function (e) {
+            e.stopPropagation();
+            location.replace(location.pathname);
+          });
+          root.querySelector('.b-col').appendChild(back);
+          root.addEventListener('click', function () { reload(''); }, { once: true });
+        }
+        // the number reads the window where it really is (translateX(-100%) empty, 0 full), so the two never disagree
+        function paint() {
+          var m = getComputedStyle(win).transform, w = win.offsetWidth;
+          if (w && m && m !== 'none') {
+            var p = Math.max(0, Math.min(100, Math.round((1 + parseFloat(m.split(',')[4]) / w) * 100)));
+            num.textContent = p + '%';
+            root.setAttribute('aria-valuenow', p);
+          }
+          if (!over && !failed) raf = requestAnimationFrame(paint);
+        }
+        var boot = (window.__boot = {
+          safeGraphics: retried === 'graphics',
+          /** Glide the stroke to fraction p (it never goes back) over `secs` seconds. */
+          to: function (p, secs) {
+            if (over) return;
+            target = Math.max(target, Math.min(1, p));
+            if (!failed && target >= .7) {
+              msg.textContent = target >= .95 ? (vi ? 'Đang hoàn tất' : 'Finishing up')
+                : target >= .86 ? (vi ? 'Đang tải nhân vật' : 'Loading heroes')
+                : (vi ? 'Đang dựng chiến trường' : 'Preparing the battlefield');
+            }
+            win.style.transitionDuration = ink.style.transitionDuration = (secs > 0 ? secs : 0.3) + 's';
+            var x = Math.round((1 - target) * 1e5) / 1e3; // the window moves in, the stroke inside stays where it is
+            win.style.transform = 'translateX(' + -x + '%)';
+            ink.style.transform = 'translateX(' + x + '%)';
+          },
+          /** to(), then a promise that resolves once the browser has drawn a frame: await it before heavy work. */
+          step: function (p, secs) {
+            boot.to(p, secs);
+            var painted = new Promise(function (done) { requestAnimationFrame(function () { setTimeout(done, 0); }); });
+            // Styles load in parallel with the world. The HUD needs them for layout.
+            if (p !== 0.86) return painted;
+            return styles.then(function (ok) {
+              if (!ok) throw new Error('Failed to load game stylesheet');
+              return painted;
+            });
+          },
+          /** Fill the last diamond and fade out once the game is on screen. */
+          done: function () {
+            if (over) return;
+            clearTimeout(retryTimer);
+            root.classList.remove('fail');
+            // (inside the shell, a game that is loading behind another one, or under the shell's cover, is not seen:
+            // its loading screen goes at once, so that the game is ready to be put in front; src/shell/shell.js)
+            var quiet = false;
+            try { quiet = !!(window.parent !== window && window.parent.__qalnShell && window.parent.__qalnShell.quiet(window)); } catch (e) { /* no shell */ }
+            if (quiet) { over = true; cancelAnimationFrame(raf); root.remove(); return; }
+            boot.to(1, 0.2);
+            over = true; cancelAnimationFrame(raf);
+            num.textContent = '100%'; root.setAttribute('aria-valuenow', 100);
+            if (directModule) root.style.transitionDuration = '0.2s';
+            setTimeout(function () { root.classList.add('sealed'); }, directModule ? 0 : 150);
+            setTimeout(function () { root.classList.add('out'); }, directModule ? 100 : 430);
+            setTimeout(function () { root.remove(); }, directModule ? 340 : 900);
+          },
+          fail: function (error) {
+            if (over || failed) return;
+            failed = true;
+            cancelAnimationFrame(raf);
+            num.textContent = '';
+            var detail = String(error && error.message || error);
+            var reason = /WebGL context|WebGL 2/i.test(detail) ? 'graphics'
+              : /dynamically imported module|importing a module script|module script failed|failed to fetch|networkerror|load failed|failed to load game stylesheet/i.test(detail) ? 'network' : 'startup';
+            console.error('[game startup]', window.__QALN_EDITION, window.__QALN_MAP, target, reason, error);
+            if (!retried && reason !== 'startup' && navigator.onLine !== false) {
+              msg.textContent = reason === 'graphics'
+                ? (vi ? 'Đang thử lại với đồ họa nhẹ…' : 'Retrying with lighter graphics…')
+                : (vi ? 'Đang kết nối lại…' : 'Reconnecting…');
+              retryTimer = setTimeout(function () { reload(reason); }, 1000);
+            } else offerRetry(reason);
+          },
+        });
+
+        // Opened from a chat (Messenger, Zalo, Facebook, Instagram, TikTok, Line…), the page is inside that app's own
+        // browser: bars above and below, no full screen, sometimes no sound. Say so before anything is downloaded
+        // and offer the way out; "play here" is remembered for the tab (changing map reloads the page).
+        var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua), android = /Android/i.test(ua);
+        var app = /Zalo/i.test(ua) ? 'Zalo' : /Messenger|Orca|FBAN\/Messenger/i.test(ua) ? 'Messenger' : /Instagram/i.test(ua) ? 'Instagram'
+          : /FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua) ? 'Facebook' : /TikTok|musical_ly|Bytedance/i.test(ua) ? 'TikTok' : /Line\//i.test(ua) ? 'LINE'
+          : /MicroMessenger/i.test(ua) ? 'WeChat' : /Telegram/i.test(ua) ? 'Telegram' : /KAKAOTALK|Snapchat|Twitter|LinkedInApp|Viber/i.test(ua) ? (vi ? 'ứng dụng' : 'the app')
+          : (android && /; wv\)/.test(ua)) || (ios && !/Safari\//.test(ua) && !navigator.standalone) ? (vi ? 'ứng dụng' : 'the app') : '';
+        if (/[?&]inapp=0/.test(location.search)) app = ''; else if (/[?&]inapp=1/.test(location.search) && !app) app = vi ? 'ứng dụng' : 'the app'; // for testing
+        window.__QALN_APP = !app ? '' : /^[A-Za-z]+$/.test(app) ? app : 'other'; // for the anonymous counts (src/stats.js): which chat app's browser, if any
+        var stay = false;
+        try { stay = sessionStorage.getItem('qaln.inapp') === '1'; } catch (e) { /* storage unavailable */ }
+        var held = null; // the loading that waits for the player's choice
+        if (app && !stay) {
+          var box = document.getElementById('inapp'), q = function (c) { return box.querySelector(c); };
+          var IA = vi ? {
+            title: 'Mở bằng trình duyệt để chơi trọn màn hình',
+            text: 'Bạn đang mở trò chơi trong trình duyệt của ' + app + ': khung nhìn bị thu hẹp và không bật được toàn màn hình. Hãy mở bằng ' + (ios ? 'Safari' : 'Chrome') + '.',
+            go: 'Mở bằng ' + (ios ? 'Safari' : 'trình duyệt'), copy: 'Sao chép liên kết', copied: 'Đã sao chép', stay: 'Cứ chơi ở đây',
+            hint: 'Nếu chưa tự mở: chạm ⋯ (hoặc biểu tượng chia sẻ / la bàn) ở góc màn hình rồi chọn “Mở bằng trình duyệt” — hoặc sao chép liên kết và dán vào ' + (ios ? 'Safari' : 'Chrome') + '.',
+          } : {
+            title: 'Open in your browser to play full screen',
+            text: 'You are inside ' + app + '\u2019s own browser: the view is cramped and full screen is not available. Open the game in ' + (ios ? 'Safari' : 'Chrome') + ' instead.',
+            go: 'Open in ' + (ios ? 'Safari' : 'browser'), copy: 'Copy link', copied: 'Copied', stay: 'Play here anyway',
+            hint: 'If nothing opened: tap ⋯ (or the share / compass icon) in a corner of the screen and choose “Open in browser” — or copy the link and paste it into ' + (ios ? 'Safari' : 'Chrome') + '.',
+          };
+          q('.ia-title').textContent = IA.title; q('.ia-text').textContent = IA.text; q('.ia-hint').textContent = IA.hint;
+          q('.ia-go').textContent = IA.go; q('.ia-copy').textContent = IA.copy; q('.ia-stay').textContent = IA.stay;
+          root.removeAttribute('role');
+          root.classList.add('inapp');
+          q('.ia-go').addEventListener('click', function () {
+            var url = location.href.replace(/([?&])inapp=1&?/, '$1').replace(/[?&]$/, '');
+            // Android: an intent for the default browser. iOS 17 and later: Safari's own scheme. Elsewhere nothing
+            // happens, and the hint that appears a moment later says how to do it by hand.
+            try {
+              if (android) location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+              else if (ios) location.href = 'x-safari-' + url;
+            } catch (e) { /* refused: the hint follows */ }
+            setTimeout(function () { box.classList.add('tried'); }, 900);
+          });
+          q('.ia-copy').addEventListener('click', function () {
+            var url = location.href, b = q('.ia-copy'), ok = function () { b.textContent = IA.copied; setTimeout(function () { b.textContent = IA.copy; }, 1600); };
+            box.classList.add('tried');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, legacy); else legacy();
+            function legacy() {
+              var t = document.createElement('textarea'); t.value = url; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+              try { if (document.execCommand('copy')) ok(); } catch (e) { /* the address bar is still there */ }
+              t.remove();
+            }
+          });
+          q('.ia-stay').addEventListener('click', function () {
+            try { sessionStorage.setItem('qaln.inapp', '1'); } catch (e) { /* asked again after a reload */ }
+            root.classList.remove('inapp');
+            if (held) { var h = held; held = null; h(); }
+          });
+        }
+        var waiting = app && !stay; // nothing is downloaded until the player has chosen
+
+        var entry = window.__bootEntry; // [url, bytes] of the game's script: set by the build (vite.config.js)
+        // Show each game's rules once. Every pane is still a direct choice of client.
+        var editions = ['Original', 'Dark mode (beta)'];
+        function mark(name) {
+          var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          var use = document.createElementNS(svg.namespaceURI, 'use');
+          use.setAttribute('href', '#b-' + name);
+          svg.setAttribute('aria-hidden', 'true');
+          svg.appendChild(use);
+          return svg;
+        }
+        function doors(next) {
+          // Keep the scenery in place when a pane opens. In chat browsers
+          // wait until "Play here" before requesting any launch artwork.
+          root.querySelector('.b-col').appendChild(document.getElementById('b-art').content);
+          if (!window.__QALN_DOORS) { next(); return; }
+          var D = vi ? {
+            label: 'Chọn trò chơi', foot: 'Mỗi lần vào, bạn chọn trò ở đây. Trong sảnh cũng đổi được.',
+            defence: 'Thủ ải · 1–8 người · 5 bản đồ',
+            luankiem: 'Đấu tự do · 4–8 cao thủ · 7 hiệp'
+          } : {
+            label: 'Choose a game', foot: 'Choose a game each time you visit. You can also switch in the lobby.',
+            defence: 'Gate defence · 1–8 players · 5 maps',
+            luankiem: 'Free-for-all · 4–8 fighters · 7 rounds'
+          };
+          var col = root.querySelector('.b-col'), box = document.createElement('div'), foot = document.createElement('div');
+          root.querySelector('.b-prompt').textContent = D.label;
+          box.className = 'b-doors'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', D.label);
+          foot.className = 'b-foot'; foot.textContent = D.foot;
+          if (window.__QALN_DARK_DOOR) box.classList.add('b-four');
+          ['defence', 'luankiem'].forEach(function (game) {
+            var group = document.createElement('section'), head = document.createElement('h2');
+            var rules = document.createElement('p'), options = document.createElement('div');
+            var title = window.__qalnTitles[game];
+            group.className = 'b-group'; head.className = 'bd-heading'; rules.className = 'bd-fact';
+            head.append(mark(game === 'defence' ? 'gate' : 'swords'), title);
+            rules.id = 'bd-' + game; rules.textContent = D[game]; options.className = 'bd-options';
+            group.append(head, rules, options);
+            box.appendChild(group);
+            addOption(game, false);
+            if (window.__QALN_DARK_DOOR) addOption(game === 'defence' ? 'dark' : 'luankiem-dark', true);
+
+            function addOption(id, beta) {
+              var b = document.createElement('button'), pic = document.createElement('img'), tx = document.createElement('span');
+              b.type = 'button'; b.className = 'b-door ' + (beta ? 'b-dark' : 'b-original');
+              if (id === 'dark') b.classList.add('b-wave');
+              b.setAttribute('aria-label', title + ' — ' + editions[beta ? 1 : 0]);
+              b.setAttribute('aria-describedby', rules.id);
+              var src = (beta && 'false' === 'true' ? '/dev/lobby-look/stills/doors/' : '/doors/') + id;
+              pic.className = 'bd-pic'; pic.alt = ''; pic.draggable = false;
+              pic.sizes = '(max-aspect-ratio: 1/1) 46vw, 23vw';
+              var art = document.createElement('picture');
+              if ('false' !== 'true') {
+                var compact = document.createElement('source');
+                compact.type = 'image/avif';
+                compact.sizes = pic.sizes;
+                compact.srcset = src + '.avif 720w, ' + src + '-large.avif 1200w';
+                art.appendChild(compact);
+              }
+              art.appendChild(pic);
+              pic.srcset = src + '.jpg 720w, ' + src + '-large.jpg 1200w';
+              pic.src = src + '.jpg';
+              tx.className = 'bd-tx';
+              tx.append(mark(beta ? 'moon' : 'sun'), beta ? 'Dark mode' : 'Original');
+              if (beta) {
+                var badge = document.createElement('span');
+                badge.className = 'bd-beta'; badge.textContent = 'Beta'; tx.appendChild(badge);
+              }
+              b.append(art, tx);
+              b.addEventListener('click', function () {
+                window.__qalnGame(id, true);
+                window.__QALN_DOORS = false;
+                root.classList.remove('doors'); box.remove(); foot.remove();
+                if (window.__qalnGo) window.__qalnGo();
+                next();
+              });
+              options.appendChild(b);
+            }
+          });
+          col.appendChild(box); col.appendChild(foot);
+          root.removeAttribute('role'); // Keep the buttons accessible while the progress bar is hidden.
+          root.classList.add('doors');
+        }
+        var directModule = false;
+        function begin() {
+          root.classList.add('loading');
+          root.setAttribute('role', 'progressbar');
+          // The chooser can change the mod. WebKit may download the whole
+          // entry twice when a progress fetch precedes the module request.
+          directModule = window.__QALN_EDITION === 'dark' || window.__QALN_EDITION === 'luankiem-dark';
+          var edition = editions[directModule ? 1 : 0];
+          root.querySelector('.b-edition').textContent = edition;
+          root.setAttribute('aria-label', document.title + ' — ' + edition);
+          // Measure the empty bar before advancing it. The chooser needs no animation loop.
+          paint();
+          // Published releases pin both original editions to their own
+          // client. Only request the chosen stylesheet and its module graph.
+          if (window.__bootClients) {
+            var client = directModule ? window.__bootClients.beta : window.__bootClients.original;
+            entry = window.__bootEntry = client.entry;
+            client.links.forEach(function (item) {
+              var link = document.createElement('link');
+              link.rel = item[0]; link.href = item[1]; link.crossOrigin = 'anonymous';
+              if (link.rel === 'stylesheet') {
+                styles = new Promise(function (resolve) {
+                  link.onload = function () { resolve(true); };
+                  link.onerror = function () { resolve(false); };
+                });
+              }
+              document.head.appendChild(link);
+            });
+          }
+          if (!entry) { boot.to(0.3, 6); return; } // developing: the modules arrive one by one, so just creep forward
+          if (directModule) { run(); return; }
+          load();
+        }
+        function run() {
+          // Only the selected game's own startup can fail its loading screen.
+          // This includes top-level await, dependencies and the first draws.
+          boot.to(0.4, 1.2);
+          import(entry[0]).catch(boot.fail);
+        }
+        if (waiting) { held = function () { doors(begin); }; return; }
+        doors(begin);
+        function load() {
+        if (!window.fetch || !window.ReadableStream) { boot.to(0.3, 6); run(); return; }
+        // Read the script once for progress. The import can reuse its cached response.
+        fetch(entry[0], { credentials: 'same-origin' }).then(function (res) {
+          if (!res.ok || !res.body) throw new Error('no stream');
+          var reader = res.body.getReader(), got = 0;
+          return (function pump() {
+            return reader.read().then(function (chunk) {
+              if (chunk.done) return;
+              got += chunk.value.length;
+              boot.to(0.02 + 0.33 * Math.min(1, got / entry[1]), 0.25);
+              return pump();
+            });
+          })();
+        }).catch(function () { /* no progress to show: load it the plain way */ }).then(run);
+        }
+      })();
+    </script>
+  
+</body>
+</html>
