@@ -29,7 +29,7 @@ export function createControls({ canvas, layer, session, rig }) {
   /** @returns {import('../core/types.js').Intent} */
   function read(dt, free) {
     const f = input.poll(dt), p = session.self.body, { frame } = session, st = frame.st;
-    rig.look(-f.look.dx, f.look.dy);
+    rig.look(f.look.dx, f.look.dy); // yaw grows to the right here (yaw 0 looks to -z), unlike three.js
     const want = { x: 0, z: 0 };
     if (!free || !st) return want;
     const { yaw, pitch } = rig, mx = f.move.x, mz = f.move.y;
