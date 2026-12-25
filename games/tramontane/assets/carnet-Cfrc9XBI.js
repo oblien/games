@@ -1,7 +1,8 @@
 import { m as b } from './jeu-B6rSYFbL.js';
+import { trad, traduire, virgule, nombre as milliers } from './langue.js';
 const L = (t, n = '') =>
     `<svg class="maillot" viewBox="0 0 64 56" aria-hidden="true"><path fill="${t?.css ?? 'none'}" d="M20 5L5 15L11 28L17 25V52H47V25L53 28L59 15L44 5C41 11 23 11 20 5Z"/>${t ? `<path fill="${t.css2}" d="M17 36L32 42L47 36V42L32 48L17 42Z"/><text x="32" y="31" fill="${t.css2}">${n}</text>` : '<path class="vide" d="M20 5L5 15L11 28L17 25V52H47V25L53 28L59 15L44 5C41 11 23 11 20 5Z"/>'}</svg>`,
-  d = (t, n, a, o, i, p) => ({ nom: t, seuil: n, tenue: a, css: o, css2: i, mot: p }),
+  d = (t, n, a, o, i, p) => ({ nom: trad(t), seuil: n, tenue: a, css: o, css2: i, mot: trad(p) }),
   c = [
     d('Zéphyr', 0, 'tricolore', '#1d8fd6', '#f4f6f8', 'Un souffle tiède. Tout commence là.'),
     d('Brise', 2500, 'corail', '#d8371f', '#f6ead2', 'Le drapeau commence à claquer.'),
@@ -61,7 +62,7 @@ const L = (t, n = '') =>
       );
     },
   },
-  f = (t) => Math.round(t).toLocaleString('fr-FR'),
+  f = (t) => milliers(Math.round(t)),
   u = (t) => document.querySelector(t);
 let s = null,
   k = null,
@@ -76,6 +77,7 @@ function y(t = () => {}) {
       s.setAttribute('aria-labelledby', 'k-titre'),
       (s.innerHTML =
         '<div class="feuille registre"><button id="k-fermer" class="rond" type="button" aria-label="Fermer le carnet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="entete"><h2 id="k-titre"></h2><p id="k-points"></p></div><p id="k-mot"></p><div class="jauge"><i></i></div><p id="k-suite"></p><ol id="k-vents"></ol><dl id="k-bilan"></dl><p class="k-aide">Les points viennent du style : sauts, whips en l’air, virages avalés, troncs frôlés. Enchaîne-les sans tomber pour les multiplier.</p></div>'),
+      traduire(s),
       document.body.append(s),
       u('#k-fermer').addEventListener('click', v),
       s.addEventListener('click', (n) => {
@@ -102,12 +104,12 @@ function M() {
     a = c[t + 1];
   (s.style.setProperty('--c', n.css === '#e9f6f8' ? n.css2 : n.css),
     (u('#k-titre').textContent = n.nom),
-    (u('#k-points').textContent = `${f(r.points)} points`),
+    (u('#k-points').textContent = trad('{0} points', f(r.points))),
     (u('#k-mot').textContent = n.mot),
     (s.querySelector('.jauge i').style.width = `${r.part() * 100}%`),
     (u('#k-suite').textContent = a
-      ? `Encore ${f(a.seuil - r.points)} points pour devenir ${a.nom}.`
-      : 'Tu as tout gagné. Le vent, c’est toi.'),
+      ? trad('Encore {0} points pour devenir {1}.', f(a.seuil - r.points), a.nom)
+      : trad('Tu as tout gagné. Le vent, c’est toi.')),
     u('#k-vents').replaceChildren(
       ...c.map((o, i) => {
         const p = document.createElement('li'),
@@ -117,7 +119,7 @@ function M() {
           (l.type = 'button'),
           (l.disabled = !h),
           l.setAttribute('aria-pressed', i === r.choisie),
-          (l.innerHTML = `${L(h ? o : null)}<b>${o.nom}</b><span>${h ? (i === r.choisie ? 'portée' : 'à toi') : `${f(o.seuil)} points`}</span>`),
+          (l.innerHTML = `${L(h ? o : null)}<b>${o.nom}</b><span>${h ? (trad(i === r.choisie ? 'portée' : 'à toi')) : trad('{0} points', f(o.seuil))}</span>`),
           l.addEventListener('click', () => {
             (r.porter(i), M(), $());
           }),
@@ -128,10 +130,10 @@ function M() {
     ),
     (u('#k-bilan').innerHTML = [
       ['Descentes', f(r.descentes)],
-      ['Plus long saut', r.saut ? `${r.saut.toFixed(2).replace('.', ',')} s` : '–'],
+      ['Plus long saut', r.saut ? trad('{0} s', virgule(r.saut.toFixed(2))) : '–'],
       ['Plus bel enchaînement', r.chaine ? f(r.chaine) : '–'],
     ]
-      .map(([o, i]) => `<div><dt>${o}</dt><dd>${i}</dd></div>`)
+      .map(([o, i]) => `<div><dt>${trad(o)}</dt><dd>${i}</dd></div>`)
       .join('')));
 }
 const E = Object.freeze(

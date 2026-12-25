@@ -1,0 +1,146 @@
+/* Language button and right-to-left layout (Arabic). */
+#langue {
+  position: absolute;
+  right: calc(var(--bord) + var(--d));
+  top: calc(var(--bord) + var(--h) + 56px);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #16332f80;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+#langue:hover,
+#langue[aria-expanded='true'] {
+  background: #16332fcc;
+}
+#langue b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  padding-top: 3px;
+}
+#langues {
+  position: absolute;
+  right: calc(var(--bord) + var(--d));
+  top: calc(var(--bord) + var(--h) + 110px);
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #16332ff2;
+  box-shadow: 0 16px 34px #16232161;
+  z-index: 4;
+}
+#langues button {
+  height: 44px;
+  padding: 3px 15px 0;
+  border-radius: 5px;
+  color: var(--papier);
+  font-weight: 600;
+  text-align: start;
+}
+#langues button:hover {
+  background: #fbf0d926;
+}
+#langues button[aria-pressed='true'] {
+  background: var(--papier);
+  color: var(--encre);
+}
+@media (max-width: 720px) {
+  #langue {
+    top: auto;
+    bottom: calc(8px + var(--b));
+    right: calc(64px + var(--d));
+    width: 46px;
+    height: 46px;
+  }
+  #langues {
+    top: auto;
+    bottom: calc(62px + var(--b));
+    right: calc(10px + var(--d));
+  }
+  /* the hint gets the full width, the signature sits between the corner buttons */
+  #accueil footer {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 !important;
+    padding-inline: 14px !important;
+  }
+  #accueil footer .signature {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    height: 46px;
+    max-width: calc(100% - 200px);
+    line-height: 1.15;
+  }
+}
+@media (max-width: 720px) and (max-height: 535px) {
+  #langue {
+    width: 38px;
+    height: 38px;
+    bottom: 4px;
+    right: calc(54px + var(--d));
+  }
+  #langues {
+    bottom: 48px;
+  }
+}
+@media (min-width: 721px) and (max-height: 620px) {
+  #langue {
+    top: calc(8px + var(--h));
+    right: calc(var(--bord) + var(--d) + 56px);
+  }
+  #langues {
+    top: calc(62px + var(--h));
+  }
+}
+
+/* ---- right to left. Corner buttons and the riding display keep their place: they belong to the picture. */
+[dir='rtl'] :is(#tableau, #style, #points, #pouces, #temps-final, .touches dt) {
+  direction: ltr;
+}
+[dir='rtl'] #ordre div {
+  padding: 2px 0 0 11px;
+}
+[dir='rtl'] :is(.carte, #recompense, #a-form, #k-vents button) {
+  text-align: right;
+}
+[dir='rtl'] :is(#c-fermer, #carnet .rond, #salon .rond) {
+  right: auto;
+  left: 20px;
+}
+[dir='rtl'] #carnet .entete {
+  padding-right: 0;
+  padding-left: 58px;
+}
+[dir='rtl'] .signature {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir='rtl'] #s-inviter b {
+  margin-left: 0;
+  margin-right: 10px;
+}
+[dir='rtl'] .reglages input:after {
+  left: auto;
+  right: 3px;
+}
+[dir='rtl'] .reglages input:checked:after {
+  transform: translate(-20px);
+}
+[dir='rtl'] * {
+  letter-spacing: 0 !important;
+}
+@media (max-width: 720px) {
+  [dir='rtl'] .legende :is(.pays, .record) {
+    text-align: left;
+  }
+  [dir='rtl'] .signature {
+    margin: 0 auto;
+  }
+}

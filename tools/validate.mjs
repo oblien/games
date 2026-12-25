@@ -132,7 +132,8 @@ for (const course of ['Morzine', 'Whistler', 'Fort William', 'Andorre', 'Val di 
   test(
     'tramontane',
     course + ' descent',
-    ['^' + course, 4500, 'hold:ArrowUp', 800, 'key:Space'],
+    // Course names follow the player's language: Andorre in French, Andorra in English.
+    ['^' + (course === 'Andorre' ? 'Andorr[ae]' : course), 4500, 'hold:ArrowUp', 800, 'key:Space'],
     /[1-9]\d*\s*km\/h/i,
     ['/models/cockpit.bin', '/models/nature.bin', '/textures/nature.json', '/ciels/soir.webp'],
   );

@@ -1,3 +1,4 @@
+import { trad, virgule, isole, suite, nombre as milliers, rang as rangTexte } from './langue.js';
 const __vite__mapDeps = (
   i,
   m = __vite__mapDeps,
@@ -1145,10 +1146,10 @@ const mt = (t, e = 0, r = 0) => {
     return `${a}:${(s / r - a * 60)
       .toFixed(e)
       .padStart(e ? 3 + e : 2, '0')
-      .replace('.', ',')}`;
+      .replace('.', virgule('.'))}`;
   },
-  q = (t, e) => t.toFixed(e).replace('.', ','),
-  ue = (t, e = 2) => `${t < 0 ? '−' : '+'}${q(Math.abs(t), e)} s`,
+  q = (t, e) => virgule(t.toFixed(e)),
+  ue = (t, e = 2) => trad('{0} s', isole(`${t < 0 ? '−' : '+'}${q(Math.abs(t), e)}`)),
   $ = {
     lire: (t, e = null) => {
       try {
@@ -1177,7 +1178,7 @@ const mt = (t, e = 0, r = 0) => {
   pe = (t) => [0, 1, 2].map((e) => Be(e < t)).join(''),
   Ge = (t) => {
     const e = w[t].niveau;
-    return `<span class="balise" data-niveau="${e}">${je[e].nom}</span>`;
+    return `<span class="balise" data-niveau="${e}">${trad(je[e].nom)}</span>`;
   };
 class Xe {
   constructor() {
@@ -1220,7 +1221,7 @@ class Xe {
     }
     ((o('#grande').innerHTML = k[e]()),
       (o('#ou').textContent = w[e].nom),
-      this.avance(0.08, 'Le vent se lève'),
+      this.avance(0.08, trad('Le vent se lève')),
       r.classList.remove('fini'),
       (r.hidden = !1));
   }
@@ -1249,7 +1250,7 @@ class Xe {
             (a.type = 'button'),
             (a.className = 'carte'),
             (a.dataset.lieu = r),
-            (a.innerHTML = `<span class="vue">${k[r]()}</span><span class="legende"><b>${s.nom}</b><span class="pays">${s.pays}</span><span class="rang">${Ge(r)}<span class="fleurs">${pe(n ? de(r, n.total) : 0)}</span></span><span class="record">${n ? `Ton record ${C(n.total, 2)}` : '&nbsp;'}</span></span>`),
+            (a.innerHTML = `<span class="vue">${k[r]()}</span><span class="legende"><b>${s.nom}</b><span class="pays">${s.pays}</span><span class="rang">${Ge(r)}<span class="fleurs">${pe(n ? de(r, n.total) : 0)}</span></span><span class="record">${n ? trad('Ton record {0}', C(n.total, 2)) : '&nbsp;'}</span></span>`),
             (a.title = s.phrase),
             a.addEventListener('click', () => this.choisir(r)),
             a
@@ -1270,12 +1271,12 @@ class Xe {
             .appendChild(Object.assign(document.createElement('span'), { className: 'presents' })),
         l = a.flatMap((c) => c.noms);
       ((i.hidden = !n),
-        (i.textContent = n ? `${n} pilote${n > 1 ? 's' : ''}` : ''),
+        (i.textContent = n ? trad('{0} pilotes', n) : ''),
         (i.title = l.join(', ')),
         i.classList.toggle('roule', n > 0 && a.every((c) => c.course)));
       const u = s.querySelector('.record');
       n
-        ? ((u.dataset.avant ??= u.textContent), (u.textContent = l.slice(0, 2).join(', ') || 'Rejoindre'))
+        ? ((u.dataset.avant ??= u.textContent), (u.textContent = l.slice(0, 2).join(', ') || trad('Rejoindre')))
         : u.dataset.avant !== void 0 && ((u.textContent = u.dataset.avant), delete u.dataset.avant);
     }
   }
@@ -1284,7 +1285,7 @@ class Xe {
       const s = e?.[r]?.top?.[0],
         a = o(`.carte[data-lieu="${r}"] .record`);
       if (s && a && !fe.lire(r)) {
-        const n = `À battre ${C(s.temps, 2)}`;
+        const n = trad('À battre {0}', C(s.temps, 2));
         a.dataset.avant !== void 0 ? (a.dataset.avant = n) : (a.textContent = n);
       }
     }
@@ -1386,7 +1387,7 @@ class Xe {
       i.style.setProperty('--r', `${(Math.random() * 6 - 5).toFixed(1)}deg`),
       (i.innerHTML = '<b></b><i></i><small></small>'),
       (i.children[0].textContent = e),
-      (i.children[1].textContent = `+${r.toLocaleString('fr-FR')}`),
+      (i.children[1].textContent = `+${milliers(r)}`),
       (i.children[2].textContent = s),
       i.addEventListener('animationend', () => i.remove()),
       n.append(i),
@@ -1400,8 +1401,8 @@ class Xe {
     const r = o('#st-chaine'),
       s = e.n > 0;
     if ((this.dernier.la !== s && ((this.dernier.la = s), r.classList.toggle('la', s)), s)) {
-      (this.poser('#st-multi', `x${String(e.multi).replace('.', ',')}`),
-        this.poser('#st-somme', Math.round(e.somme).toLocaleString('fr-FR')));
+      (this.poser('#st-multi', `x${virgule(e.multi)}`),
+        this.poser('#st-somme', milliers(Math.round(e.somme))));
       const n = Math.round(F(e.reste / 4.2, 0, 1) * 60);
       this.dernier.r !== n &&
         ((this.dernier.r = n),
@@ -1429,7 +1430,7 @@ class Xe {
     if (this.compte !== this.vise) {
       const n = this.vise - this.compte;
       ((this.compte = Math.abs(n) < 12 ? this.vise : this.compte + n * 0.16),
-        this.poser('#st-total', Math.round(this.compte).toLocaleString('fr-FR')),
+        this.poser('#st-total', milliers(Math.round(this.compte))),
         o('#st-total').classList.toggle('nul', this.compte < 1));
     }
   }
@@ -1452,13 +1453,13 @@ class Xe {
       d = l.querySelector('.jauge i');
     (l.classList.toggle('monte', e.monte),
       (o('#r-maillot').innerHTML = a(u)),
-      (o('#r-gagnes').textContent = e.monte ? `Tu deviens ${u.nom}` : `+${n(e.gagnes)} points`),
+      (o('#r-gagnes').textContent = e.monte ? trad('Tu deviens {0}', u.nom) : trad('+{0} points', n(e.gagnes))),
       (o('#r-detail').textContent = e.monte
-        ? `Nouvelle tenue, déjà sur toi. +${n(e.gagnes)} points.`
-        : r.map(([m, p]) => `${m} ${n(p)}`).join(', ')),
+        ? trad('Nouvelle tenue, déjà sur toi. +{0} points.', n(e.gagnes))
+        : suite(r.map(([m, p]) => `${trad(m)} ${n(p)}`))),
       (o('#r-suite').textContent = c
-        ? `${u.nom}. Encore ${n(c.seuil - e.apres)} points pour devenir ${c.nom}.`
-        : `${u.nom}, le plus haut des vents.`),
+        ? trad('{1}. Encore {0} points pour devenir {2}.', n(c.seuil - e.apres), u.nom, c.nom)
+        : trad('{0}, le plus haut des vents.', u.nom)),
       (d.style.transition = 'none'),
       (d.style.width = `${(e.monte ? 0 : i(e.avant)) * 100}%`),
       setTimeout(() => {
@@ -1473,16 +1474,16 @@ class Xe {
       d = de(e, r),
       m = c[d];
     ((o('#fleurs').innerHTML = pe(d)),
-      (o('#verdict').textContent = a ? (n ? 'Record battu' : 'Belle descente') : 'Première descente'),
+      (o('#verdict').textContent = trad(a ? (n ? 'Record battu' : 'Belle descente') : 'Première descente')),
       (o('#temps-final').textContent = C(r, 2)));
     const p = a
-      ? `${n ? `${q(a.total - r, 2)} s de mieux.` : `À ${q(r - a.total, 2)} s de ton record.`} `
+      ? `${n ? trad('{0} s de mieux.', q(a.total - r, 2)) : trad('À {0} s de ton record.', q(r - a.total, 2))} `
       : '';
     ((o('#conseil').textContent =
       p +
       (m
-        ? `Sous ${C(m, 0)}, tu gagnes ${['une', 'une deuxième', 'une troisième'][d]} edelweiss.`
-        : 'Les trois edelweiss sont à toi.')),
+        ? trad(`Sous {0}, tu gagnes ${['une', 'une deuxième', 'une troisième'][d]} edelweiss.`, C(m, 0))
+        : trad('Les trois edelweiss sont à toi.'))),
       (o('#passages').innerHTML = [
         ['Premier tiers', s[0], a?.inters[0]],
         ['Deuxième tiers', s[1], a?.inters[1]],
@@ -1490,15 +1491,15 @@ class Xe {
       ]
         .map(
           ([h, v, x]) =>
-            `<li><span>${h}</span><b>${C(v, 1)}</b><span class="${x === void 0 ? '' : v <= x ? 'mieux' : 'moins'}">${x === void 0 ? 'nouveau' : ue(v - x)}</span></li>`,
+            `<li><span>${trad(h)}</span><b>${C(v, 1)}</b><span class="${x === void 0 ? '' : v <= x ? 'mieux' : 'moins'}">${x === void 0 ? trad('nouveau') : ue(v - x)}</span></li>`,
         )
         .join('')),
       (o('#bilan').innerHTML = [
-        ['Pointe', `${Math.round(i * 3.6)} km/h`],
-        ['En l’air', `${q(l, 1)} s`],
-        [u > 1 ? 'Chutes' : 'Chute', u || 'aucune'],
+        ['Pointe', trad('{0} km/h', Math.round(i * 3.6))],
+        ['En l’air', trad('{0} s', q(l, 1))],
+        [u > 1 ? 'Chutes' : 'Chute', u || trad('aucune')],
       ]
-        .map(([h, v]) => `<div><dt>${h}</dt><dd>${v}</dd></div>`)
+        .map(([h, v]) => `<div><dt>${trad(h)}</dt><dd>${v}</dd></div>`)
         .join('')));
   }
 }
@@ -1513,9 +1514,9 @@ var he = {
   'ciels/pluie_gain.webp': '6f75f268',
   'ciels/soir.webp': '4e157ebb',
   'ciels/soir_gain.webp': '38bd5ba8',
-  'models/cockpit.bin': '37af2d50',
+  'models/cockpit.bin': '87c10170',
   'models/nature.bin': '0bc53b37',
-  'models/pilote.bin': 'ae0e7e92',
+  'models/pilote.bin': '9f3cac18',
   'models/public.bin': 'f65b99ea',
   'textures/nature.json': 'a5dbf9db',
   'textures/grand/branches.webp': '638bb758',
@@ -1552,6 +1553,8 @@ var he = {
   'textures/moyen/roche_nor.webp': '42084373',
   'textures/moyen/souche_coul.webp': '52b85fa3',
   'textures/moyen/souche_nor.webp': 'cda887b2',
+  'textures/petit/bras_relief.webp': 'a6dc664d',
+  'textures/petit/bras_teintes.webp': '6c2dca9f',
   'textures/petit/branches.webp': '3be82376',
   'textures/petit/branches_nor.webp': 'e30539d4',
   'textures/petit/cailloux_coul.webp': 'fbb9072e',
@@ -1565,6 +1568,8 @@ var he = {
   'textures/petit/herbe_coul.webp': '299be761',
   'textures/petit/pins_loin.webp': '0d3aed4d',
   'textures/petit/pins_loin_nor.webp': '8ceee7e8',
+  'textures/petit/pilote_relief.webp': '68b582d1',
+  'textures/petit/pilote_teintes.webp': '6a56ca2a',
   'textures/petit/piste_coul.webp': 'dda70496',
   'textures/petit/piste_nor.webp': '5843188c',
   'textures/petit/roche_coul.webp': '315bd4b9',
@@ -1588,9 +1593,9 @@ var me = {
   'ciels/pluie_gain.webp': 610,
   'ciels/soir.webp': 18760,
   'ciels/soir_gain.webp': 688,
-  'models/cockpit.bin': 445573,
+  'models/cockpit.bin': 293164,
   'models/nature.bin': 163651,
-  'models/pilote.bin': 118136,
+  'models/pilote.bin': 130686,
   'models/public.bin': 42849,
   'textures/nature.json': 731,
   'textures/grand/branches.webp': 1371014,
@@ -1627,6 +1632,8 @@ var me = {
   'textures/moyen/roche_nor.webp': 253798,
   'textures/moyen/souche_coul.webp': 129034,
   'textures/moyen/souche_nor.webp': 175774,
+  'textures/petit/bras_relief.webp': 166910,
+  'textures/petit/bras_teintes.webp': 86344,
   'textures/petit/branches.webp': 201330,
   'textures/petit/branches_nor.webp': 42148,
   'textures/petit/cailloux_coul.webp': 52764,
@@ -1640,6 +1647,8 @@ var me = {
   'textures/petit/herbe_coul.webp': 148762,
   'textures/petit/pins_loin.webp': 97912,
   'textures/petit/pins_loin_nor.webp': 33028,
+  'textures/petit/pilote_relief.webp': 112528,
+  'textures/petit/pilote_teintes.webp': 89648,
   'textures/petit/piste_coul.webp': 45102,
   'textures/petit/piste_nor.webp': 74750,
   'textures/petit/roche_coul.webp': 30164,
@@ -1722,6 +1731,8 @@ const tt = ['piste', 'cailloux', 'foret', 'roche', 'ecorce', 'souche', 'fougere'
     'models/nature.bin',
     'models/public.bin',
     'textures/nature.json',
+    'textures/petit/bras_relief.webp',
+    'textures/petit/bras_teintes.webp',
     ...tt.filter((t) => !rt(t)).map((t) => `textures/petit/${t}.webp`),
   ];
 class at {
@@ -1758,7 +1769,7 @@ class at {
   }
 }
 const G = 3e4,
-  nt = (t) => (t === 1 ? '1er' : `${t.toLocaleString('fr-FR')}e`),
+  nt = rangTexte,
   be = {
     nom: 'Ce nom n’est pas accepté : 2 à 16 lettres, chiffres, espaces ou tirets.',
     pris: 'Ce nom est déjà pris, essaie une variante.',
@@ -1926,11 +1937,11 @@ class ot {
         (o('#c-titre').textContent = w[e].nom),
         (o('#c-compte').textContent = r
           ? r.nombre
-            ? `${r.nombre.toLocaleString('fr-FR')} ${r.nombre > 1 ? 'pilotes classés' : 'pilote classé'}`
+            ? trad(r.nombre > 1 ? '{0} pilotes classés' : '{0} pilote classé', milliers(r.nombre))
             : ''
           : this.note
             ? ''
-            : 'Lecture du classement…'));
+            : trad('Lecture du classement…')));
       for (const l of o('#c-lieux').children) l.setAttribute('aria-pressed', l.dataset.lieu === e);
       const n = o('#c-liste');
       (n.replaceChildren(),
@@ -1941,18 +1952,18 @@ class ot {
       ((o('#c-form').hidden = !i),
         (o('#c-qui').hidden = i),
         (o('#c-moi').textContent = this.moi.nom),
-        (o('#c-note').textContent = be[this.note] ?? ''));
+        (o('#c-note').textContent = be[this.note] ? trad(be[this.note]) : ''));
     }
     if (this.lieu) {
       const a = this.tout?.[this.lieu]?.toi,
         n = this.attente[this.lieu];
       ((o('#a-form').hidden = !!this.moi.nom),
-        (o('#a-note').textContent = be[this.note] ?? ''),
+        (o('#a-note').textContent = be[this.note] ? trad(be[this.note]) : ''),
         (o('#a-rang').textContent = this.moi.nom
           ? n && !this.note
-            ? 'Ton temps part au classement…'
+            ? trad('Ton temps part au classement…')
             : a?.rang
-              ? `Tu es ${nt(a.rang)} à ${w[this.lieu].nom}, sur ${this.tout[this.lieu].nombre.toLocaleString('fr-FR')}.`
+              ? trad('Tu es {0} à {1}, sur {2}.', nt(a.rang), w[this.lieu].nom, milliers(this.tout[this.lieu].nombre))
               : ''
           : ''));
     }
@@ -2015,6 +2026,7 @@ function Zt(t) {
     pas: e.getUint8(27) / 127.5,
   };
 }
+for (const t of Object.values(w)) Object.assign(t, { nom: trad(t.nom), pays: trad(t.pays), phrase: trad(t.phrase) });
 const J = new URLSearchParams(location.search),
   H = w[J.get('lieu')] ? J.get('lieu') : w[$.lire('lieu')] ? $.lire('lieu') : 'morzine',
   y = new Xe(),
@@ -2028,6 +2040,10 @@ const ee = (t) => {
   ((o('#panne').hidden = !1), (o('#panne-texte').textContent = t), y.attendre(null));
 };
 async function te(t) {
+  if (A === 'course')
+    return Q()
+      .then((e) => e.defier(t))
+      .catch(W);
   if (A !== 'seul')
     return Q()
       .then((e) => (A === 'ligne' ? e.trouver(t) : e.creer(t)))
@@ -2047,7 +2063,7 @@ async function te(t) {
     } catch (e) {
       ((L = null),
         console.error(e),
-        ee('Ce lieu n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'));
+        ee(trad('Ce lieu n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.')));
     }
 }
 let A = 'seul',
@@ -2056,13 +2072,14 @@ const ge = Le(J.get('course')),
   ut = o('.devise').textContent,
   ft = {
     seul: () => ut,
-    amis: () => 'Choisis un lieu, puis envoie le lien à tes amis.',
+    course: () => trad('Choisis un lieu : trois adversaires t’attendent au départ.'),
+    amis: () => trad('Choisis un lieu, puis envoie le lien à tes amis.'),
     ligne: () =>
       S
         ? S > 1
-          ? `${S} pilotes en ligne. Rejoins leur course, ou ouvre la tienne.`
-          : '1 pilote en ligne. Rejoins sa course, ou ouvre la tienne.'
-        : 'Ouvre une course : le premier qui passe te rejoint.',
+          ? trad('{0} pilotes en ligne. Rejoins leur course, ou ouvre la tienne.', S)
+          : trad('1 pilote en ligne. Rejoins sa course, ou ouvre la tienne.')
+        : trad('Ouvre une course : le premier qui passe te rejoint.'),
   };
 let S = 0,
   N = [];
@@ -2090,11 +2107,11 @@ const dt = (t) => {
   W = (t) => {
     (console.error(t),
       (we = null),
-      ee('Le jeu à plusieurs n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'));
+      ee(trad('Le jeu à plusieurs n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.')));
   },
   Q = () =>
     (we ??=
-      (P.octets('models/pilote.bin').catch(() => {}),
+      (['models/pilote.bin', 'textures/petit/pilote_relief.webp', 'textures/petit/pilote_teintes.webp'].forEach((f) => P.octets(f).catch(() => {})),
       Y(() => import('./plusieurs-B-zdcHbD.js'), __vite__mapDeps([0, 1, 2, 3]), import.meta.url).then(
         (t) =>
           new t.Plusieurs({
@@ -2147,7 +2164,7 @@ B.demander(H);
 const ve = w[H].lumiere.ciel;
 for (const t of [`ciels/${ve}.webp`, `ciels/${ve}_gain.webp`]) P.octets(t).catch(() => {});
 const _e = setInterval(() => {
-    O || y.avance(P.part * 0.7 + (M ? 0.1 : 0), L ? 'Le vent se lève' : '');
+    O || y.avance(P.part * 0.7 + (M ? 0.1 : 0), L ? trad('Le vent se lève') : '');
   }, 120),
   se = (async () => {
     const t = await Y(
@@ -2168,9 +2185,9 @@ se.catch((t) => {
   (console.error(t),
     clearInterval(_e),
     ee(
-      t.message === 'webgl'
+      trad(t.message === 'webgl'
         ? 'Ton navigateur n’affiche pas la 3D (WebGL 2). Mets-le à jour, ou active l’accélération matérielle dans ses réglages.'
-        : 'Un fichier du jeu n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
+        : 'Un fichier du jeu n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'),
     ));
 });
 export {

@@ -1,0 +1,305 @@
+/* Race lobby, ranking board and name tags. Written for the race mode: the original file was not in the capture. */
+#salon .feuille {
+  gap: 13px;
+}
+#salon .rond {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  margin: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #16332fb8;
+  display: grid;
+  place-items: center;
+}
+#salon .rond svg {
+  width: 22px;
+  stroke: var(--papier);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+#salon {
+  --c: var(--sapin);
+}
+#s-tour {
+  font-weight: 600;
+  color: var(--sapin);
+}
+#s-lieux,
+#s-nombre,
+#s-force {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#s-bots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 26px;
+}
+#s-lieux button,
+#s-bots button {
+  height: 40px;
+  padding: 3px 16px 0;
+  border-radius: 20px;
+  border: 1.5px solid rgb(22 51 47 / 0.3);
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+}
+#s-lieux button:hover,
+#s-bots button:hover {
+  border-color: var(--encre);
+}
+#s-lieux button[aria-pressed='true'],
+#s-bots button[aria-pressed='true'] {
+  background: var(--encre);
+  color: var(--papier);
+  border-color: var(--encre);
+}
+#s-places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+#s-places li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 148px;
+  padding: 14px 8px 12px;
+  border-radius: 5px;
+  background: #fffaf0;
+  box-shadow: inset 0 -4px 0 var(--e);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#s-places li.toi {
+  background: #f4b85847;
+}
+#s-places li.libre {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgb(22 51 47 / 0.18);
+  color: rgb(22 51 47 / 0.66);
+}
+#s-places li.absent {
+  opacity: 0.55;
+}
+#s-places .maillot {
+  width: 62px;
+  margin-bottom: 6px;
+}
+#s-places .maillot text {
+  font:
+    700 20px Josefin Sans,
+    sans-serif;
+  text-anchor: middle;
+}
+#s-places b {
+  max-width: 100%;
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#s-places span {
+  font-size: 16px;
+  line-height: 1.2;
+}
+#s-places .temps {
+  font:
+    400 22px/1.15 Limelight,
+    serif;
+}
+#s-places .beau {
+  color: #a5492f;
+  font-weight: 600;
+}
+#s-places em {
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(22 51 47 / 0.72);
+}
+#s-places em.pret {
+  color: #2f7d4c;
+}
+#s-places u {
+  width: 72%;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--sapin) var(--n), rgb(22 51 47 / 0.16) var(--n));
+}
+#s-inviter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+#s-inviter b {
+  margin-left: 10px;
+  letter-spacing: 0.12em;
+}
+#s-lien {
+  height: 44px;
+  padding: 3px 18px 0;
+  border-radius: 22px;
+  border: 2px solid var(--c);
+  color: var(--c);
+  font-weight: 700;
+}
+#s-form.inscrire {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#s-form.inscrire label {
+  margin: 0;
+  flex: none;
+}
+#s-form.inscrire div {
+  flex: 1;
+}
+#s-gain {
+  font-weight: 600;
+  color: var(--sapin);
+}
+#s-gain:empty,
+#s-dire:empty,
+#s-note:empty {
+  display: none;
+}
+
+/* ranking, on the left under the course profile */
+#ordre {
+  position: fixed;
+  left: calc(var(--bord) + var(--g));
+  top: calc(clamp(34px, 5vw, 62px) + 42px + var(--h));
+  display: grid;
+  gap: 4px;
+  width: 232px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#ordre div {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 2px 11px 0 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0e1a18a8;
+  color: var(--papier);
+  font-size: 17px;
+}
+#ordre i {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin-top: -2px;
+  padding-top: 2px;
+  background: var(--e);
+  color: var(--e2);
+  font-style: normal;
+  font-weight: 700;
+}
+#ordre b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ordre span {
+  font-size: 16px;
+  opacity: 0.86;
+}
+#ordre .toi {
+  background: var(--papier);
+  color: var(--encre);
+}
+#ordre .toi b {
+  font-weight: 700;
+}
+
+/* name tags over the riders, and their marks on the course profile */
+#etiquettes {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#etiquettes div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 7px;
+  padding: 4px 10px 1px;
+  border-radius: 4px;
+  background: #0e1a18b0;
+  box-shadow: inset 0 -3px 0 var(--e);
+  color: var(--papier);
+  font-size: 16px;
+  white-space: nowrap;
+  will-change: transform;
+}
+#etiquettes span {
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+#points {
+  position: absolute;
+  inset: 0;
+}
+#points i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--papier);
+}
+#veille {
+  position: fixed;
+  left: 50%;
+  bottom: calc(26px + var(--b));
+  transform: translateX(-50%);
+  padding: 9px 20px 6px;
+  border-radius: 22px;
+  background: #0e1a18b0;
+  color: var(--papier);
+}
+@media (max-width: 720px) {
+  #s-places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #s-places li {
+    min-height: 0;
+  }
+  #s-form.inscrire {
+    display: block;
+  }
+  #s-form.inscrire label {
+    margin-bottom: 7px;
+  }
+  /* narrow enough to leave the pause button free */
+  #ordre {
+    width: min(152px, calc(50vw - 40px));
+  }
+  #ordre div {
+    height: 27px;
+    font-size: 15px;
+  }
+  #ordre span {
+    font-size: 14px;
+  }
+}

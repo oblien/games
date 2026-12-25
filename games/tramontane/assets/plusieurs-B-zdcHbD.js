@@ -21,6 +21,8 @@ import {
   j as O,
 } from './jeu-B6rSYFbL.js';
 import { e as T } from './equipes-8FemkrXT.js';
+import { SalleBots, FORCES } from './course-bots.js';
+import { trad, traduire, virgule, suite, rang as rangTexte } from './langue.js';
 import { c as Y, m as Z, n as R, V as A } from './carnet-Cfrc9XBI.js';
 const k = (p, e) => {
     try {
@@ -179,8 +181,8 @@ const re = {
     lieu: 'Ce lieu n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   },
   ne = (p) => U(p, O[0], O[1]),
-  V = (p) => (p === 1 ? '1er' : `${p}e`),
-  ae = (p, e = 1) => p.toFixed(e).replace('.', ','),
+  V = rangTexte,
+  ae = (p, e = 1) => virgule(p.toFixed(e)),
   m = (p, e, t = {}, i) => {
     const s = Object.assign(document.createElement(e), t);
     return (i !== void 0 && (s.textContent = i), p.append(s), s);
@@ -195,16 +197,19 @@ class ce {
       (this.e = null),
       (this.note = ''));
     const t = new URLSearchParams(location.search);
-    this.res = new ie(
-      { message: (s) => this.#n(s), trame: (s) => this.#r(s), etat: (s, r) => this.#a(s, r) },
-      { retard: +t.get('retard') || 0, perte: +t.get('perte') || 0 },
-    );
+    const ecoute = { message: (s) => this.#n(s), trame: (s) => this.#r(s), etat: (s, r) => this.#a(s, r) };
+    // two ways to race: over the network, or in the page against bots. Same messages either way
+    this.reseau = new ie(ecoute, { retard: +t.get('retard') || 0, perte: +t.get('perte') || 0 });
+    this.salle = new SalleBots(ecoute, { moteur: () => this.m, ...I.lire('bots', {}) });
+    this.res = this.reseau;
     const i = (this.s = m(document.body, 'section', { id: 'salon', className: 'voile', hidden: !0 }));
     ((i.innerHTML = `<div class="feuille registre"><div class="bandeau" id="s-bandeau"></div><button id="s-fermer" type="button" class="rond" aria-label="Quitter la course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="entete"><h2 id="s-titre"></h2><p id="s-tour"></p></div><div id="s-lieux" role="group" aria-label="Lieu de la course"></div><ol id="s-places"></ol>
+      <div id="s-bots"><div role="group" aria-label="Nombre d’adversaires" id="s-nombre"></div><div role="group" aria-label="Niveau des adversaires" id="s-force"></div></div>
       <div id="s-inviter"><p><span>Code de la course</span><b id="s-code"></b></p><button id="s-lien" type="button">Copier le lien</button></div>
       <form id="s-form" class="inscrire"><label for="s-nom">Ton nom sur le maillot</label><div><input id="s-nom" maxlength="16" autocomplete="nickname" spellcheck="false"><button>Broder</button></div></form>
       <p id="s-gain"></p><p id="s-dire" role="status"></p><p id="s-note" class="note" role="alert"></p><div class="actions"><button id="s-pret" type="button" class="plein"></button><button id="s-ailleurs" type="button"></button><button id="s-rouler" type="button">Rouler en attendant</button><button id="s-forcer" type="button">Partir sans attendre</button><button id="s-reessayer" type="button">Réessayer</button><button id="s-quitter" type="button">Quitter</button></div></div>`),
+      traduire(i),
       (this.tableau = m(document.body, 'div', { id: 'ordre', hidden: !0 })),
       (this.veille = m(document.body, 'p', { id: 'veille', hidden: !0 })),
       (this.etiquettes = m(document.body, 'div', { id: 'etiquettes', hidden: !0 })),
@@ -221,6 +226,10 @@ class ce {
           );
         }),
       ),
+      o('#s-nombre').append(
+        ...[1, 2, 3].map((s) => this.#k(s, trad('{0} adversaires', s), { nombre: s })),
+      ),
+      o('#s-force').append(...Object.entries(FORCES).map(([s, r]) => this.#k(s, trad(r.nom), { force: s }))),
       o('#s-pret').addEventListener('click', () => {
         const s = this.e?.joueurs[this.moi];
         s && ((this.note = ''), this.res.envoyer({ t: 'pret', v: !s.pret }));
@@ -254,12 +263,29 @@ class ce {
       (this.nom = I.lire('maillot') ?? I.lire('joueur')?.nom ?? ''),
       (o('#s-nom').value = this.nom));
   }
+  /** One choice in the bots' settings. */
+  #k(e, t, i) {
+    const s = document.createElement('button');
+    return (
+      (s.type = 'button'),
+      (s.dataset.choix = e),
+      (s.textContent = t),
+      s.addEventListener('click', () => {
+        (this.salle.regler(i), I.ecrire('bots', { force: this.salle.force, nombre: this.salle.nombre }));
+      }),
+      s
+    );
+  }
+  /** Race against bots on this course. */
+  defier(e) {
+    ((this.res = this.salle), (this.enLigne = !1), this.#t(e), this.res.creer(this.fiche), this.#s(e));
+  }
   get fiche() {
     return { nom: this.nom || null, lieu: this.lieu, grade: Y.grade };
   }
   async trouver(e, t = '') {
     const i = (this.cherche = (this.cherche ?? 0) + 1);
-    ((this.enLigne = !0), this.#t(e), this.#s(e));
+    ((this.res = this.reseau), (this.enLigne = !0), this.#t(e), this.#s(e));
     try {
       const s = await fetch(`course/ouvertes?lieu=${e}&sauf=${t}`, {
           method: 'POST',
@@ -274,9 +300,10 @@ class ce {
     }
   }
   creer(e) {
-    ((this.enLigne = !1), this.#t(e), this.res.creer(this.fiche), this.#s(e));
+    ((this.res = this.reseau), (this.enLigne = !1), this.#t(e), this.res.creer(this.fiche), this.#s(e));
   }
   rejoindre(e, t = this.lieu ?? 'morzine') {
+    this.res = this.reseau;
     if (this.enLigne && !this.e) return this.trouver(t, e);
     if (((this.enLigne = !1), (this.code = e), this.#t(t), !F(e))) return this.#e('absente');
     (this.res.rejoindre(e, this.fiche), this.#s(t));
@@ -352,6 +379,7 @@ class ce {
   #n(e) {
     if (e.t === 'toi') {
       ((this.moi = e.j), (this.code = this.res.code));
+      if (this.res.locale) return;
       const s = new URL(location.href);
       (s.searchParams.set('course', this.code), history.replaceState(null, '', s));
       return;
@@ -384,7 +412,7 @@ class ce {
       (this.veille.hidden = !0),
       t.surRetour(null),
       (this.enCourse = !0),
-      (this.arrive = this.gain = null),
+      (this.arrive = this.gain = this.avant = null),
       (this.s.hidden = !0),
       (this.envoi = 0),
       (this.liste = e.joueurs
@@ -432,7 +460,10 @@ class ce {
       this.placee = !0;
       for (const a of i.l.values()) i.poser(a.place, r.depart + a.grille[0], a.grille[1]);
     }
-    if ((i.suivre(n, e, r), (this.envoi -= e) <= 0 && this.res.etat === 'ouvert')) {
+    // rivals move on the race clock, not on the frame's own duration (capped at 50 ms): no jerks on a slow screen
+    const pas = X((n - (this.avant ?? n - e * 1e3)) / 1e3, 0.001, 0.5);
+    this.avant = n;
+    if ((i.suivre(n, pas, r, s.position), (this.envoi -= e) <= 0 && this.res.etat === 'ouvert')) {
       ((this.envoi += 1 / H.rythme), this.envoi < -0.2 && (this.envoi = 0));
       const a = r.a(r.h, t.s),
         d = Math.cos(a),
@@ -476,7 +507,7 @@ class ce {
       const y = a.vu && g.z < 1 && Math.abs(g.x) < 1.05 && Math.abs(g.y) < 1.1 && b > 2.2 && b < 140;
       if (((d.d.style.opacity = y ? 1 - U(b, 90, 140) : 0), y)) {
         d.d.style.transform = `translate(${((g.x * 0.5 + 0.5) * u).toFixed(1)}px, ${((0.5 - g.y * 0.5) * f).toFixed(1)}px) translate(-50%, -100%)`;
-        const $ = `${Math.round(b)} m`;
+        const $ = trad('{0} m', Math.round(b));
         d.m !== $ && (d.i.textContent = d.m = $);
       }
       const x = X((a.s - r.depart) / r.longueur, 0, 1);
@@ -519,25 +550,25 @@ class ce {
           f = i[h.place],
           a = t[s].s - h.s,
           d = h.p?.abandon
-            ? 'abandon'
+            ? trad('abandon')
             : h.fini
               ? S(h.fini / 1e3, 1)
               : h.place === this.moi
                 ? ''
-                : `${ae(Math.abs(a) / Math.max(8, h.v))} s`;
+                : trad('{0} s', ae(Math.abs(a) / Math.max(8, h.v)));
         (u.style.setProperty('--e', f.css),
           u.style.setProperty('--e2', f.css2),
           (u.className = h.place === this.moi ? 'toi' : ''),
           (u.children[0].textContent = n + 1),
-          (u.children[1].textContent = h.place === this.moi ? 'Toi' : h.p?.nom || f.nom),
+          (u.children[1].textContent = h.place === this.moi ? trad('Toi') : h.p?.nom || f.nom),
           (u.children[2].textContent = d));
       }),
       this.rangVu !== s &&
         this.res.heure() - this.course?.depart > 4e3 &&
         !this.arrive &&
-        (this.rangVu !== void 0 && s < this.rangVu && this.m.figure('Dépassement', 150),
+        (this.rangVu !== void 0 && s < this.rangVu && this.m.figure(trad('Dépassement'), 150),
         this.rangVu !== void 0 &&
-          this.jeu.annoncer(s < this.rangVu ? `Tu passes ${V(s + 1)}` : `${V(s + 1)} place`, 0.9)),
+          this.jeu.annoncer(trad(s < this.rangVu ? 'Tu passes {0}' : '{0} place', V(s + 1)), 0.9)),
       (this.rangVu = s));
   }
   #g(e, t) {
@@ -586,7 +617,7 @@ class ce {
           i?.la &&
           !e.joueurs[s]?.la &&
           this.enAttente &&
-          this.jeu.annoncer(`${i.nom || T(t.lieu)[s].nom} arrive`, 1.6);
+          this.jeu.annoncer(trad('{0} arrive', i.nom || T(t.lieu)[s].nom), 1.6);
       });
   }
   async #c() {
@@ -632,7 +663,7 @@ class ce {
       try {
         await navigator.share({
           title: 'Tramontane',
-          text: `Rejoins-moi à ${M[this.lieu].nom}`,
+          text: trad('Rejoins-moi à {0}', M[this.lieu].nom),
           url: e.href,
         });
         return;
@@ -640,7 +671,7 @@ class ce {
         if (s.name === 'AbortError') return;
       }
     try {
-      (await navigator.clipboard.writeText(e.href), i('Lien copié'));
+      (await navigator.clipboard.writeText(e.href), i(trad('Lien copié')));
     } catch {
       i(this.code);
     }
@@ -649,8 +680,8 @@ class ce {
     const e = this.e,
       t = this.enAttente ? this.veille : o('#s-dire');
     let i = '';
-    if (this.res.etat === 'connexion') i = 'Connexion à la course…';
-    else if (this.res.etat === 'perdu') i = 'Connexion perdue, on réessaie…';
+    if (this.res.etat === 'connexion') i = trad('Connexion à la course…');
+    else if (this.res.etat === 'perdu') i = trad('Connexion perdue, on réessaie…');
     else if (e && !this.note) {
       const s = e.joueurs.filter((a) => a?.la),
         r = e.joueurs[this.moi],
@@ -663,25 +694,25 @@ class ce {
         i =
           this.enCourse && this.arrive
             ? a.length
-              ? `On attend ${a.map(f).join(', ')}.`
+              ? trad('On attend {0}.', suite(a.map(f)))
               : ''
-            : 'Une course est en route. Tu pars à la prochaine.';
+            : trad('Une course est en route. Tu pars à la prochaine.');
       } else
         s.length < 2
           ? (i = this.enAttente
-              ? 'Tu roules en attendant un adversaire.'
+              ? trad('Tu roules en attendant un adversaire.')
               : e.publique
-                ? 'Ta course est ouverte : elle se voit sur l’accueil des autres. En attendant, roule !'
-                : 'Envoie le lien à tes amis : ils arrivent directement ici.')
+                ? trad('Ta course est ouverte : elle se voit sur l’accueil des autres. En attendant, roule !')
+                : trad('Envoie le lien à tes amis : ils arrivent directement ici.'))
           : r?.pret && n.includes(r)
-            ? (i = 'C’est noté. La montagne finit de se charger.')
+            ? (i = trad('C’est noté. La montagne finit de se charger.'))
             : r?.pret && n.length
-              ? (i = `On attend ${n.map(f).join(', ')}, qui charge encore.`)
+              ? (i = trad('On attend {0}, qui charge encore.', suite(n.map(f))))
               : h.length < 2
-                ? (i = r?.pret ? 'On attend les autres.' : 'Quand tout le monde est prêt, la course part.')
+                ? (i = trad(r?.pret ? 'On attend les autres.' : 'Quand tout le monde est prêt, la course part.'))
                 : n.length
-                  ? (i = `On attend ${n.map(f).join(', ')}, qui charge encore.`)
-                  : e.part && (i = u < 1 ? 'C’est parti.' : `Départ dans ${u} s.`);
+                  ? (i = trad('On attend {0}, qui charge encore.', suite(n.map(f))))
+                  : e.part && (i = u < 1 ? trad('C’est parti.') : trad('Départ dans {0} s.', u));
     }
     t.textContent !== i && (t.textContent = i);
   }
@@ -701,10 +732,10 @@ class ce {
       (o('#s-titre').textContent =
         n && u
           ? n[0].place === this.moi && !n[0].abandon
-            ? 'Tu gagnes la course'
+            ? trad('Tu gagnes la course')
             : n[0].abandon
-              ? 'Personne à l’arrivée'
-              : `${n[0].nom || r[n[0].place].nom} gagne la course`
+              ? trad('Personne à l’arrivée')
+              : trad('{0} gagne la course', n[0].nom || r[n[0].place].nom)
           : M[t].nom),
       (o('#s-tour').textContent = n && u ? M[t].nom : ''),
       (o('#s-lieux').hidden = !s || !u || e.publique));
@@ -728,19 +759,22 @@ class ce {
           C,
           'b',
           {},
-          l || v ? (l?.nom || v?.nom || r[c].nom) + (c === this.moi && e ? ' (toi)' : '') : 'Place libre',
+          l || v ? (l?.nom || v?.nom || (this.res.locale && c === this.moi ? trad('Toi') : c === this.moi && e ? trad('{0} (toi)', r[c].nom) : r[c].nom)) : trad('Place libre'),
         ),
         v)
       ) {
-        m(C, 'span', { className: 'temps' }, v.abandon ? 'abandon' : S(v.ms / 1e3, 2));
+        m(C, 'span', { className: 'temps' }, v.abandon ? trad('abandon') : S(v.ms / 1e3, 2));
         const w = Math.max(...n.map((L) => L.style ?? 0));
         m(
           C,
           'span',
           { className: v.style && v.style === w && n.length > 1 ? 'style beau' : 'style' },
-          v.style ? `${R(v.style)} pts${v.style === w && n.length > 1 ? ', prix du style' : ''}` : '',
+          v.style ? trad(v.style === w && n.length > 1 ? '{0} pts, prix du style' : '{0} pts', R(v.style)) : '',
         );
-      } else l && A[l.grade] && m(C, 'span', { className: 'style' }, A[l.grade].nom);
+      } else
+        l?.bot
+          ? m(C, 'span', { className: 'style' }, trad('Bot, {0}', trad(FORCES[this.salle.force].nom)))
+          : l && A[l.grade] && m(C, 'span', { className: 'style' }, A[l.grade].nom);
       if (l) {
         const w = e.phase === 'course' && l.engage,
           L = l.charge < 100;
@@ -753,52 +787,62 @@ class ce {
               ? l.fini
                 ? S(l.fini / 1e3, 2)
                 : l.abandon
-                  ? 'abandon'
-                  : 'en course'
+                  ? trad('abandon')
+                  : trad('en course')
               : L
-                ? `charge ${l.charge} %`
+                ? trad('charge {0} %', l.charge)
                 : l.pret
-                  ? 'prêt'
+                  ? trad('prêt')
                   : v
                     ? ''
-                    : 's’échauffe'
-            : 'reconnexion…',
+                    : trad('s’échauffe')
+            : trad('reconnexion…'),
         ),
           L && l.la && !w && m(C, 'u').style.setProperty('--n', `${l.charge}%`));
       }
     }
     const b = e && e.joueurs.every(Boolean);
-    ((o('#s-inviter').hidden = h || b),
+    o('#s-bots').hidden = !this.res.locale || !u;
+    for (const [c, l] of [
+      ['#s-nombre', this.salle.nombre],
+      ['#s-force', this.salle.force],
+    ])
+      for (const v of o(c).children) v.setAttribute('aria-pressed', v.dataset.choix === String(l));
+    ((o('#s-inviter').hidden = h || b || this.res.locale),
       (o('#s-code').textContent = this.code ?? ''),
       (o('#s-lien').textContent =
-        matchMedia('(pointer: coarse)').matches && navigator.share ? 'Inviter' : 'Copier le lien'),
+        trad(matchMedia('(pointer: coarse)').matches && navigator.share ? 'Inviter' : 'Copier le lien')),
       (o('#s-form').hidden = h || !u || (!!i?.nom && i.nom === o('#s-nom').value.trim())));
     const g = o('#s-pret');
     ((g.hidden = !i || !u || this.note === 'lieu' || (e.publique && i.pret)),
-      (g.textContent = i?.pret ? 'Attends, pas encore' : n ? 'Revanche' : 'Je suis prêt'),
+      (g.textContent = trad(
+        i?.pret ? 'Attends, pas encore' : n ? 'Revanche' : this.res.locale ? 'Lancer la course' : 'Je suis prêt',
+      )),
       g.classList.toggle('plein', !i?.pret));
     const y = e?.joueurs.filter((c) => c?.la && c.pret && c.charge >= 100).length ?? 0,
       x = e?.joueurs.filter((c) => c?.la).length ?? 0;
-    ((o('#s-forcer').hidden = !(s && !e.publique && u && y >= 2 && y < x)),
+    ((o('#s-forcer').hidden = !(s && !this.res.locale && !e.publique && u && y >= 2 && y < x)),
       (o('#s-reessayer').hidden = !(
         this.note === 'reseau' ||
         this.note === 'lieu' ||
         ['veille', 'souvent'].includes(this.note)
       )));
     const $ = u && e.part && e.part - this.res.heure() < 6e3;
-    o('#s-rouler').hidden = !(i && this.charge && !$ && (e.phase === 'course' || y < 2));
+    o('#s-rouler').hidden = this.res.locale || !(i && this.charge && !$ && (e.phase === 'course' || y < 2));
     const E = this.autre && u && x < 2;
     ((o('#s-ailleurs').hidden = !E),
       E &&
         (o('#s-ailleurs').textContent =
-          `Rejoindre ${this.autre.noms[0] || (this.autre.n > 1 ? `${this.autre.n} pilotes` : 'un pilote')} à ${M[this.autre.lieu].nom}`),
-      (o('#s-note').textContent = re[this.note] ?? ''));
+          trad('Rejoindre {0} à {1}', this.autre.noms[0] || (this.autre.n > 1 ? trad('{0} pilotes', this.autre.n) : trad('un pilote')), M[this.autre.lieu].nom)),
+      (o('#s-note').textContent = re[this.note] ? trad(re[this.note]) : ''));
     const j = n && u && this.gain?.r,
       q = j && A[j.grade + 1];
     ((o('#s-gain').textContent = j
       ? j.monte
-        ? `Tu deviens ${A[j.grade].nom} : nouvelle tenue dans ton carnet.`
-        : `+${R(j.gagnes)} points.${q ? ` Encore ${R(q.seuil - j.apres)} pour devenir ${q.nom}.` : ''}`
+        ? trad('Tu deviens {0} : nouvelle tenue dans ton carnet.', A[j.grade].nom)
+        : q
+        ? trad('+{0} points. Encore {1} pour devenir {2}.', R(j.gagnes), R(q.seuil - j.apres), q.nom)
+        : trad('+{0} points.', R(j.gagnes))
       : ''),
       o('#s-ailleurs').classList.toggle('plein', !!E),
       o('#s-rouler').classList.toggle('plein', !E && g.hidden),
