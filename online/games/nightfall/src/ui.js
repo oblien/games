@@ -254,7 +254,7 @@ export function hud(root, closet) {
     '<div id="stick"><i></i></div><div id="controls">WASD &nbsp; Move &nbsp; · &nbsp; M &nbsp; Map</div>' +
     '<div id="lobby"><strong id="seats"></strong><span id="mode"></span><button id="dress">' +
     svg('shirt') +
-    'Dress up</button><button class="primary" id="start"></button></div>' +
+    'Character</button><button class="primary" id="start"></button></div>' +
     '<div id="actions">' +
     act('sonar', 'sonar', 'Sonar', 'C') +
     act('breach', 'breach', 'Flood', 'X') +
@@ -515,7 +515,7 @@ export function hud(root, closet) {
     el.sheet.className = screen;
     if (screen === 'look') {
       show(el.close, true);
-      closet.open(el.content, p.i);
+      closet.open(el.content, p.i, () => looks[p.i]?.at(-1));
       return;
     }
     el.dialog.scrollTop = 0;

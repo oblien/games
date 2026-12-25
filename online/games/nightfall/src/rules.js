@@ -1,5 +1,5 @@
 // Executed by the trusted ONVO room worker. No simulation or opponent roles in the client.
-import { bare, wearable } from './wardrobe.js';
+import { bare, wearable, upgrade, slots, SHAPE } from './wardrobe.js';
 import { spawns, hatches, killRange, reportRange, hunt, minPlayers, place, area, rooms, filmed, cameras, stations, SCREENS } from './layout.js';
 import { SPEED, clear, halt, pathTo, route, steer, step, within, sees, distance, nearStation } from './deck.js';
 // How far ahead of the referee a browser may get before it is put back. About 0.8 s of walking.
@@ -20,6 +20,8 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
     nonce = 0;
   // What everybody wears, by player. It lasts for as long as the room does.
   const wardrobe = new Map();
+  // Who was dealt which character, for everybody who did not choose one.
+  const dealt = new Map();
   const roll = (n) => Math.floor(random() * n);
   function shuffled(n) {
     const values = order(n);
@@ -28,6 +30,21 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       [values[i], values[j]] = [values[j], values[i]];
     }
     return values;
+  }
+  // The character somebody plays: their own choice, or else a random one nobody here has yet.
+  function shape(id, except) {
+    const chosen = wardrobe.get(id)?.[SHAPE];
+    if (chosen) return chosen;
+    if (!dealt.has(id)) {
+      const all = Object.keys(slots[SHAPE]),
+        others = new Set([...people, ...reserved, ...(g?.members ?? []).map((p) => p.id)]);
+      others.delete(id);
+      const taken = [except, ...[...others].map((q) => wardrobe.get(q)?.[SHAPE] || dealt.get(q))],
+        free = all.filter((name) => !taken.includes(name)),
+        pool = free.length ? free : all.filter((name) => name !== except);
+      dealt.set(id, pool[roll(pool.length)]);
+    }
+    return dealt.get(id);
   }
   function position(p, spot) {
     Object.assign(p, spot, {
@@ -87,6 +104,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       called: false,
       announced: false,
       look: wardrobe.get(id) ?? bare,
+      shape: shape(id),
     };
     position(p, spawns[i]);
     return p;
@@ -357,10 +375,16 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       return;
     }
     if (op === 'dress' && wearable(a)) {
+      const before = wardrobe.get(id)?.[SHAPE];
       wardrobe.set(id, [...a]);
+      // Going back to a random character deals a new one, never the one they just gave up.
+      if (!a[SHAPE] && before) {
+        dealt.delete(id);
+        shape(id, before);
+      }
       const q = find(id);
-      // Nobody changes clothes in the middle of a round. Then it counts from the next one.
-      if (q && !running(g)) q.look = wardrobe.get(id);
+      // Nobody changes in the middle of a round. Then it counts from the next one.
+      if (q && !running(g)) Object.assign(q, { look: wardrobe.get(id), shape: shape(id) });
       return;
     }
     if (op === 'begin' && host === id && !running(g) && people.length >= minPlayers && people.length <= 8) {
@@ -596,7 +620,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       ack: p?.ack ?? 0,
       time: members.some((q) => q.move) ? Math.round(g.t * 1000) : 0,
       players: members,
-      looks: g.members.map((q) => q.look ?? bare),
+      looks: g.members.map((q) => [...q.look.slice(0, SHAPE), q.shape]),
       // What the server has on file for this player, which may be for the next round.
       wears: wardrobe.get(id) ?? bare,
       wall,
@@ -660,7 +684,14 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       nonce = saved.nonce;
       g = structuredClone(saved.game);
       if (g.meeting) g.meeting.ballots = new Map(g.meeting.ballots);
-      for (const p of g.members) if (wearable(p.look) && !wardrobe.has(p.id)) wardrobe.set(p.id, p.look);
+      for (const p of g.members) {
+        // A checkpoint can be older than the characters.
+        p.look = upgrade(p.look) ?? bare;
+        if (!wardrobe.has(p.id)) wardrobe.set(p.id, p.look);
+        if (Object.hasOwn(slots[SHAPE], p.shape ?? '')) {
+          if (!p.look[SHAPE]) dealt.set(p.id, p.shape);
+        } else p.shape = shape(p.id);
+      }
       Object.assign(options, g.options);
       g.options = options;
       // The room service supplies fresh connectivity and host information.

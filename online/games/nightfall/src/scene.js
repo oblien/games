@@ -14,7 +14,7 @@ import {
 } from './layout.js';
 import { motion } from './motion.js';
 import { distance, sees, shadows } from './deck.js';
-import { sheet, sprite, stamp, fallen, lift } from './actors.js';
+import { sheet, sprite, stamp, fallen, frame, lift } from './actors.js';
 import { scale, margin, scenery, furnish, oval, box } from './environment.js';
 import { lens, monitor, screenWall, wallScreens } from './cameras.js';
 export const cover = assets[0];
@@ -298,7 +298,7 @@ export function scene(canvas) {
       if (own || target) oval(c, x, y, 6.25, 2.56, null, target ? '#ff203c' : '#fff', target ? 0.78 : 0.46);
       if (target) oval(c, x, y, 7.2 + dot, 3.2 + dot * 0.3, null, '#ed184877', 0.42);
       b.walk = (b.walk ?? 0) + (p.move ? dt * 14 : 0);
-      const frame = p.move ? 2 + (Math.floor(b.walk) % 8) : (time + p.i * 0.8) % 4 < 0.1 ? 1 : 0;
+      const pose = frame(s.looks[p.i], p.move, b.walk, time + p.i, (time + p.i * 0.8) % 4 < 0.1);
       const bob = Math.sin(time * 3 + p.i) * 0.23;
       c.save();
       c.translate(x, y + (p.dead ? -3 + Math.sin(time * 3) : 0));
@@ -310,7 +310,7 @@ export function scene(canvas) {
         b.back = vy < -0.03 && Math.abs(vy) > Math.abs(x - b.prevX) * 1.6;
       b.prevX = x;
       b.prevY = y;
-      stamp(c, sprite(p.i, frame, b.back, s.looks[p.i]), 0.0875, 0.087 - bob / 200, 0, 0.158 + bob * 0.08);
+      stamp(c, sprite(p.i, pose, b.back, s.looks[p.i]), 0.0875, 0.087 - bob / 200, 0, 0.158 + bob * 0.08);
       if (p.dead) oval(c, 0, -18, 3, 0.75, null, '#ffff94', 0.48);
       c.restore();
       c.globalAlpha = 1;

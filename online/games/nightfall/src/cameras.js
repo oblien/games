@@ -1,5 +1,5 @@
 import { cameras, rooms, colors, WIDTH, HEIGHT } from './layout.js';
-import { sheet, sprite, stamp, fallen, lift } from './actors.js';
+import { sheet, sprite, stamp, fallen, frame, lift } from './actors.js';
 import { scale, margin, oval, box, grad } from './environment.js';
 const ink = '#0b1b38';
 // The camera itself, mounted high on a wall. It sweeps the room, and its light blinks while somebody watches.
@@ -163,12 +163,12 @@ function record(c, it, s, { sea, items, time, on, blind }) {
       for (const [cam, x, y, move, face] of s.wall ?? []) {
         if (cam !== n) continue;
         // Everybody is the same pale figure here. Press Watch to see who it is.
-        const frame = move ? 2 + (Math.floor(time * 12) % 8) : 0;
+        const pose = move ? 2 + (Math.floor(time * 12) % 8) : 0;
         oval(c, x, y, 11, 4, '#02141bb0');
         c.save();
         c.translate(x, y);
         c.scale(face || 1, 1);
-        stamp(c, sprite(7, frame), 0.173, 0.173, 0, 0.5);
+        stamp(c, sprite(7, pose), 0.173, 0.173, 0, 0.5);
         c.restore();
         // The system marks whatever moves.
         if (!move) continue;
@@ -293,7 +293,7 @@ export function monitor(canvas, s, { sea, items, actors, time, dt }) {
         c.scale(p.face || 1, 1);
         stamp(
           c,
-          sprite(p.i, p.move ? 2 + (Math.floor(b.reel) % 8) : 0, b.back, s.looks[p.i]),
+          sprite(p.i, frame(s.looks[p.i], p.move, b.reel, time + p.i), b.back, s.looks[p.i]),
           0.0875,
           0.087,
           0,

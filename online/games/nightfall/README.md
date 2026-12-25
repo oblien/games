@@ -17,7 +17,9 @@ In the lobby, use **Edit round settings** to adjust the round clock, task quota,
 
 ## Dressing room
 
-In the lobby, choose **Dress up** (or press L). Pick one of 50 full costumes, or mix hats and hair, glasses, faces, clothes and extras such as capes, wings and bags. Everybody in the room sees your look in the lab, on the cameras and in meetings. Your color stays visible on the gills and tail, and names still use it. The wall of screens keeps showing the same white figure for everyone. The look is saved with ONVO storage and comes back in the next room. Changes during a round count from the next one. All items are drawn with code in `src/wardrobe.js`; add an entry to one of its lists and it appears in the dressing room.
+In the lobby, choose **Character** (or press L). There are eight: Diver, Axolotl, Shark, Octopus, Puffer fish, Crab, Penguin and Fishbowl. Whoever does not choose, or picks **Random**, is given one by the referee, and nobody gets a character twice while others are free. Then pick one of 50 full costumes, or mix hats and hair, glasses, faces, clothes and extras such as capes, wings and bags. Everything fits every character. Everybody in the room sees your look in the lab, on the cameras and in meetings. The character has your player color, and names still use it. The wall of screens keeps showing the same white figure for everyone. The look is saved with ONVO storage and comes back in the next room. Changes during a round count from the next one.
+
+Everything is drawn with code. Clothes are in `src/wardrobe.js`; add an entry to one of its lists and it appears in the dressing room. Characters are in `src/shapes.js`; each one says where hats, glasses, clothes and held things go.
 
 ## Controls
 
@@ -27,7 +29,7 @@ In the lobby, choose **Dress up** (or press L). Pick one of 50 full costumes, or
 | Route to a room | M or 1–8 | Tap the mini map, then the room |
 | Use a console | E | Tap Use at a yellow marker |
 | Walk to an unfinished task and begin | E away from a console | Tap Go to task or the task under the progress bar |
-| Open the dressing room (lobby) | L | Tap Dress up |
+| Open the dressing room (lobby) | L | Tap Character |
 | Report a body | R | Tap Report near the body |
 | Call an emergency meeting | V at the globe in Control | Tap Meeting at the table |
 | Kill the highlighted player | Q | Tap Kill when the red ring appears and the countdown ends |

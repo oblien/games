@@ -1,25 +1,8 @@
+import { mix, tri } from './tint.js';
+import { shapes } from './shapes.js';
 // Everything a diver can wear. All of it is drawn with code, in the same units as the diver:
 // the ground is y 0 and the middle of the head is y -53. Hats, glasses and faces are drawn
 // from the middle of the head, held things from the hand. `k` is the pen that actors.js makes.
-const parts = (hex) =>
-  [0, 1, 2].map((n) =>
-    parseInt(hex.length === 4 ? hex[n + 1] + hex[n + 1] : hex.slice(1 + n * 2, 3 + n * 2), 16),
-  );
-export const mix = (a, b, f) => {
-  const q = parts(b);
-  return (
-    '#' +
-    parts(a)
-      .map((v, i) =>
-        Math.round(v + (q[i] - v) * f)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-};
-// Light, middle and shadow of one color.
-export const tri = (hex) => [mix(hex, '#ffffff', 0.42), hex, mix(hex, '#101a4a', 0.42)];
 const HEAD = 'M-25 0 C-25 -14 -15 -23 0 -23 C14 -23 25 -15 26 0 Q28 20 1 20 Q-26 20 -25 0 Z';
 const DOME = 'M-25 -7 C-27 -22 -14 -28 0 -28 C14 -28 27 -22 26 -7 Q0 -19 -25 -7Z';
 const red = '#e8263c',
@@ -2015,9 +1998,12 @@ export const extras = {
   },
 };
 
-export const slots = [hats, glasses, faces, clothes, extras];
-export const bare = ['', '', '', '', ''];
-// Full costumes, one tap each.
+// A look is one name from each of these. The last one is the character itself; an empty name there
+// means "give me a random one".
+export const slots = [hats, glasses, faces, clothes, extras, shapes];
+export const SHAPE = slots.length - 1;
+export const bare = slots.map(() => '');
+// Costumes only dress a character, they never change who it is.
 export const costumes = [
   [
     'Christmas',
@@ -2095,12 +2081,17 @@ export const wearable = (look) =>
   Array.isArray(look) &&
   look.length === slots.length &&
   look.every((v, i) => typeof v === 'string' && (v === '' || Object.hasOwn(slots[i], v)));
-// Something random that still looks put together: usually a costume, sometimes with one thing changed.
+// Looks saved before there were characters to choose from have one name less.
+export const upgrade = (look) => {
+  const full = Array.isArray(look) && look.length === SHAPE ? [...look, ''] : look;
+  return wearable(full) ? full : null;
+};
+// Random clothes that still look put together: usually a costume, sometimes with one thing changed.
 export function surprise(random = Math.random) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const look = [...pick(costumes.flatMap(([, list]) => list))[1]];
   if (random() < 0.5) {
-    const slot = Math.floor(random() * slots.length);
+    const slot = Math.floor(random() * SHAPE);
     look[slot] = pick(Object.keys(slots[slot]));
   }
   return look;

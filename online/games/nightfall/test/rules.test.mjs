@@ -1,4 +1,4 @@
-import { costumes, wearable, bare } from '../src/wardrobe.js';
+import { costumes, wearable, upgrade, bare, slots, SHAPE } from '../src/wardrobe.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { conductor } from '../src/rules.js';
@@ -709,17 +709,20 @@ test('With meetings off nobody can report, call or vote, and the round goes on',
 
 test('Everybody sees what a player wears. Unknown things are refused and nobody changes mid-round.', () => {
   const r = room();
-  const santa = ['santa', '', 'santabeard', 'santa', 'sack'],
-    fairy = ['flowers', 'heart', '', 'fairy', 'fairywings'];
-  assert.ok(costumes.flatMap(([, list]) => list).every(([, look]) => wearable(look)));
-  assert.deepEqual(r.view(2).looks[1], bare);
+  const santa = ['santa', '', 'santabeard', 'santa', 'sack', 'shark'],
+    fairy = ['flowers', 'heart', '', 'fairy', 'fairywings', 'bowl'];
+  assert.ok(costumes.flatMap(([, list]) => list).every(([, look]) => wearable([...look, ''])));
+  assert.deepEqual(r.view(2).looks[1].slice(0, SHAPE), bare.slice(0, SHAPE));
   r.send(1, 'dress', santa);
   assert.deepEqual(r.view(2).looks[1], santa);
   for (const bad of [
-    ['nothing', '', '', '', ''],
+    ['nothing', '', '', '', '', ''],
+    ['', '', '', '', '', 'dragon'],
     ['santa'],
-    ['__proto__', '', '', '', ''],
-    [1, 2, 3, 4, 5],
+    ['__proto__', '', '', '', '', ''],
+    ['', '', '', '', '', 'constructor'],
+    [1, 2, 3, 4, 5, 6],
+    santa.slice(0, 5),
     'santa',
     null,
     [...santa, ''],
@@ -746,4 +749,73 @@ test('Everybody sees what a player wears. Unknown things are refused and nobody 
   assert.equal(r.view(1).phase, 'result');
   r.sim.command('diver1', [r.sim.state.token, 'lobby']);
   assert.deepEqual(r.view(2).looks[0], fairy);
+});
+
+test('Whoever does not choose a character is given one, and nobody twice while others are free.', () => {
+  const names = Object.keys(slots[SHAPE]);
+  assert.equal(names.length, 8);
+  const r = room(8),
+    who = (viewer = 0) => r.view(viewer).looks.map((look) => look[SHAPE]);
+  assert.deepEqual([...who()].sort(), [...names].sort());
+  // What the player asked for stays "random", so their own browser has nothing to correct.
+  assert.deepEqual(r.view(3).wears, bare);
+  const pick = (i, name) =>
+    r.send(
+      i,
+      'dress',
+      bare.map((_, n) => (n === SHAPE ? name : '')),
+    );
+  // Two people may want the same one.
+  pick(1, 'crab');
+  pick(2, 'crab');
+  assert.deepEqual([who()[1], who()[2]], ['crab', 'crab']);
+  // Clothes do not change who somebody is.
+  const before = who()[4];
+  r.send(4, 'dress', ['santa', '', '', 'santa', '', '']);
+  assert.equal(who()[4], before);
+  // Back to random: one that is free, not the crab again.
+  pick(1, '');
+  assert.ok(names.includes(who()[1]) && who()[1] !== 'crab');
+  assert.equal(new Set(who().filter((_, i) => i !== 2)).size, 7);
+  // Also when everybody else has all the others, and when it was theirs alone.
+  for (const name of names) {
+    pick(7, name);
+    pick(7, '');
+    assert.notEqual(who()[7], name);
+  }
+  const lobby = who(5);
+  r.begin();
+  assert.deepEqual(who(5), lobby);
+  // In a round everybody stays who they are.
+  pick(5, 'crab');
+  assert.deepEqual(who(6), lobby);
+});
+
+test('A replacement worker keeps every character, also from before there were any.', () => {
+  const r = room();
+  r.send(1, 'dress', ['', '', '', '', '', 'penguin']);
+  r.begin();
+  const saved = structuredClone(r.sim.checkpoint()),
+    looks = r.view().looks;
+  const resume = (checkpoint, random) => {
+    const next = conductor({ random });
+    next.restore(checkpoint);
+    next.update({ players: r.people, reserved: r.people, host: r.people[0] });
+    return next;
+  };
+  const next = resume(structuredClone(saved), () => 0.99);
+  assert.deepEqual(next.snapshot('diver0').looks, looks);
+  // Sending the same wish again changes nothing.
+  next.command('diver0', [next.state.token, 'dress', [...bare]]);
+  assert.deepEqual(next.snapshot('diver0').looks, looks);
+  for (const p of saved.game.members) {
+    p.look = p.look.slice(0, SHAPE);
+    delete p.shape;
+  }
+  const old = resume(saved, () => 0).snapshot('diver0').looks;
+  assert.ok(old.every((look) => look.length === slots.length && slots[SHAPE][look[SHAPE]]));
+  assert.equal(new Set(old.map((look) => look[SHAPE])).size, 5);
+  assert.deepEqual(upgrade(['santa', '', '', '', '']), ['santa', '', '', '', '', '']);
+  assert.equal(upgrade(['nothing', '', '', '', '']), null);
+  assert.equal(upgrade(undefined), null);
 });

@@ -507,7 +507,7 @@ p {
   background: #092448;
 }
 .face {
-  width: 132px;
+  width: 154px;
   height: auto;
   object-fit: contain;
   display: block;
@@ -1383,6 +1383,12 @@ p {
   max-width: 100%;
   height: auto;
 }
+#who {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: white;
+}
 .mirror div {
   display: flex;
   gap: 6px;
@@ -1408,7 +1414,7 @@ p {
 .tabs button {
   flex: none;
   font-size: 13px;
-  padding: 8px 11px;
+  padding: 8px 9px;
   border-radius: 12px;
   background: #0d2748;
   box-shadow: none;
@@ -1455,6 +1461,19 @@ p {
   width: 88px;
   height: 88px;
 }
+/* The characters are what matters most, so they are shown larger. */
+.items.people {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.items.people button {
+  font-size: 13px;
+  gap: 0;
+}
+.items.people i,
+.items.people canvas {
+  width: 94px;
+  height: 94px;
+}
 .items button[aria-pressed='true'] {
   background: #2f7d8f;
   outline: 3px solid #6af2d8;
@@ -1492,6 +1511,11 @@ p {
     width: 64px;
     height: 64px;
   }
+  .items.people i,
+  .items.people canvas {
+    width: 84px;
+    height: 84px;
+  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .look #dialog {
@@ -1528,6 +1552,14 @@ p {
   }
   .items {
     height: calc(100vh - var(--t) - var(--b) - 152px);
+  }
+  .items.people {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .items.people i,
+  .items.people canvas {
+    width: 80px;
+    height: 80px;
   }
   #doneLook {
     padding: 8px 22px;
