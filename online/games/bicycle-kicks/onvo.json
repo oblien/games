@@ -1,0 +1,14 @@
+{
+  "game": "bicycle-kicks",
+  "title": "Bicycle Kicks",
+  "category": "sports",
+  "description": "Street football in a painted park. Get the ball in the air, hit the gold ring and a perfect bicycle kick freezes the street into a comic panel while everybody votes which way the keeper dives. 1 to 8 players, bots fill in.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": false,
+  "capacity": 8,
+  "min_players": 1,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

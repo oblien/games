@@ -1,0 +1,14 @@
+{
+  "game": "posljednji-junak-3d",
+  "title": "Posljednji Junak · The Last Hero",
+  "category": "action",
+  "description": "Fight the horde arm in arm with your friends, then throw those same friends into a haystack for the golden sabre. Painted mountain action with sword, parry and dash for 1 to 4 heroes: 24 co-op missions, Until Dawn and Megdan duels.",
+  "online": true,
+  "guests": true,
+  "capacity": 4,
+  "min_players": 1,
+  "pointer_lock": false,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

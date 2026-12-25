@@ -1,0 +1,13 @@
+{
+  "name": "league-of-football-online",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:online": "node test/online.mjs",
+    "soak": "node tools/soak.mjs"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.28.2", "playwright": "1.63.0", "sharp": "0.34.5" }
+}

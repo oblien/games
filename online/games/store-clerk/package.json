@@ -1,0 +1,14 @@
+{
+  "name": "store-clerk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:online": "node build.mjs && node test/online.mjs",
+    "balance": "node test/balance.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "game": "nightfall",
+  "title": "Undertow",
+  "category": "party",
+  "description": "An underwater lab, ten axolotls, and somebody is lying. Do your jobs together, find the Lurker, run for the sub. Alone with wind-ups or with up to ten friends.",
+  "online": true,
+  "guests": true,
+  "capacity": 10,
+  "min_players": 1,
+  "pointer_lock": false,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

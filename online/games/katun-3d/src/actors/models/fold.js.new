@@ -1,0 +1,158 @@
+// The fold of a home as one rig: 24 fence panels, gate with bell, flag with the crest of whoever lives there. One draw call for all homes.
+// Dye 1 is the colour of the house: caps on every post, plate on the gate, the flag. The stone wall of the blueprint is a second rig with the same places.
+import { FINISH, TAU } from '../../engine/kit.js';
+import { grey, node, partKit } from '../sculpt.js';
+import { GATE } from '../../data/maps.js';
+
+export const PANELS = 24, LENGTH = 1.15;
+/** Height of the pole, size of the cloth */
+export const POLE = 4.1, FLAG = [0.36, 0.62, 0.42];
+const BARK = 0x7d5833, RAIL = 0xa9794a, CUT = 0xe2bd88, CREAM = 0xfff3d6, GOLD = 0xf2b93b;
+
+function panel(s) {
+  s.finish = FINISH.post;
+  s.box(0, 0.46, 0, 0.16, 1.16, 0.16, BARK, 0.12, CUT);
+  s.dye = 1;
+  s.finish = FINISH.plain;
+  s.box(0, 1.08, 0, 0.215, 0.13, 0.215, grey(1), 0.12, grey(1.22), grey(0.8));
+  s.dye = 0;
+  s.finish = FINISH.plank;
+  s.rod([-0.04, 0.4, 0.02], [LENGTH + 0.04, 0.45, -0.02], 0.062, 0.056, RAIL, 5, CUT);
+  s.rod([-0.04, 0.85, -0.02], [LENGTH + 0.04, 0.8, 0.02], 0.062, 0.058, 0x9c6e42, 5, CUT);
+}
+const STONES = [0xc3bdb0, 0xaaa396, 0x97928a, 0xb7ab97, 0xcfc8ba, 0xa39a8c];
+function wall(s) {
+  s.finish = FINISH.limestone;
+  s.box(LENGTH / 2, 0.42, 0, LENGTH, 0.9, 0.4, 0x7b756c);
+  for (const side of [0, 2]) for (let r = 0; r < 2; r++) for (let i = 0; i < 2; i++) {
+    const w = r === (side ? 1 : 0) ? [0.42, 0.73] : [0.66, 0.49], x = i ? LENGTH - w[1] / 2 : w[0] / 2, c = STONES[(r * 2 + i * 3 + side) % 6];
+    s.pillow(x, 0.2 + r * 0.42, side ? -0.2 : 0.2, w[i] - 0.03, 0.4, 0.075, side, c, c + 0x101010, c - 0x302c26);
+  }
+  for (let i = 0; i < 2; i++) s.box(0.3 + i * 0.57, 0.93, 0, 0.53, 0.19, 0.54, STONES[i * 3 + 1], i ? 0.05 : -0.06, STONES[4]);
+}
+function door(s) {
+  s.finish = FINISH.plank;
+  for (const y of [0.3, 0.64, 0.98]) s.box(1.12, y, 0, 2.24, 0.15, 0.075, RAIL, 0, CUT);
+  s.finish = FINISH.post;
+  for (const x of [0.08, 1.12, 2.16]) s.box(x, 0.62, 0, 0.14, 1.02, 0.1, BARK, 0, CUT);
+  s.finish = FINISH.plank;
+  s.rod([0.1, 0.24, 0.06], [2.14, 1.02, 0.06], 0.05, 0.05, 0x8c6038, 4);
+  s.finish = FINISH.plain;
+  s.dye = 1;
+  s.box(1.12, 0.66, 0, 0.66, 0.46, 0.17, grey(1), 0, grey(1.2), grey(0.8));
+  s.dye = 0;
+}
+function gatePost(s) {
+  s.finish = FINISH.post;
+  s.box(0, 0.8, 0, 0.235, 1.9, 0.235, BARK, 0, CUT);
+  s.finish = FINISH.plain;
+  s.dye = 1;
+  s.box(0, 1.78, 0, 0.33, 0.12, 0.33, grey(1.05), 0, grey(1.25), grey(0.85));
+  s.dye = 0;
+}
+function pole(s) {
+  s.finish = FINISH.post;
+  s.rod([0, 0, 0], [0, POLE, 0], 0.062, 0.045, 0xd8c39a, 6);
+  s.finish = FINISH.plain;
+  s.oval(0, POLE + 0.07, 0, 0.1, 0.11, 0.1, GOLD, 7, 4);
+}
+function bracket(s) {
+  s.finish = FINISH.post;
+  s.rod([0, 1.66, 0], [0, 1.72, 0.44], 0.05, 0.045, BARK, 5, CUT);
+  s.rod([0, 1.3, 0.04], [0, 1.68, 0.34], 0.032, 0.032, BARK, 4);
+}
+function bell(s) {
+  s.finish = FINISH.plain;
+  s.lathe([[-0.4, 0.2, 0.2], [-0.34, 0.185, 0.185], [-0.16, 0.12, 0.12], [-0.04, 0.05, 0.05]], [0xc07f1c, GOLD, 0xffd976], 9);
+  s.oval(0, -0.43, 0, 0.055, 0.06, 0.055, 0x6b4312, 6, 3);
+}
+/** Cloth from the pole to the east in three stiff pieces, a cream band above and below */
+const cloth = (i) => (s) => {
+  const w = FLAG[i], h = 0.98, last = i === 2;
+  s.dye = 1;
+  const rows = [[0, 0.13, 1.12], [0.13, 0.85, 1], [0.85, 0.98, 0.92]];
+  for (const [a, b, k] of rows) {
+    const cut = (y) => (last ? w - 0.26 * (1 - Math.abs(y / h - 0.5) * 2) : w), band = k !== 1;
+    s.dye = band ? 0 : 1;
+    if (last && !band) {
+      s.quad([0, -h / 2, 0], [cut(h / 2), -h / 2, 0], [cut(a), -a, 0], [0, -a, 0], grey(k));
+      s.quad([0, -b, 0], [cut(b), -b, 0], [cut(h / 2), -h / 2, 0], [0, -h / 2, 0], grey(k * 0.96));
+    } else s.quad([0, -b, 0], [cut(b), -b, 0], [cut(a), -a, 0], [0, -a, 0], band ? CREAM : grey(k));
+  }
+  s.dye = 0;
+};
+/** Signs on the cloth, both sides. Origin: middle of the cloth piece, about 0.55 m wide */
+const EMBLEMS = [
+  // Red: ram horns
+  (s) => {
+    for (const d of [-1, 1]) s.tube([[0, 0.1, 0], [d * 0.13, 0.19, 0], [d * 0.24, 0.1, 0], [d * 0.22, -0.05, 0], [d * 0.12, -0.05, 0], [d * 0.13, 0.03, 0]], [0.062, 0.062, 0.055, 0.045, 0.032, 0.012], CREAM, 4);
+    s.oval(0, -0.05, 0, 0.075, 0.17, 0.045, CREAM, 6, 3);
+  },
+  // Gold: sun
+  (s) => {
+    for (const z of [-0.02, 0.02]) for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU, b = a + TAU / 8, m = (a + b) / 2, p = (w, r) => [Math.sin(w) * r, Math.cos(w) * r, z];
+      s.tri([0, 0, z], p(a, 0.15), p(b, 0.15), CREAM);
+      s.tri(p(m - 0.24, 0.175), p(m + 0.24, 0.175), p(m, 0.3), CREAM);
+    }
+  },
+  // Blue: eagle with open wings
+  (s) => {
+    for (const z of [-0.02, 0.02]) {
+      s.quad([-0.055, -0.13, z], [0.055, -0.13, z], [0.06, 0.12, z], [-0.06, 0.12, z], CREAM);
+      s.tri([-0.05, 0.12, z], [0.05, 0.12, z], [0.0, 0.26, z], CREAM);
+      s.tri([0.02, 0.23, z], [0.11, 0.17, z], [0.02, 0.15, z], GOLD);
+      for (const d of [-1, 1]) {
+        s.tri([d * 0.05, 0.12, z], [d * 0.31, 0.25, z], [d * 0.28, 0.05, z], CREAM);
+        s.tri([d * 0.05, 0.12, z], [d * 0.28, 0.05, z], [d * 0.2, -0.08, z], CREAM);
+        s.tri([d * 0.05, 0.12, z], [d * 0.2, -0.08, z], [d * 0.05, -0.1, z], CREAM);
+        s.tri([0, -0.1, z], [d * 0.12, -0.26, z], [d * 0.03, -0.25, z], CREAM);
+      }
+    }
+  },
+  // Grandpa Joko lives here: a moustache
+  (s) => {
+    for (const d of [-1, 1]) s.tube([[0, 0.02, 0], [d * 0.13, -0.05, 0], [d * 0.24, 0.0, 0], [d * 0.29, 0.12, 0]], [0.075, 0.08, 0.05, 0.008], 0x5a3a26, 5);
+  },
+];
+
+/** Root stands at the origin of the world, everything else is placed by homes.js */
+export function makeFold(cache) {
+  const root = node({ add() {} }), part = partKit(cache);
+  const panels = Array.from({ length: PANELS }, () => part(root, 'panel', panel));
+  for (const p of panels) p.matrixAutoUpdate = false;
+  const posts = [0, 1].map(() => part(root, 'post', gatePost)), leaf = part(root, 'door', door), mast = part(root, 'pole', pole), arm = part(root, 'bracket', bracket), ring = part(root, 'bell', bell);
+  const flags = [part(mast, 'flag0', cloth(0), 0.05, POLE - 0.12, 0)];
+  for (let i = 1; i < 3; i++) flags.push(part(flags[i - 1], 'flag' + i, cloth(i), FLAG[i - 1], 0, 0));
+  const emblems = EMBLEMS.map((draw, i) => part(flags[1], 'emblem' + i, draw, FLAG[1] / 2 - 0.02, -0.49, 0));
+  return { root, panels, posts, leaf, mast, arm, ring, flags, emblems };
+}
+/** Dry stone instead of the panels */
+export function makeWall(cache) {
+  const root = node({ add() {} }), part = partKit(cache), panels = Array.from({ length: PANELS }, () => part(root, 'wall', wall));
+  for (const p of panels) p.matrixAutoUpdate = false;
+  return { root, panels };
+}
+
+/**
+ * Where the panels stand: once around the fold from one gate post to the other, post first.
+ * @param {any} home one of map.homes
+ * @returns {{x:number,z:number,len:number,yaw:number,nx:number,nz:number}[]} nx, nz: outwards
+ */
+export function panelPlaces(home) {
+  const { fold: f, gate: g } = home, ux = -g.nz, uz = g.nx;
+  // corners clockwise or not, starting next to the gate and ending at its other side
+  const at = (a, b) => ({ x: f.x + (a * ux + b * g.nx) * f.hx, z: f.z + (a * uz + b * g.nz) * f.hz });
+  const points = [{ x: g.x + ux * GATE, z: g.z + uz * GATE }, at(1, 1), at(1, -1), at(-1, -1), at(-1, 1), { x: g.x - ux * GATE, z: g.z - uz * GATE }];
+  const runs = points.slice(1).map((b, i) => ({ a: points[i], b, len: Math.hypot(b.x - points[i].x, b.z - points[i].z), n: 1 }));
+  for (let left = PANELS - runs.length; left > 0; left--) runs.reduce((p, q) => (q.len / q.n > p.len / p.n ? q : p)).n++;
+  return runs.flatMap(({ a, b, len, n }) => {
+    const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len, out = Math.sign((a.x - f.x) * dz - (a.z - f.z) * dx) || 1;
+    return Array.from({ length: n }, (_, i) => ({ x: a.x + (dx * len * i) / n, z: a.z + (dz * len * i) / n, len: len / n, yaw: Math.atan2(-dz, dx), nx: dz * out, nz: -dx * out }));
+  });
+}
+/** Hinge, other post and directions of a gate. The leaf hangs at the post further from the camera and opens outwards. */
+export function gatePlaces(home) {
+  const { gate: g } = home, side = Math.abs(g.nx) > 0.5 ? { x: 0, z: -1 } : { x: -1, z: 0 };
+  return { hinge: { x: g.x + side.x * GATE, z: g.z + side.z * GATE }, latch: { x: g.x - side.x * GATE, z: g.z - side.z * GATE }, cx: -side.x, cz: -side.z, nx: g.nx, nz: g.nz };
+}

@@ -11,5 +11,18 @@
     "test": "node run.mjs test",
     "check": "node run.mjs check",
     "creator": "node creator.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "esbuild": "0.28.2",
+    "js-beautify": "2.0.3",
+    "meshoptimizer": "1.3.0",
+    "playwright": "1.63.0",
+    "sharp": "0.34.5"
   }
 }

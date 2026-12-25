@@ -1,0 +1,68 @@
+// What lies, rolls and flies: wheels turn with their way and fall over like a coin, hay tumbles, the slipper spins.
+import { clamp, lerp } from '../engine/kit.js';
+
+/** Radius and half thickness of a cheese wheel, see models/goods.js */
+export const WHEEL_R = 0.42, WHEEL_H = 0.135;
+/** The wheel of Hold the Cheese */
+export const GIANT = 2.1;
+/** How fast each kind turns over in the air: yaw, pitch, roll per second */
+const SPIN = { hay: [1, 8, 0], log: [0.5, 0, 9], stone: [2, 7, 3], salt: [3, 5, 0], slipper: [24, 3, 0], snowball: [3, 9, 0], torch: [0, 12, 0], hat: [9, 2, 1] };
+
+/** Put a cheese wheel. tilt 1: stands on its rim and looks sideways, 0: lies flat. (x, y, z): the point it touches the ground */
+export function putWheel(things, x, y, z, yaw, spin, tilt, size = 1) {
+  const a = (tilt * Math.PI) / 2, s = Math.sin(a), c = Math.cos(a), h = WHEEL_H * size;
+  // middle of the disc minus the way from the bottom of the geometry to its middle, along the axis of the disc
+  const my = y + s * WHEEL_R * size + c * h, ax = s * Math.cos(yaw), az = -s * Math.sin(yaw);
+  things.turn('wheel', x - ax * h, my - c * h, z - az * h, yaw, spin, -a, size);
+}
+
+export function createLoose(things) {
+  /** @type {Map<number, any>} */
+  const cast = new Map();
+  return {
+    cast,
+    /** @param {import('../net/client.js').View} view */
+    update(view, dt, clock) {
+      for (const id of cast.keys()) if (!view.items.has(id)) cast.delete(id);
+      const contest = view.shared?.contest, giant = contest?.id === 'cheese' ? contest.data?.item : -1;
+      for (const [id, row] of view.items) {
+        const { kind, x, z, up } = row;
+        let o = cast.get(id);
+        if (!o || o.kind !== kind) cast.set(id, (o = { kind, x, z, v: 0, spin: id * 1.7, tilt: row.move ? 1 : 0, air: 0, sq: 1, sv: 0, high: up }));
+        const far = Math.hypot(x - o.x, z - o.z), y = view.ground.walk(x, z, view.el) + up, size = id === giant ? GIANT : 1;
+        if (dt > 0) {
+          o.v = lerp(o.v, far > 2.5 ? 0 : far / dt, 1 - Math.exp(-dt * 12));
+          o.air = up > 0.06 && row.move ? o.air + dt : 0;
+          if (o.high > 0.12 && up <= 0.05) o.sv = -4.5;
+          o.high = up;
+          o.sv += ((1 - o.sq) * 240 - o.sv * 12) * dt;
+          o.sq = clamp(o.sq + o.sv * dt, 0.7, 1.25);
+          if (kind === 'wheel') {
+            o.spin += far / (WHEEL_R * size);
+            o.tilt = lerp(o.tilt, o.v > 0.6 || (row.move && up < 0.05 && o.v > 0.25) ? 1 : 0, 1 - Math.exp(-dt * (o.v > 0.6 ? 16 : 5)));
+          }
+        }
+        o.x = x;
+        o.z = z;
+        if (kind === 'wheel') {
+          const falling = o.tilt * (1 - o.tilt) * 4;
+          putWheel(things, x, y, z, row.yaw + falling * 0.6 * Math.sin(clock * 21), o.spin, clamp(o.tilt + falling * 0.07 * Math.sin(clock * 34)), size);
+          continue;
+        }
+        const [sy, sp, sr] = SPIN[kind] ?? SPIN.stone, t = o.air;
+        if (t > 0) {
+          // Turns around its own middle
+          const mid = kind === 'log' ? 0.17 : kind === 'slipper' || kind === 'hat' ? 0.08 : 0.2;
+          things.turn(kind, x, y + mid * (1 - Math.cos(t * sp)), z, row.yaw + t * sy, t * sp, t * sr, kind === 'slipper' ? 1.35 : 1);
+          if (kind === 'slipper') things.turn('spark', x - Math.sin(row.yaw) * 0.45, y + 0.1, z - Math.cos(row.yaw) * 0.45, clock * 7, 0, clock * 9, 0.2);
+        } else things.put(kind, x, y, z, row.yaw, 1 / Math.sqrt(o.sq), o.sq);
+        if (kind === 'torch') things.put('flame', x + Math.sin(row.yaw) * 0.38, y + 0.12, z + Math.cos(row.yaw) * 0.38, id, 0.34 + 0.03 * Math.sin(clock * 19));
+        // Everybody within nine metres smells the salt
+        if (kind === 'salt' && !t) for (let i = 0; i < 3; i++) {
+          const w = clock * 1.4 + i * 2.094;
+          things.turn('spark', x + Math.sin(w) * 0.5, y + 0.55 + 0.14 * Math.sin(clock * 5 + i), z + Math.cos(w) * 0.5, w, 0, clock * 2, 0.13);
+        }
+      }
+    },
+  };
+}

@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPlatform } from 'onvo';
+import { builtFiles, listing } from './listings.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const args = process.argv.slice(2);
 const id = resolve('.') === resolve(root) ? args.shift() : basename(process.cwd());
-if (!['mosslight', 'rooftails', 'nightfall'].includes(id)) throw Error('Choose a game folder');
-const dir = join(root, 'games', id);
-const { game, ...fields } = JSON.parse(await readFile(join(dir, 'onvo.game.json'), 'utf8'));
+const entry = listing(id);
+const { game, ...fields } = entry.manifest;
 if (game !== id) throw Error('Manifest ID must match its folder');
 const [command, ...input] = args;
 const { ONVO_ENDPOINT: endpoint, ONVO_ACCESS_TOKEN: token } = process.env;
@@ -21,7 +21,7 @@ const hash = (text) => createHash('sha256').update(text).digest('hex');
 const print = (data) => console.log(JSON.stringify(data, null, 2));
 const version = Number(input[0]);
 
-async function checked(digest) {
+async function checked(version, digest) {
   if (!Number.isSafeInteger(version) || version < 1 || !/^[0-9a-f]{64}$/.test(digest ?? ''))
     throw Error('Supply the version number and the full SHA-256 printed at staging');
   const release = await api.preview(game, version);
@@ -29,9 +29,9 @@ async function checked(digest) {
     release.game !== game ||
     release.version !== version ||
     release.sha256 !== digest ||
-    hash(release.bundle) !== digest
+    !release.archive || hash(JSON.stringify(release.archive)) !== digest
   )
-    throw Error('The stored build does not match the reviewed release');
+    throw Error('The stored build does not match the selected release');
 }
 
 async function run() {
@@ -47,7 +47,7 @@ async function run() {
     case 'images': {
       // The first file is the cover. Replace the full gallery in one revision.
       const current = await api.draft(game);
-      const paths = input.length ? input : [join(dir, 'dist/cover.jpg')];
+      const paths = input.length ? input : [join(entry.dir, entry.dist, 'cover.jpg')];
       if (paths.length > 8) throw Error('Pass up to eight image paths');
       const files = await Promise.all(
         paths.map(async (path) => {
@@ -69,40 +69,58 @@ async function run() {
       return { game, images: result.images.length };
     }
     case 'stage': {
-      const bundle = await readFile(join(dir, 'dist/game.js'), 'utf8');
-      const digest = hash(bundle);
-      const build = await api.stage(game, bundle);
-      if (build.sha256 !== digest) throw Error('Unexpected staged digest');
-      const preview = await api.preview(game, build.version);
-      if (hash(preview.bundle) !== digest) throw Error('Downloaded build differs from the submitted file');
+      // One game.js, or index.html with its files. Both use the same encrypted upload.
+      const files = await Promise.all(
+        builtFiles(entry).map(async ({ path, file }) => ({ path, data: new Blob([await readFile(file)]) })),
+      );
+      const build = await api.stageFiles(game, files);
+      await checked(build.version, build.sha256);
       return {
         game,
         version: build.version,
-        sha256: digest,
-        preview: '/game/' + game + '?preview=' + build.version,
+        sha256: build.sha256,
+        preview: '/games/' + game + '/preview/' + build.version,
       };
     }
     case 'versions':
       return api.versions(game, { limit: 50, offset: Number(input[0] ?? 0) });
+    case 'impact':
+      return api.impact(game);
     case 'review': {
       if (!Number.isSafeInteger(version) || version < 1) throw Error('Supply the staged version number');
       return api.review(game, version);
     }
-    case 'link':
+    case 'link': {
+      await checked(version, input[1]);
+      const link = await api.goLive(game, version);
+      if (link.version !== version) throw Error('Unexpected link version');
+      return { game, version, path: '/games/share/' + link.id, guests: link.guests };
+    }
     case 'publish': {
-      await checked(input[1]);
-      const review = await api.review(game, version);
-      if (review.decision !== 'approved') throw Error('Review issues — ' + review.issues.join(', '));
-      if (command === 'link') {
-        const link = await api.goLive(game, version);
-        if (link.version !== version) throw Error('Unexpected link version');
-        return { game, version, path: '/game/' + link.id };
-      }
-      await api.publish(game, version);
+      await checked(version, input[1]);
+      const impact = await api.impact(game);
+      const reload = input[2] === '--reload-from';
+      if (input.length !== 2 && !(reload && input.length === 4 && /^[1-9][0-9]*$/.test(input[3])))
+        throw Error('To restart players, pass --reload-from and the live version you confirmed with impact');
+      if (reload && (Number(input[3]) !== impact.live || impact.live === version))
+        throw Error('Check the live version again before restarting players');
+      if (reload)
+        console.error('Restarting after 15 seconds. Connected room players', impact.players ?? 'unknown');
+      const result = await api.publish(game, version, {
+        expectedLive: impact.live,
+        onUpdate: reload ? 'reload' : 'notify',
+      });
+      if (result.notified === null) console.error('Published. Player notification could not be confirmed.');
       const live = await api.get(game);
       if (live.version !== version || live.sha256 !== input[1])
         throw Error('Verify the live listing before making further changes');
-      return { game, version, sha256: live.sha256, listing: '/games/' + game, player: '/game/' + game };
+      return {
+        game,
+        version,
+        sha256: live.sha256,
+        listing: '/games/' + game,
+        player: '/games/' + game + '/play',
+      };
     }
     case 'unlink':
     case 'unpublish':
@@ -110,7 +128,7 @@ async function run() {
       return command === 'unlink' ? api.takeOffline(game) : api.unpublish(game);
     default:
       throw Error(
-        'Choose register, draft, update, images, stage, versions, review, link, unlink, publish or unpublish',
+        'Choose register, draft, update, images, stage, versions, impact, review, link, unlink, publish or unpublish',
       );
   }
 }

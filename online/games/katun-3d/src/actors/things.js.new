@@ -1,0 +1,83 @@
+// Goods, tools and hats as instanced meshes: one draw call per kind, filled anew every frame by everybody who shows something.
+import { DynamicDrawUsage, Euler, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { GOODS, goodsGeometry } from './models/goods.js';
+import { HATS, TOOLS } from './models/gear.js';
+
+/** Most pieces of a kind that can be in the picture: on the ground, on backs, in piles, larders and fires. Tools and hats: 14 */
+const CAPS = { hay: 110, log: 130, stone: 56, wheel: 90, milk: 30, salt: 8, slipper: 6, snowball: 14, torch: 10, hat: 10, layer: 110, peak: 4, flame: 30, spark: 110, chalk: 64, bunting: 16, wool: 44, puff: 30, cream: 6, glow: 14 };
+/** These glow or fade and throw no shadow. */
+const AIR = new Set(['flame', 'spark', 'puff', 'glow']), SNOWY = new Set(['layer', 'peak', 'bunting', 'table', 'bench']);
+const Y = new Vector3(0, 1, 0);
+const SOURCES = { ...GOODS, ...Object.fromEntries(Object.entries(TOOLS).map(([k, draw]) => ['tool:' + k, draw])), ...Object.fromEntries(Object.entries(HATS).map(([k, draw]) => ['hat:' + k, draw])) };
+
+export function createThings(ink) {
+  const meshes = {}, m = new Matrix4(), q = new Quaternion(), e = new Euler(), p = new Vector3(), s = new Vector3(), flights = [];
+  // What is carried or was just made has no snow on it.
+  const clean = ink.material('stone', { uniforms: { snow: { value: 0 }, snow0: { value: 0 } } });
+  function meshOf(kind) {
+    let mesh = meshes[kind];
+    if (mesh) return mesh;
+    if (!SOURCES[kind]) throw Error('No thing ' + kind);
+    mesh = meshes[kind] = new InstancedMesh(goodsGeometry(SOURCES[kind]), kind === 'puff' ? ink.mat.smoke : SNOWY.has(kind) ? ink.mat.stone : clean, CAPS[kind] ?? 14);
+    mesh.name = kind;
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    (AIR.has(kind) ? ink.air : ink.cast).add(mesh);
+    return mesh;
+  }
+  const things = {
+    meshes,
+    begin() {
+      for (const k in meshes) meshes[k].count = 0;
+    },
+    /** Put one piece at a world matrix */
+    matrix(kind, matrix) {
+      const mesh = meshOf(kind);
+      if (mesh.count < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.count++, matrix);
+    },
+    /** Put one piece upright */
+    put(kind, x, y, z, yaw = 0, size = 1, tall = size) {
+      things.matrix(kind, m.compose(p.set(x, y, z), q.setFromAxisAngle(Y, yaw), s.set(size, tall, size)));
+    },
+    /** Put one piece turned in every direction. Angles in the order yaw, pitch, roll */
+    turn(kind, x, y, z, yaw, pitch, roll, size = 1, tall = size) {
+      things.matrix(kind, m.compose(p.set(x, y, z), q.setFromEuler(e.set(pitch, yaw, roll, 'YXZ')), s.set(size, tall, size)));
+    },
+    /** Little stars going round a dizzy head */
+    dizzy(x, y, z, clock, r = 0.42, n = 4) {
+      for (let i = 0; i < n; i++) {
+        const a = clock * 5 + (i / n) * 6.283;
+        things.turn('spark', x + Math.sin(a) * r, y + 0.05 * Math.sin(clock * 9 + i * 2), z + Math.cos(a) * r, clock * 3 + i, 0, clock * 2 + i, 0.12);
+      }
+    },
+    /** A piece hops from a to b in an arc: from a back to the stack, from the vat to the rack. Points are [x, y, z] */
+    hop(kind, a, b, ms = 260, high = 0.9, size = 1) {
+      if (flights.length < 24) flights.push({ kind, a, b, t: 0, s: ms / 1000, high, size, spin: 3 + (flights.length % 5) });
+    },
+    /** Cheap steam and smoke. age 0..1 */
+    steam(x, y, z, age, size = 0.3) {
+      if (age <= 0 || age >= 1) return;
+      const k = size * (0.45 + 1.1 * age) * Math.min(1, age * 6) * Math.min(1, (1 - age) * 3);
+      things.turn('puff', x + age * age * 0.5, y + age * 1.5, z, age * 3, age * 2, 0, k);
+    },
+    end(dt) {
+      for (let i = flights.length - 1; i >= 0; i--) {
+        const f = flights[i];
+        f.t += dt / f.s;
+        if (f.t >= 1) {
+          flights.splice(i, 1);
+          continue;
+        }
+        const t = f.t, u = 1 - t;
+        things.turn(f.kind, f.a[0] * u + f.b[0] * t, f.a[1] * u + f.b[1] * t + 4 * f.high * t * u, f.a[2] * u + f.b[2] * t, t * f.spin, t * 6.283, 0, f.size);
+      }
+      for (const k in meshes) {
+        const mesh = meshes[k];
+        mesh.visible = mesh.count > 0;
+        if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
+  return things;
+}

@@ -22,6 +22,7 @@ export async function openPlayer(page, input) {
   if (
     token &&
     url.protocol !== 'file:' &&
+    !/\/rooms\/[a-f0-9]{20}$/.test(url.pathname) &&
     !url.searchParams.has('join') &&
     !url.searchParams.has('preview')
   ) {

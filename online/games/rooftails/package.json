@@ -3,21 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "dev": "node build.mjs --watch",
-    "test": "node --test test/*.test.mjs",
-    "test:play": "node test/play.mjs",
+    "build": "node build.mjs && node build.mjs --variant=village",
+    "build:market": "node build.mjs",
+    "build:village": "node build.mjs --variant=village",
+    "test": "node --test test/unit/*.test.mjs",
     "test:online": "node test/online.mjs",
-    "capture": "node test/cover.mjs",
-    "test:performance": "node test/performance.mjs",
-    "test:graphics": "node test/graphics.mjs",
-    "test:full": "node test/full-room.mjs",
-    "test:resume": "node test/resume.mjs",
-    "test:modes": "node test/modes.mjs",
-    "test:touch": "node test/touch.mjs",
-    "test:solo": "npm run build:solo && node test/play.mjs && node test/modes.mjs && node test/graphics.mjs && node test/touch.mjs",
-    "build:solo": "node build.mjs && node ../../preview.mjs",
-    "creator": "node ../../creator.mjs"
+    "check": "node tools/world.mjs check market && node tools/world.mjs check village"
   },
   "dependencies": {
     "three": "0.180.0"

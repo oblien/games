@@ -1,0 +1,14 @@
+{
+  "game": "katun-3d",
+  "title": "Katun",
+  "category": "party",
+  "description": "One loud mountain year in six minutes. Herd sheep, roll cheese, save the hay, fight wolves with your neighbours and rob them the moment they look away. 1 to 6 players, alone with cousins or online with friends.",
+  "online": true,
+  "guests": true,
+  "capacity": 6,
+  "min_players": 1,
+  "pointer_lock": false,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

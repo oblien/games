@@ -1,0 +1,18 @@
+{
+  "game": "rainbow-mower",
+  "title": "Rainbow Mower",
+  "category": "party",
+  "description": "Turf war on lawnmowers. Paint the garden in your colour, lasso your friends' land, ram their hay towers and pass on the angry goose. Or mow one giant garden together.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": false,
+  "capacity": 8,
+  "min_players": 1,
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "fresh"
+  },
+  "default_locale": "en",
+  "languages": ["en"]
+}

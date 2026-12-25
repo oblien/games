@@ -1,0 +1,12 @@
+{
+  "name": "katun-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:online": "node test/online.mjs",
+    "balance": "node test/balance.mjs",
+    "look": "node dev/look.mjs"
+  }
+}

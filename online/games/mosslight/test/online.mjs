@@ -7,7 +7,7 @@ const local = 'http://127.0.0.1:' + Number(process.env.ONVO_DEV_WEB_PORT || 3980
 const preview = previewOrigin;
 const web = preview || local;
 const forwarded = preview || local.replace('127.0.0.1', 'localhost');
-const path = '/game/mosslight';
+const path = '/games/mosslight/play';
 if (!preview) {
   const api = 'http://127.0.0.1:' + Number(process.env.ONVO_DEV_API_PORT || 39806);
   assert.deepEqual(await (await fetch(api + '/__local/stack', { redirect: 'error' })).json(), {
@@ -25,7 +25,7 @@ const errors = [],
   pages = [];
 let binaryFrames = 0;
 const frame = (page) => page.frameLocator('#game');
-async function open(origin, suffix = '', mobile = false) {
+async function open(origin, target = path, mobile = false) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 920, height: 540 },
     hasTouch: mobile,
@@ -63,16 +63,22 @@ async function open(origin, suffix = '', mobile = false) {
   });
   page.on('response', (resp) => requests.push([new URL(resp.url()).pathname, resp.status()]));
   const listing = await page.request.get(origin + '/v3/games/mosslight');
-  const covers = new Set(listing.ok() ? (await listing.json()).data.images : []);
+  const data = (await listing.json()).data;
+  const covers = new Set(data.images);
+  const approved = data.page_url && data.page_url + '/game.txt?digest=' + data.sha256;
   await page.route('**/*', (route) => {
     const req = route.request();
     if (req.resourceType() === 'image' && req.frame() === page.mainFrame() && covers.has(req.url()))
       return route.continue();
+    if (req.frame() === page.mainFrame() && req.url() === approved && req.resourceType() === 'fetch') {
+      assert.ok(!req.headers().authorization && !req.headers().cookie);
+      return route.continue();
+    }
     if (new URL(route.request().url()).origin === origin) return route.continue();
     errors.push('Off-origin request');
     return route.abort();
   });
-  const result = await openPlayer(page, origin + path + suffix);
+  const result = await openPlayer(page, origin + target);
   assert.equal(result.status(), 200);
   await page.locator('#bar').waitFor();
   await frame(page)
@@ -137,11 +143,11 @@ try {
   await host.click('#create');
   await host.waitForSelector('#roster');
   const invite = new URL(await host.locator('#link').inputValue());
-  assert.equal(invite.pathname, path);
-  assert.deepEqual([...invite.searchParams.keys()], ['join']);
+  assert.match(invite.pathname, /^\/games\/mosslight\/rooms\/[a-f0-9]{20}$/);
+  assert.equal(invite.search, '');
   assert.ok(!invite.href.includes('TEAM'));
   console.log('Room created. Testing a separate touch client.');
-  const guest = await open(web, invite.search, true);
+  const guest = await open(web, invite.pathname, true);
   await guest.fill('#code', 'WRONG');
   await guest.tap('#create');
   await guest.locator('#error').filter({ hasText: 'did not match' }).waitFor();

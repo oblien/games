@@ -1,0 +1,14 @@
+{
+  "game": "league-of-football",
+  "title": "League of Football",
+  "category": "sports",
+  "description": "3v3 hero football with a ball that wants to explode. Every pass charges it, the third one lights the fuse. Score for double points or fly through the stadium. For 1 to 8 players, bots fill in.",
+  "online": true,
+  "guests": true,
+  "capacity": 8,
+  "min_players": 1,
+  "pointer_lock": false,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

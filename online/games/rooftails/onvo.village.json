@@ -1,0 +1,19 @@
+{
+  "game": "rooftails-village",
+  "title": "Rooftails: Stonebell Village",
+  "category": "party",
+  "description": "Prop hunt with cats in a painted mountain village. Become a hay bale, a milk can or the tavern's third chair, and hope the Patrol does not count the furniture. It has water blasters.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": true,
+  "capacity": 12,
+  "min_players": 1,
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "fresh",
+    "room_data": [{ "name": "coats", "write": "player" }]
+  },
+  "default_locale": "en",
+  "languages": ["en"]
+}

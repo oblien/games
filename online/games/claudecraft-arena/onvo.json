@@ -1,0 +1,14 @@
+{
+  "game": "claudecraft-arena",
+  "title": "ClaudeCraft Arena",
+  "category": "action",
+  "description": "Loud fantasy brawls for up to eight friends: mark an enemy, let a friend smash the mark, hush the big spells. Whoever falls comes back as a chicken and keeps pecking.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": true,
+  "capacity": 8,
+  "min_players": 1,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

@@ -4,18 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "build:solo": "node build.mjs && node ../../preview.mjs",
-    "capture": "node test/capture.mjs",
-    "dev": "node build.mjs --watch",
-    "test": "node --test test/*.test.mjs",
-    "test:solo": "npm run build:solo && node test/solo.mjs",
-    "test:adventure": "npm run build:solo && node test/adventure.mjs",
-    "test:dragons": "node test/dragons.mjs",
-    "test:duel": "node test/dragons.mjs --duel",
-    "test:grove": "npm run build:solo && node test/grove.mjs",
-    "test:coast": "node test/coast.mjs",
-    "test:online": "node test/online.mjs",
-    "creator": "node ../../creator.mjs"
+    "test": "node --test test/*.test.mjs test/rules/*.test.mjs",
+    "test:online": "node build.mjs && node test/online.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

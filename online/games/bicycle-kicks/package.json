@@ -1,0 +1,12 @@
+{
+  "name": "bicycle-kicks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "assets": "node tools/extract.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:online": "node test/online.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "playwright": "1.63.0", "sharp": "0.34.5", "meshoptimizer": "1.3.0", "three": "0.180.0" }
+}

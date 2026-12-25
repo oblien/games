@@ -1,0 +1,3 @@
+/* Look of our own UI parts. The stage (shared/stage.js) brings the rest, themed by the variables in src/ui/index.js. Owned by the ui package. */
+/* Fonts are loaded as bytes in src/ui/index.js (Bangers, Barlow, Caveat): the build does not bundle .ttf and the frame allows no other source. */
+:root { --paper: #fef7dd; --ink: #1a3141; --line: #1d171c; --gold: #f9d01e; --tape: #aee6cd; --vermilion: #e66442; --teal: #2fa79b; --orange: #e17f36; }

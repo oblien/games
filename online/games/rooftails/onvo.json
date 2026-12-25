@@ -1,0 +1,19 @@
+{
+  "game": "rooftails",
+  "title": "Rooftails",
+  "category": "party",
+  "description": "Prop hunt with cats. Turn into any chair, barrel or noodle bowl of the night market and stay very still. The Patrol has water blasters and one question: was that lamp always there?",
+  "online": true,
+  "guests": true,
+  "pointer_lock": true,
+  "capacity": 12,
+  "min_players": 1,
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "fresh",
+    "room_data": [{ "name": "coats", "write": "player" }]
+  },
+  "default_locale": "en",
+  "languages": ["en"]
+}

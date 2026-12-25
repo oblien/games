@@ -3,7 +3,7 @@ import { browse, game, visit, errors, waitText, probe, picture, describe, check 
 import assert from 'node:assert/strict';
 const preview = previewOrigin;
 const origin = preview || 'http://127.0.0.1:' + Number(process.env.ONVO_DEV_WEB_PORT || 39805);
-const url = origin + '/game/rooftails';
+const url = origin + '/games/rooftails/play';
 const browser = await browse();
 let host, guest;
 try {
@@ -14,8 +14,8 @@ try {
   await host.click('#create');
   await host.waitForSelector('#roster');
   const invite = new URL(await host.locator('#link').inputValue());
-  assert.ok(invite.searchParams.get('join'));
-  guest = await visit(browser, url + invite.search, true);
+  assert.match(invite.pathname, /^\/games\/rooftails\/rooms\/[a-f0-9]{20}$/);
+  guest = await visit(browser, origin + invite.pathname, true);
   await guest.fill('#code', 'PAWS');
   await guest.tap('#create');
   await host.getByText('Make host').waitFor();

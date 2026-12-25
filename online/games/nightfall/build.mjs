@@ -1,59 +1,29 @@
-import { build, context } from 'esbuild';
-import { mkdir, writeFile, rename } from 'node:fs/promises';
+// node build.mjs            the game -> dist/site, dist/referee.mjs
+// node build.mjs --lab hud  the real HUD with stand-ins for everything else -> dist-lab/hud (also: world, actors, jobs, audio, plain, or several: --lab world,actors)
+import { mkdirSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build as esbuild } from 'esbuild';
+import { build, library } from '../../shared/build.mjs';
 
-import sharp from 'sharp';
-await mkdir('dist', { recursive: true });
-
-const names = ['chase', 'reef', 'equipment'];
-const files = names.map((n) => 'art/' + n + '.png');
-const options = {
-  entryPoints: ['src/index.js'],
-  format: 'iife',
-  globalName: 'OnvoGame',
-  minify: true,
-  bundle: true,
-  target: 'es2022',
-  write: false,
-  metafile: true,
-  loader: { '.css': 'text' },
-  outfile: 'dist/game.js',
-  plugins: [
-    {
-      name: 'nightfall',
-      setup(builder) {
-        builder.onResolve({ filter: /^onboard:art$/ }, () => ({ path: 'reef', namespace: 'assets' }));
-        builder.onLoad({ filter: /.*/, namespace: 'assets' }, async () => {
-          // Pack the original artwork as self-contained WebP textures.
-          const art = await Promise.all(
-            files.map(async (file, i) => {
-              const img = await sharp(file)
-                .resize([1560, 1420, 1260][i])
-                .webp({ quality: [88, 82, 94][i] })
-                .toBuffer();
-              return 'data:image/webp;base64,' + img.toString('base64');
-            }),
-          );
-          return { contents: 'export default ' + JSON.stringify(art), watchFiles: files };
-        });
-        builder.onEnd(async (result) => {
-          if (result.errors.length) return;
-          if (
-            Object.keys(result.metafile.inputs).some((path) =>
-              /(?:^|\/)(?:referee\.mjs|rules\.js|onvo|livekit-client)(?:\/|$)/.test(path),
-            )
-          )
-            throw Error('The game cannot package room rules or platform clients');
-          const bundle = result.outputFiles[0].text;
-          if (Buffer.byteLength(bundle) > 1500000 || Buffer.byteLength(JSON.stringify({ bundle })) > 2000000)
-            throw Error('Oversize game');
-          await sharp(files[0]).resize(1280, 720).jpeg({ quality: 90 }).toFile('dist/cover.jpg');
-          await writeFile('dist/.next', bundle);
-          await rename('dist/.next', 'dist/game.js');
-          console.log('Undertow', Buffer.byteLength(bundle), 'bytes');
-        });
-      },
-    },
-  ],
+const dir = dirname(fileURLToPath(import.meta.url)), PARTS = ['world', 'actors', 'hud', 'jobs', 'audio'];
+const at = process.argv.indexOf('--lab'), lab = at > 0 ? process.argv[at + 1] : null, real = lab ? lab.split(',') : PARTS;
+const alias = Object.fromEntries(PARTS.map((part) => ['@' + part, join(dir, real.includes(part) ? 'src/' + part + '/index.js' : 'dev/plain/' + part + '.js')]));
+// Packaged files: path in the package -> source. Every one of them is listed in art/CREDITS.md.
+const files = {
+  'fonts/lilita.woff2': library('rainbow-mower/assets/lilita-one-latin-400-normal-87r-Z-Re.woff2'),
+  'fonts/nunito-800.woff2': library('rainbow-mower/assets/nunito-latin-800-normal-Dz8SOQK_.woff2'),
 };
-if (process.argv.includes('--watch')) await (await context(options)).watch();
-else await build(options);
+if (existsSync(join(dir, 'art/package'))) files['art/'] = 'art/package';
+
+const out = lab ? 'dist-lab/' + lab.replaceAll(',', '-') + '/dist' : 'dist';
+await build({ dir, format: 'html', entry: 'src/main.js', css: null, files, background: '#071733', alias, out, maxMB: 12, quiet: !!lab });
+if (lab) {
+  copyFileSync(join(dir, 'onvo.json'), join(dir, out, '../onvo.json'));
+  console.log('Lab build: ' + join(dir, out, '..'));
+} else {
+  // The trusted referee for operators: one file, no dependencies.
+  mkdirSync(join(dir, 'dist'), { recursive: true });
+  const result = await esbuild({ absWorkingDir: dir, entryPoints: ['src/net/referee-entry.mjs'], bundle: true, write: false, format: 'esm', platform: 'node', target: 'node22', legalComments: 'none' });
+  writeFileSync(join(dir, 'dist/referee.mjs'), result.outputFiles[0].text);
+}

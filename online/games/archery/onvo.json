@@ -1,0 +1,14 @@
+{
+  "game": "archery",
+  "title": "Archery",
+  "category": "action",
+  "description": "Shoot rivals, grab their hats and run home with a wobbling tower on your head. Team battles, duels and a party festival for 1 to 8 archers.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": true,
+  "capacity": 8,
+  "min_players": 1,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}
