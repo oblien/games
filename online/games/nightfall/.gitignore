@@ -1,6 +1,4 @@
 node_modules/
 dist/
-dist-lab/
-test/out/
 .env*
 playwright-report/

@@ -1,14 +1,20 @@
 {
   "game": "mosslight",
   "title": "Mosslight",
-  "category": "party",
-  "description": "One island day of ridiculous festival games. Splash your friends into ducks, bathe a giant turtle and light the Mosslight.",
+  "category": "sandbox",
+  "description": "Explore the island on foot, race along the coast, tame a dragon and rebuild the world with friends.",
   "online": true,
   "capacity": 8,
   "guests": true,
   "pointer_lock": true,
-  "player": { "layout": "immersive", "orientation": "any", "room_start": "solo" },
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "solo"
+  },
   "min_players": 1,
   "default_locale": "en",
-  "languages": ["en"]
+  "languages": [
+    "en"
+  ]
 }

@@ -1,2 +1,0 @@
-/* Page level only. The HUD and all menus live in shared/stage.js (own styles), themed in src/ui/. */
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0f2b33; }
