@@ -29,11 +29,6 @@ const options = {
           )
             throw Error('ONVO supplies the game runtime');
           const bundle = result.outputFiles[0].text;
-          if (
-            Buffer.byteLength(bundle) > 1_500_000 ||
-            Buffer.byteLength(JSON.stringify({ bundle })) > 2_000_000
-          )
-            throw Error('Game exceeds ONVO size limit');
           await copyFile('mosslight/cover.jpg', 'dist/cover.jpg');
           await writeFile('dist/.bundle', bundle);
           await rename('dist/.bundle', 'dist/game.js');

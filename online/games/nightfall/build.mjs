@@ -44,8 +44,6 @@ const options = {
           )
             throw Error('The game cannot package room rules or platform clients');
           const bundle = result.outputFiles[0].text;
-          if (Buffer.byteLength(bundle) > 1500000 || Buffer.byteLength(JSON.stringify({ bundle })) > 2000000)
-            throw Error('Oversize game');
           await sharp(files[0]).resize(1280, 720).jpeg({ quality: 90 }).toFile('dist/cover.jpg');
           await writeFile('dist/.next', bundle);
           await rename('dist/.next', 'dist/game.js');

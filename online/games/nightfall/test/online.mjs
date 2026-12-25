@@ -3,7 +3,7 @@ import { visit, game, picture, browse, describe, errors, probe, resume } from '.
 import assert from 'node:assert/strict';
 const origin = previewOrigin;
 const url =
-  (origin || 'http://127.0.0.1:' + Number(process.env.ONVO_DEV_WEB_PORT || 39805)) + '/game/nightfall';
+  (origin || 'http://127.0.0.1:' + Number(process.env.ONVO_DEV_WEB_PORT || 39805)) + '/games/nightfall/play';
 const browser = await browse(),
   list = [];
 let invite;
@@ -18,7 +18,7 @@ async function until(page, predicate, why, ms = 12000) {
   throw Error(why);
 }
 async function board(i) {
-  const p = await visit(browser, i === 0 ? url : url + invite, i === 1);
+  const p = await visit(browser, i === 0 ? url : invite, i === 1);
   list.push(p);
   p.setDefaultTimeout(15500);
   // Interrupt only this browser's own game socket, never send a fabricated frame.
@@ -37,7 +37,8 @@ async function board(i) {
   await p.click('#create');
   if (!i) {
     await p.waitForSelector('#roster');
-    invite = new URL(await p.locator('#link').inputValue()).search;
+    invite = new URL(await p.locator('#link').inputValue()).href;
+    assert.match(new URL(invite).pathname, /^\/games\/nightfall\/rooms\/[a-f0-9]{20}$/);
     await resume(p);
   } else await until(p, (_s, a) => a.session?.connected && a.active, 'guest did not resume');
   return p;

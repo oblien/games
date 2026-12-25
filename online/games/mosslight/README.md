@@ -10,7 +10,7 @@ Run `npm run test:solo` for the offline browser check. Use `npm run test:online`
 
 ## Player integration
 
-The `player` field in `onvo.game.json` selects the immersive overlay, any orientation and sharing of solo progress when creating a room. The ONVO SDK reports usable space through `viewport` in `mosslight/main.js`. The island HUD reads the resulting `--onvo-*` properties in `mosslight/style.css`. The test in `test/online.mjs` checks the reported top inset against the real toolbar on desktop and touch screens. Shared menu changes belong in `packages/onvo/player` in the ONVO monorepo.
+The `player` field in `onvo.json` selects the immersive overlay, any orientation and sharing of solo progress when creating a room. The ONVO SDK reports usable space through `viewport` in `mosslight/main.js`. The island HUD reads the resulting `--onvo-*` properties in `mosslight/style.css`. The test in `test/online.mjs` checks the reported top inset against the real toolbar on desktop and touch screens. Shared menu changes belong in `packages/onvo/player` in the ONVO monorepo.
 
 ## Play together
 
