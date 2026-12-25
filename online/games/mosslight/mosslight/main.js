@@ -837,7 +837,7 @@ export function mount(root, game) {
             if (parked.some((r, i) => r !== data.parked[i]) || parked.length !== data.parked.length)
               fresh = { ...fresh, parked };
           }
-          if (fresh !== data) return game.save(fresh);
+          if (fresh !== data) return keep(fresh);
         })
         .catch(() => {});
     }
@@ -849,6 +849,28 @@ export function mount(root, game) {
   // While a save is in flight, group the next shots by player. Resolve
   // them against one shared snapshot and send at most one score save.
   let pendingShots;
+  // Events and saves of the host share one room budget (20 a second, burst of 2, the rest is refused).
+  // Space them out, and try a refused save again while it still fits the world it was made from.
+  let wireAt = 0;
+  function paced(send) {
+    const now = performance.now(),
+      wait = Math.max(0, wireAt - now);
+    wireAt = Math.max(now, wireAt) + 70;
+    return wait ? new Promise((done) => setTimeout(done, wait)).then(send) : send();
+  }
+  async function keep(state) {
+    const base = data,
+      session = game.snapshot.session;
+    for (let tries = 0; ; tries++) {
+      try {
+        return await paced(() => game.save(state));
+      } catch (error) {
+        const stale = data !== base || game.snapshot.session !== session || !isHost() || !game.snapshot.connected;
+        if (tries >= 4 || stale) throw error;
+        await new Promise((done) => setTimeout(done, 180 + tries * 160));
+      }
+    }
+  }
   function submit(cmd, position, from) {
     const session = game.snapshot.session;
     let batch;
@@ -868,15 +890,19 @@ export function mount(root, game) {
         if (game.snapshot.session !== session || !isHost() || !game.snapshot.connected) return;
         if (batch) {
           let state = data;
+          const hits = [];
           for (const [id, shot] of batch.shots) {
             if (seat(fleet, id) >= 0) continue;
             const hit = spray(state, shot.position, shot.aim, id, team(), latest);
             if (!hit) continue;
             splashFX(hit);
-            if (game.snapshot.online) game.emit(hit).catch(() => {});
+            hits.push(hit);
             state = scoreSplash(state, hit, team()) ?? state;
           }
-          if (state !== data) await game.save(state);
+          // One message for all splashes of this batch, not one for each.
+          if (hits.length && game.snapshot.online)
+            paced(() => game.emit(hits.length === 1 ? hits[0] : { kind: 'waters', hits })).catch(() => {});
+          if (state !== data) await keep(state);
           return;
         }
         let next;
@@ -902,7 +928,7 @@ export function mount(root, game) {
           const { hit } = result;
           next = result.next;
           impact(hit);
-          if (game.snapshot.online) game.emit(hit).catch(() => {});
+          if (game.snapshot.online) paced(() => game.emit(hit)).catch(() => {});
         } else if (['mount', 'settle', 'hitch'].includes(kind)) {
           if (seat(fleet, from) >= 0) return;
           next = stableAction(data, kind, position, from, roster(), Date.now());
@@ -923,7 +949,7 @@ export function mount(root, game) {
         ) {
           next = driveAction(data, cmd, position, from, team(), latest);
         } else if (seat(fleet, from) < 0) next = apply(data, cmd, position, from, team());
-        if (next) await game.save(next);
+        if (next) await keep(next);
       })
       .catch(() => say('World changed. Try that action again.'));
   }
@@ -1728,6 +1754,8 @@ export function mount(root, game) {
     event(from, msg) {
       if (msg?.kind === 'element' && from === game.snapshot.host) impact(msg);
       if (msg?.kind === 'water' && from === game.snapshot.host) splashFX(msg);
+      if (msg?.kind === 'waters' && from === game.snapshot.host && Array.isArray(msg.hits))
+        for (const hit of msg.hits.slice(0, 16)) if (hit?.kind === 'water') splashFX(hit);
       if (msg?.kind === 'act') receive(from, msg);
     },
     sync(from, name, pose) {
