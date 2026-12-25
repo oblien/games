@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { wings } from './wings.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const palette = [0xff9f24, 0x28bfb1, 0xff658c, 0x7d80ff, 0xa9d72d, 0xf25a30, 0x24b7fa, 0xd975ed];
 const mats = new Map(),
@@ -36,6 +37,41 @@ function part(parent, x, y, z, w, h, d, c, shape = 'ball') {
   m.scale.set(w, h, d);
   parent.add(m);
   return m;
+}
+// A traveller is built from about sixty small shapes. Shapes that move together are baked into one mesh with
+// vertex colours (and one more for the parts in the player's colour), so a traveller costs about fifteen draw
+// calls. The baked shapes are the same for everybody and are made once.
+const baked = new Map();
+let paint;
+function bake(group, key, tint, keep = []) {
+  const own = group.children.filter((c) => c.isMesh && !keep.includes(c));
+  for (const tinted of [false, true]) {
+    const list = own.filter((m) => (m.material === tint) === tinted);
+    if (!list.length) continue;
+    const id = key + (tinted ? ':tint' : '');
+    if (!baked.has(id))
+      baked.set(
+        id,
+        mergeGeometries(
+          list.map((m) => {
+            m.updateMatrix();
+            // Boxes come without an index and balls with one: bring them to one form before merging.
+            const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+            if (!tinted) {
+              const c = m.material.color,
+                n = g.attributes.position.count,
+                rgb = new Float32Array(n * 3);
+              for (let i = 0; i < n; i++) rgb.set([c.r, c.g, c.b], i * 3);
+              g.setAttribute('color', new T.BufferAttribute(rgb, 3));
+            }
+            return g;
+          }),
+        ),
+      );
+    paint ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    group.add(new T.Mesh(baked.get(id), tinted ? tint : paint));
+  }
+  for (const m of own) group.remove(m);
 }
 export function actor(scene, index) {
   const root = node(scene),
@@ -118,6 +154,15 @@ export function actor(scene, index) {
   part(squirt, 0, -0.27, -0.23, 0.26, 0.56, 0.22, 0xffcb27, 'box');
   part(squirt, 0, -0.57, 0.01, 0.32, 0.23, 0.31, 0xff7041, 'box');
   part(squirt, 0, 0.16, 0.012, 0.34, 0.26, 0.35, 0x89eafd);
+  const tint = mats.get(color);
+  bake(body, 'body', tint);
+  bake(head, 'head', tint, eyes);
+  legs.forEach((leg, i) => bake(leg, 'leg' + i, tint));
+  arms.forEach((arm, i) => bake(arm, 'arm' + i, tint, [pole]));
+  bake(scarf, 'scarf', tint);
+  bake(sprout, 'sprout', tint);
+  bake(sail, 'sail', tint);
+  bake(squirt, 'squirt', tint);
   const shade = new T.Mesh(
     new T.CircleGeometry(1, 24),
     new T.MeshBasicMaterial({
