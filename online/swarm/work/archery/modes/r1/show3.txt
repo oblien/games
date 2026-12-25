@@ -1,0 +1,33 @@
+{
+  size: 3,
+  matches: 60,
+  blue: '45 %',
+  wins: '27:33:0',
+  why: { bald: 60 },
+  secs: 215,
+  'early ends': '100 %',
+  'winner score': 6,
+  'score of all': '6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6',
+  gap: 6,
+  comeback: '-',
+  'lead changes': 0,
+  'hat errors': 0,
+  'cpu us per step': 43,
+  events: {
+    'take crate': 20.9,
+    pop: 56.3,
+    defeat: 21.5,
+    dodge: 6.5,
+    cast: 2.9
+  },
+  heroes: {
+    fox: 'n 31, defeats 126, banked 0, both 126, downs 91, hits 36 %, wins 61 %',
+    hawk: 'n 40, defeats 102, banked 0, both 102, downs 84, hits 38 %, wins 68 %',
+    kite: 'n 46, defeats 94, banked 0, both 94, downs 100, hits 35 %, wins 41 %',
+    moss: 'n 45, defeats 90, banked 0, both 90, downs 100, hits 31 %, wins 56 %',
+    raven: 'n 50, defeats 91, banked 0, both 91, downs 105, hits 35 %, wins 44 %',
+    rook: 'n 45, defeats 107, banked 0, both 107, downs 115, hits 35 %, wins 42 %',
+    snowdrop: 'n 48, defeats 88, banked 0, both 88, downs 112, hits 36 %, wins 46 %',
+    wren: 'n 55, defeats 104, banked 0, both 104, downs 94, hits 33 %, wins 49 %'
+  }
+}

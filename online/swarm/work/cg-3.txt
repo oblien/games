@@ -1,0 +1,36 @@
+== {"SIZE":6} MEAN=0.7 30 4 normal
+{
+  match: '208 s playing',
+  'per player and minute': {
+    grabs: '34.3',
+    steals: '12.5',
+    slaps: '2.7',
+    'slaps on a carrier': '1.8',
+    tugs: '0.9',
+    throws: '9.9',
+    misses: '0.1'
+  },
+  'contacts with others per player and minute': '37.5',
+  'longest time without contact, mean s': '9.1',
+  'worst 5% s': '12.3',
+  'hands on the golden jug per day': '2.3',
+  'pours per bell': '5.3',
+  'good pours': '61%',
+  'poured by a rival': '33%',
+  'of these bad / good': '53% / 30%',
+  'rings changed in the last 2 s': '73%',
+  'dry pots per bell': '16%',
+  'stones per pot': '4.6',
+  'treasure / myth / plain': '37% / 9% / 54%',
+  'wish changes per stone': '0.62',
+  'lead changes': '4.4',
+  'leader after season 1 wins': '38%',
+  'after season 2': '17%',
+  scores: '53',
+  margin: '14.7',
+  ties: 1,
+  'idle share': '28%',
+  'longest idle, mean s': '6.1',
+  'carrying share': '41%',
+  'wins by place': '4 9 10 6'
+} 1100 ms per match

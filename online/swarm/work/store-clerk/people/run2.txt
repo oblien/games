@@ -1,0 +1,4 @@
+shoppers 38 s 17 draws 41076 triangles 
+others 76 s 29 draws 83578 triangles 
+hats 114 s 14 draws 38090 triangles 
+clerks 156 s 27 draws 54620 triangles 

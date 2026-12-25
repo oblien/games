@@ -1,0 +1,5 @@
+import { game } from './probe_play.mjs';
+for (const mode of ['solo', 'local', 'demo', 'practice']) { const g = await game(mode); const { i32, f64, M } = g; g.adv(5); console.log(mode, 'n', i32(M()), 'cpuMask+300', i32(M() + 300), 'difficulty+304', i32(M() + 304), 'pos', g.ath().map((a, i) => `${i}(${f64(a).toFixed(1)},${f64(a + 8).toFixed(1)})`).join(' ')); }
+const g = await game('demo'); const { i32, f64, M } = g; const sp = [], own = []; let prev = null; const keeper = { 2: [], 5: [] };
+for (let k = 0; k < 9000; k++) { g.adv(1); if (i32(M() + 24) > 0) continue; g.ath().forEach((a, i) => { const v = Math.hypot(f64(a + 16), f64(a + 24)); if (i32(a + 68) === 0 && i32(a + 84) === 0 && i32(a + 72) < 30) (i32(M() + 96) === i ? own : sp).push(v); if (i === 2 || i === 5) keeper[i].push(f64(a)); }); }
+const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)].toFixed(2); console.log('speed off ball p50/p90/p99', q(sp, .5), q(sp, .9), q(sp, .99), '| with ball', q(own, .5), q(own, .9), q(own, .99)); console.log('athlete 2 x range', q(keeper[2], .02), q(keeper[2], .98), 'athlete 5 x range', q(keeper[5], .02), q(keeper[5], .98));

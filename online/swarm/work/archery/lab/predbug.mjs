@@ -1,0 +1,5 @@
+// predictMe() keeps a scratch state whose tick never advances. Does its archer still slow down while drawing after the first shot?
+const { Sim, CFG } = await import('/tmp/claude-0/s/473610495019/scratchpad/ref/games/games/archery/src/sim.js');
+const run = advance => { const s = Sim.init({ seed: 1, players: [{ id: 'you' }, { id: 'b' }] }), p = s.players[0]; p.x = 32; p.y = 12; s.tick = 0; delete p.nextShotTick; const out = [];
+  for (const phase of ['draw 1', 'release', 'draw 2', 'release', 'draw 3']) { let sp = 0; for (let i = 0; i < 12; i++) { if (advance) s.tick++; Sim.movePlayer(s, p, { mx: 0, my: 0, ax: 1, ay: 0, ap: 0, draw: phase !== 'release' && true, ...(phase === 'release' ? { draw: false } : {}), mx: i % 2 ? 1 : -1 }, CFG.TICK); sp = Math.hypot(p.vx, p.vy); } out.push(phase + ' ' + sp.toFixed(1) + ' m/s'); s.events.length = 0; s.arrows.length = 0; } return out.join(', '); };
+console.log('scratch tick frozen (as shipped):', run(false)); console.log('scratch tick advancing (host)   :', run(true));

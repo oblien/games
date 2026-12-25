@@ -1,0 +1,8 @@
+
+6 riders, 8 matches, 24 rides
+  ride 109 s (103-120), first friend taken at 29 s, last ride 11.4 s, rider gets home 29%
+  passes per string 2.5 (p10 1, p90 5), first after 3.7 s, never passed 10%, changed hands in last 3 s 55%, first holder eaten 32%
+  per ride: shoves 19.5, bushes 2.2, bites 21.5, oles 3.6, crashes 10.1, jumps 71.1
+  per player: 11.4 contacts with others per minute, quiet spells median 3.2 s, p90 10.8 s, longest 51 s, in danger 16%, holding 10%, without control 1.0 s per ride
+  pack length at the howl median 21 m, p90 33 m
+  match: leader changes 0.88 of 2, overtaken in the last ride 50%, best player wins 50% (luck would be 17%), winner from the better half 88%, skill and rank correlate 0.25 (per ride, skill and survival 0.17), winner 23 points, players with 0 points 0%

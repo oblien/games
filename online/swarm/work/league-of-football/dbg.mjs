@@ -1,0 +1,10 @@
+import { scene } from '/home/games/online/games/league-of-football/test/powers-scene.mjs';
+const N=Math.PI, s = scene({ 0: 'kira', 1: 'zane' });
+s.put(0, { x: 0, z: 0, ult: 100 }); s.put(4, { x: 4, z: 0 });
+s.press(0, 'ult'); s.run(0.6);
+for (let i = 0; i < 8; i++) s.press(4, 'mash');
+s.run(1.5); console.log(s.b(4).status, s.b(4).immuneUntil - s.w.time);
+s.put(1, { x: 0, z: 0, skillAt: 0, yaw: N / 2 }); s.put(4, { x: 2.5, z: 0 });
+s.log.length=0;
+s.press(1, 'skill', { a: N / 2 }); s.run(0.4, { 1: { x: 1, z: 0 } });
+console.log(s.b(4).status, s.log);

@@ -1,0 +1,33 @@
+sharedcheck html: 30 files, 13.34 MB, largest assets/quant.glb 4.68 MB, assets/arena.glb 3.30 MB, assets/runner.glb 1.96 MB, game.js 840.0 KB
+  note: No cover yet (art/cover.jpg, 1600x900 JPEG of real gameplay)
+ok   sandbox is opaque (1 ms) {"origin":"null","href":"about:srcdoc","denied":"SecurityError"}
+ok   storage shim (137 ms) {"ready":{"persisted":true},"mode":"device","cookie":"","items":{"best":"42"}}
+ok   json, text, bytes (49 ms) {"bytes":180}
+ok   url in an img element (35 ms) {"kind":"blob:","size":"64x32"}
+ok   texture flag.png (1280 ms) {"image":"ImageBitmap","size":"64x32"}
+ok   texture flag.webp (143 ms) {"image":"ImageBitmap","size":"64x32"}
+ok   texture flag.jpg (552 ms) {"image":"ImageBitmap","size":"64x32"}
+ok   texture flag.avif (589 ms) {"image":"ImageBitmap","size":"64x32"}
+ok   texture flag.svg (509 ms) {"image":"HTMLImageElement","size":"64x32"}
+ok   maxTextureSize (106 ms) 
+ok   meshopt glb (124 ms) {"meshes":2,"vertices":984,"skinned":0,"textures":0,"empty":0}
+ok   webp glb (1094 ms) {"meshes":1,"vertices":3807,"skinned":0,"textures":3,"empty":0}
+ok   gltf with side files (242 ms) {"meshes":4,"vertices":4337,"skinned":0,"textures":3,"empty":0}
+ok   skinned, animated, cloned (880 ms) {"meshes":1,"vertices":27519,"skinned":1,"textures":1,"empty":0,"clips":["Armature|clip0|baselayer"],"bone":"Hips","triangles":39880}
+ok   draco without decoder explains itself (1582 ms) "arena.glb" uses Draco. Call useDraco(assets) first, or re-export it with meshopt compression.
+ok   draco glb (1168 ms) {"meshes":13,"vertices":341757,"skinned":0,"textures":0,"empty":0}
+ok   ktx2 without transcoder explains itself (140 ms) "flag.ktx2" is a KTX2 file. Call useKTX2(assets, renderer) first.
+ok   ktx2 texture and glb (717 ms) {"colours":{"top":"blue","bottom":"red","left":"blue"},"format":37808,"glb":{"meshes":1,"vertices":3,"skinned":0,"textures":1,"empty":0}}
+ok   broken ktx2 transcoder fails instead of waiting (86 ms) the KTX2 transcoder did not start (Uncaught RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 68 65 6c 6c @+0). Build with -sASSERTIONS for more info.)
+ok   preload with progress (252 ms) {"steps":14}
+ok   missing file (261 ms) Could not load "./assets/typo.glb" (Failed to fetch). Is the file copied into dist/ by build.mjs, with the same upper and lower case?
+ok   optimised glb: meshopt, quantised, webp, skinned (429 ms) {"meshes":1,"vertices":27221,"skinned":1,"textures":1,"empty":0,"size":[1.68,1.8,0.405]}
+ok   meshopt with KHR_mesh_quantization (132 ms) {"meshes":7,"vertices":416968,"skinned":0,"textures":0,"empty":0}
+result: all passed
+console:
+  error: failed to asynchronously prepare wasm: CompileError: WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 68 65 6c 6c @+0
+  error: Aborted(CompileError: WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 68 65 6c 6c @+0)
+  error: Connecting to 'http://127.0.0.1:45647/game/assets/nothing.png' violates the following Content Security Policy directive: "connect-src blob: data:". The action has been blocked.
+  error: Fetch API cannot load http://127.0.0.1:45647/game/assets/nothing.png. Refused to connect because it violates the document's Content Security Policy.
+  error: Connecting to 'http://127.0.0.1:45647/game/assets/typo.glb' violates the following Content Security Policy directive: "connect-src blob: data:". The action has been blocked.
+  error: Fetch API cannot load http://127.0.0.1:45647/game/assets/typo.glb. Refused to connect because it violates the document's Content Security Policy.

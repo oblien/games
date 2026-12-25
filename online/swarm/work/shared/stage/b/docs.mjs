@@ -1,0 +1,47 @@
+// Runs the code block of docs/stage.md exactly as printed (only the import paths are mapped).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { page, check, finish } from './run.mjs';
+import { build } from '/home/games/node_modules/esbuild/lib/main.js';
+const md = readFileSync('/home/games/online/shared/docs/stage.md', 'utf8');
+const code = md.match(/```js\n(import \{ createNet \}[\s\S]*?)\n```/)[1].replaceAll("'../../shared/", "'/home/games/online/shared/");
+const file = new URL('./docs.gen.js', import.meta.url).pathname;
+writeFileSync(file, code + "\nwindow.docsMount = mount;\n");
+const out = await build({ entryPoints: [file], bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', absWorkingDir: '/' });
+const problems = await page(async (p) => {
+  await p.addScriptTag({ content: out.outputFiles[0].text });
+  await p.evaluate(async () => {
+    window.room = lib.fakeRoom({ seats: 1, solo: true });
+    const g = room.games[0];
+    window.h = docsMount(document.getElementById('root'), g);
+    room.attach(g, h);
+    h.viewport({ width: innerWidth, height: innerHeight, insets: { top: 70, right: 0, bottom: 0, left: 0 } });
+    window.go = async (ms) => { for (let i = 0; i < ms; i += 50) await room.advance(50); };
+    await go(300);
+  });
+  const click = (re) => p.evaluate((src) => { const b = [...document.querySelectorAll('button')].find((x) => !x.closest('[inert]') && new RegExp(src, 'i').test(x.getAttribute('aria-label') || x.innerText)); if (!b) throw Error('no ' + src); b.click(); }, re.source);
+  const screen = () => p.evaluate(() => document.querySelector('.st').dataset.screen ?? 'play');
+  check('docs example: title', (await screen()) === 'title');
+  await click(/practice/);
+  check('docs example: lobby', (await screen()) === 'lobby');
+  await click(/^Teams/); await p.evaluate(() => go(300));
+  check('docs example: teams', (await p.evaluate(() => document.querySelectorAll('.st-team').length)) === 2);
+  await click(/Free for all/); await p.evaluate(() => go(300));
+  await click(/start/); await p.evaluate(() => go(4200)); await p.waitForTimeout(600);
+  check('docs example: play', (await screen()) === 'play');
+  for (let i = 0; i < 21; i++) await p.keyboard.press('Space');
+  await p.evaluate(() => go(400)); await p.waitForTimeout(500);
+  const hud = await p.evaluate(() => ({ rank: document.querySelector('.st-rank-r[data-me]')?.innerText.replace(/\s+/g, ' '), feed: document.querySelectorAll('.st-feed-l').length, timer: document.querySelector('.st-timer-v')?.innerText, ability: !!document.querySelector('.st-ab'), rows: document.querySelectorAll('.st-rank-r').length }));
+  check('docs example: 21 presses with two doubles are 23 hens', / 23$/.test(hud.rank || ''), hud);
+  check('docs example: feed, clock, button', hud.feed >= 2 && /^0:1\d$/.test(hud.timer) && hud.ability && hud.rows === 4, hud);
+  await p.screenshot({ path: '/tmp/claude-0/s/473610495019/scratchpad/work/shared/stage/shots/docs-play.jpg', type: 'jpeg', quality: 88 });
+  await p.evaluate(() => go(17000)); await p.waitForTimeout(300);
+  const late = await p.evaluate(() => ({ screen: document.querySelector('.st').dataset.screen ?? 'play', clock: document.querySelector('.st-timer-v')?.innerText }));
+  check('docs example: the round still runs shortly before its end', late.screen === 'play' && /^0:0[1-3]$/.test(late.clock || ''), late);
+  await p.evaluate(() => go(4000)); await p.waitForTimeout(2600);
+  const end = await p.evaluate(() => ({ screen: document.querySelector('.st').dataset.screen ?? 'play', ability: document.querySelectorAll('.st-ab').length, title: document.querySelector('.st-results-h')?.innerText.replace(/\s+/g, ' ').slice(0, 60) }));
+  check('docs example: results', end.screen === 'results' && end.ability === 0, end);
+  await p.screenshot({ path: '/tmp/claude-0/s/473610495019/scratchpad/work/shared/stage/shots/docs-results.jpg', type: 'jpeg', quality: 88 });
+  await p.evaluate(() => h.dispose()); await p.waitForTimeout(400);
+  check('docs example: dispose', (await p.evaluate(() => document.getElementById('root').children.length)) === 0);
+}, { label: 'stage-docs' });
+finish(problems);

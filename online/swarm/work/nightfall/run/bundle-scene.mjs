@@ -1,0 +1,3 @@
+import { build } from '/home/games/node_modules/esbuild/lib/main.js';
+await build({ stdin: { contents: "export * from '../copy/src/scene.js'; export { sprite } from '../copy/src/actors.js'; export { conductor } from '../copy/src/rules.js'; export * as layout from '../copy/src/layout.js';", resolveDir: process.cwd() }, bundle: true, format: 'esm', outfile: 'scene.bundle.mjs', logLevel: 'error',
+  plugins: [{ name: 'art', setup(b) { b.onResolve({ filter: /^onboard:art$/ }, () => ({ path: 'art', namespace: 'a' })); b.onLoad({ filter: /.*/, namespace: 'a' }, () => ({ contents: 'export default ["cover","reef","atlas"]' })); } }] });

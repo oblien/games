@@ -1,0 +1,7 @@
+import { posekit } from './posekit.mjs';
+const k = await posekit(); const { ex } = k.g; const i32 = k.i32; for (let i = 0; i < 30; i++) k.frame({ a: { 0: { x: 1, z: 1 }, 1: { x: -4, z: -4 }, 3: { x: 6, z: 2, face: -1 } }, ball: [2, 1, 0.112] });
+const L = k.last[496]; console.log('Lens', [...L.subarray(0, 24)].map(v => v.toFixed(3)).join(' ')); const B = ex.memory.buffer, D = new DataView(B);
+// owner object of an address: walk back to a header whose rtSize covers it and whose rtId is a sane class id
+const owner = (p) => { for (let q = p & ~7; q > p - 600; q -= 8) { const sz = D.getInt32(q - 4, true), id = D.getInt32(q - 8, true); if (id > 3 && id < 760 && sz > p - q && sz < 2000 && sz >= 16) return `obj ${q} rtId ${id} size ${sz} +${p - q}`; } return '?'; };
+const want = { 'eye.x focus x': 0, 'eye.y focus z': 1, 'eye.z sin pitch': 2, 'proj.x': 4, 'proj.y': 5, 'proj.z distance': 6, 'proj.w': 7, 'angle.x': 16, 'angle.y': 17 };
+for (const [n, i] of Object.entries(want)) { const v = L[i]; if (Math.abs(v) < 1e-6 || Math.abs(v) === 1) { console.log(n, v, 'skipped'); continue; } const hits = []; for (let p = 65536; p + 8 < B.byteLength; p += 8) if (Math.fround(D.getFloat64(p, true)) === v) hits.push('f64 ' + p + ' ' + owner(p)); for (let p = 65536; p + 4 < B.byteLength; p += 4) if (D.getFloat32(p, true) === v) hits.push('f32 ' + p + ' ' + owner(p)); console.log(n, v.toFixed(4), hits.slice(0, 8).join(' | ')); }

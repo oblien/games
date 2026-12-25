@@ -1,0 +1,94 @@
+{
+ "shift_seconds": {
+  "value": 300,
+  "min": 60,
+  "max": 600,
+  "step": 10,
+  "label": "Shift length (s)"
+ },
+ "rivals": {
+  "value": 4,
+  "min": 1,
+  "max": 8,
+  "step": 1,
+  "label": "Customers in the store on day 1"
+ },
+ "shelf_units": {
+  "value": 12,
+  "min": 2,
+  "max": 18,
+  "step": 1,
+  "label": "Units of each product at opening"
+ },
+ "box_units": {
+  "value": 5,
+  "min": 1,
+  "max": 10,
+  "step": 1,
+  "label": "Units in one supply box"
+ },
+ "staff": {
+  "value": 0,
+  "min": 0,
+  "max": 4,
+  "step": 1,
+  "label": "Co-worker clerks"
+ },
+ "player_speed": {
+  "value": 4.6,
+  "min": 2,
+  "max": 8,
+  "step": 0.2,
+  "label": "Clerk speed"
+ },
+ "rival_speed": {
+  "value": 3.5,
+  "min": 1.5,
+  "max": 7,
+  "step": 0.1,
+  "label": "Customer speed"
+ },
+ "shove_power": {
+  "value": 1,
+  "min": 0.3,
+  "max": 3,
+  "step": 0.1,
+  "label": "Shove power"
+ },
+ "break_speed": {
+  "value": 6.5,
+  "min": 2,
+  "max": 12,
+  "step": 0.5,
+  "label": "Speed that breaks jam, milk, eggs"
+ },
+ "zoom": {
+  "value": 1,
+  "min": 0.6,
+  "max": 1.6,
+  "step": 0.05,
+  "label": "Camera zoom"
+ },
+ "gravity": {
+  "value": 20,
+  "min": 8,
+  "max": 40,
+  "step": 1,
+  "label": "Gravity"
+ },
+ "coral": {
+  "value": "#ff6f5e",
+  "kind": "color",
+  "label": "Backdrop"
+ },
+ "floor": {
+  "value": "#fff4de",
+  "kind": "color",
+  "label": "Floor tiles"
+ },
+ "teal": {
+  "value": "#1fa7a0",
+  "kind": "color",
+  "label": "Shelving"
+ }
+}

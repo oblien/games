@@ -42,3 +42,12 @@ The scripts contain absolute paths to a session scratch folder (`/tmp/claude-0/s
 Shared modules `stage.js`, `audio.js` and `gfx.js` were still being polished when work stopped. Their tests pass (116 of 116 at 07:13).
 
 Open for the shared code: `stage.flow` does not tell the game when it changes screens itself; `online/README.md`, `ONLINE.md` and `catalog.json` are not updated.
+
+## Extra material for continuing
+
+- `shots/`: screenshots the agents took of their work, per game.
+- `work/<game>/`: the agents' helper scripts, demo pages and notes (small text files only).
+- `journals/`: the structured results every finished agent returned (designs, studies, plans), one file per workflow run.
+- `STATUS-last.md`: the manager's last status note.
+
+Not in the repo because of size (about 740 MB): baked models, rendered audio, decoded originals and the pinned ONVO copy the test kit runs against. A copy is kept on the build server in `/home/games-swarm-scratch/` (`work/`, `onvo-pin/`, `onvo-skill/`, `backup/`). Blender and the full clone of the game library were not copied: download and clone them again.

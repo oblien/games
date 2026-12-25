@@ -1,0 +1,15 @@
+import { fakeRoom } from '/home/games/online/testkit/fake-room.mjs';
+import { createNet } from '/home/games/online/shared/net.js';
+import { createRules, createClient } from '/home/games/online/games/rooftails/src/core/index.js';
+import { WORLDS, PLAYABLE } from '/home/games/online/games/rooftails/src/worlds/index.js';
+const room = fakeRoom({ seats: 3, latency: 60, jitter: 20 });
+const about = { worlds: WORLDS, playable: PLAYABLE, defaultWorld: 'village' };
+const list = room.games.map((game) => { const client = createClient(about); const net = createNet(game, { ...createRules(about), ...client.handlers }); client.bind(net, game); room.attach(game, net.handlers); return { net, client }; });
+await room.until(() => list.every((c) => c.net.phase === 'live'));
+await Promise.all([list[0].client.act('option', { key: 'world', value: 'market' }), room.advance(400)]);
+await Promise.all([list[0].client.act('start'), room.advance(6000)]);
+const L = list[2].net.shared.lobby;
+console.log('phase', L.phase, 'world', L.opts.world, 'seats', Object.keys(L.seats).length, 'players', list[2].net.players.length, 'frame me', list[1].client.update(0.016, undefined, { portrait: false }).me.role);
+await Promise.all([list[1].client.act('option', { key: 'world', value: 'village' }).then(() => console.log('BAD: guest changed options'), (e) => console.log('guest refused:', e.message)), room.advance(400)]);
+room.assertClean();
+console.log('clean');

@@ -1,0 +1,14 @@
+{
+  "game": "odbrana-3d",
+  "title": "Odbrana",
+  "category": "strategy",
+  "description": "Two mountain villages, one river, an army of straw men. Build towers, send your straw over the bridge, steal the neighbours' sheep and put goats on their roofs. Feud up to 4 against 4, or hold 48 campaign maps together.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": false,
+  "capacity": 8,
+  "min_players": 1,
+  "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" },
+  "default_locale": "en",
+  "languages": ["en"]
+}

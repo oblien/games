@@ -1,0 +1,3 @@
+rival crew 4 regular  stars 2/0/0/0  cash 0:0 0:0 of 0,0,0  shut 1
+   served 0  slips 5  storm 0  rage 0  calm 0  wait 0  npcs 2.4  idle 0.2  stuck 1  down 1  shelf 0  spill 0  blame 0  catch 2.5  thieves 0  caught 0  help 0  van 0  vanDone 0  throws 3  swish 0  burst 0.5  big 0.5  bigDone 0  animal 0  out 5  laugh 0  torn 0  say 3.5  bump 1  five 0
+4 s

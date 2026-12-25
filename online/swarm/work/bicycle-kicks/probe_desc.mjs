@@ -1,0 +1,20 @@
+import { game } from './probe_play.mjs'; import { start } from './host.mjs';
+const h = await start({ args: { mode: 'demo' } }); const { spec, ex } = h; const hex = (p, n) => Buffer.from(h.u8(p, n)).toString('hex').replace(/(.{8})/g, '$1 ');
+const wrap = (k, f) => { const o = spec[k]; spec[k] = (...a) => { const r = o ? o(...a) : h.fallback(k, a); f(a, r); return r; }; }; let on = false; const seen = new Set();
+wrap('rive_gpu_v1.pipeline_new', (a, r) => { const k = hex(a[2], a[3]); const s = `PIPE ${r}\n  A ${hex(a[0], a[1])}\n  B ${k}`; console.log(s.slice(0, 900)); });
+wrap('rive_gpu_v1.texture_new', (a, r) => console.log('TEX', r, hex(a[0], a[1])));
+wrap('rive_gpu_v1.texture_view_new', (a, r) => console.log('TEXVIEW', r, 'tex', a[0], hex(a[1], a[2])));
+wrap('rive_gpu_v1.sampler_new', (a, r) => console.log('SMP', r, hex(a[0], a[1])));
+wrap('rive_gpu_v1.canvas_new', (a, r) => console.log('CANVAS', r, a.join(',')));
+wrap('rive_gpu_v1.canvas_resize', (a, r) => console.log('CANVAS_RESIZE', a[0], a[1], a[2], hex(a[3], a[4] * 4)));
+wrap('rive_gpu_v1.canvas_color_view', (a, r) => console.log('CANVAS_VIEW', r, 'canvas', a[0], hex(a[1], a[2] * 4)));
+wrap('rive_gpu_v1.canvas_image', (a, r) => console.log('CANVAS_IMAGE', r, 'canvas', a[0]));
+wrap('rive_gpu_v1.image_view', (a, r) => console.log('IMAGE_VIEW', r, 'image', a[0], hex(a[1], a[2] * 4)));
+wrap('rive_gpu_v1.bind_group_new', (a, r) => { if (!on || seen.size < 40) { seen.add(r); console.log('BG', r, 'layout', a[0], 'B', hex(a[1], a[2]), 'T', hex(a[3], a[4]), 'S', hex(a[5], a[6])); } });
+wrap('rive_gpu_v1.pass_begin', (a, r) => { if (on) console.log('PASS', r, 'A', hex(a[0], a[1]), 'B', hex(a[2], a[3])); });
+wrap('rive_gpu_v1.pass_set_bind_group', a => { if (on) console.log('  setBG', a.slice(1, 3).join(','), hex(a[3], a[4] * 4)); });
+wrap('rive_image_v1.from_asset', (a, r) => console.log('IMAGE', r));
+wrap('rive_gpu_v1.features', (a, r) => console.log('FEATURES', a.join(',')));
+wrap('rive_gpu_v1.buffer_update', a => { if (on) console.log('  bufUpdate', a[0], 'off', a[1], 'len', a[3]); });
+wrap('rive_renderer_v1.draw_image', a => { if (on) console.log('  DRAW_IMAGE', a.join(',')); }); wrap('rive_renderer_v1.transform', a => { if (on && seen.size < 60) { seen.add('t' + seen.size); console.log('  xf', a.slice(1).map(x => +x.toFixed(3)).join(',')); } });
+h.init(); h.resize(1440, 900, 1); const R = h.newHandle('r'); for (let i = 0; i < 60; i++) h.advance(1 / 60); on = true; try { ex.host_obj_draw(h.st, h.obj, R); } catch (e) { console.log('draw threw', h.where(e)); }

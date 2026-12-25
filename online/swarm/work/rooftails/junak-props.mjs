@@ -1,0 +1,8 @@
+import fs from 'node:fs'; import {any} from './stubs.mjs'; import {sheet} from './raster.mjs';
+let s=fs.readFileSync('junak-3d.beauty.js','utf8'); const names=[...s.split('\n').slice(36360,39800).join('\n').matchAll(/^ function ([A-Za-z_$0-9]+)\(([^)]*)\)/gm)].map(m=>[m[1],m[2].split(',').length]);
+s=s.replace(/^const localSoundEffects = await Promise\.all\([\s\S]*?\n\);\n/m,'const localSoundEffects=[];\n'); const end=s.lastIndexOf('\n Dc();\n wc();'); s=s.slice(0,end)+`\n jM(); hc(); globalThis.__J={Zd,Me,f:{${names.map(n=>n[0]).join(',')}}};\n})();`;
+fs.writeFileSync('junak-lib.gen.mjs',s); await import('./junak-lib.gen.mjs'); const {Zd,f}=__J; const out=[],bad=[];
+const rng=()=>{let x=12345;return()=>(x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296;}; const num=[33,30,14,28,9,1,1,1,1];
+for(const [n,ar] of names){ for(const args of [[rng()],[rng(),any()],[rng(),any(),any()],[rng(),24],[24],[rng(),40,30,14,20,8],[rng(),any(),70],[any(),70]]){ const b=new Zd(); try{ f[n](b,...args); const t=(b.order.length+b.cutouts.length)/3; if(t<4||t>30000||b.vertices.some(v=>!Number.isFinite(v)))continue; out.push({name:n+'('+args.map(a=>typeof a==='function'?(a.name||'rng'):a).map(a=>typeof a==='number'?a:'·').join(',')+')',mesh:{pos:b.vertices,col:b.colors,cs:4,idx:b.order.length?b.order:b.cutouts}}); break; }catch(e){ if(args.length>2) bad.push(n+':'+String(e.message).slice(0,40)); } } }
+console.log('functions',names.length,'produced geometry headless:',out.length); fs.writeFileSync('junak-props.json',JSON.stringify(out.map(o=>[o.name,o.mesh.idx.length/3|0])));
+await sheet(out,'junak-props.jpg',8,200,200);

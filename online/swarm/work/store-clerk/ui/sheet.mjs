@@ -1,0 +1,20 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/home/games/package.json');
+const sharp = require('sharp');
+const m = await import('/home/games/online/games/store-clerk/src/ui/icons.js?' + Date.now());
+const { HATS, CLERK_COLORS } = await import('/home/games/online/games/store-clerk/src/data/people.js');
+const cells = [];
+const add = (s, label) => cells.push([s, label]);
+for (const k of Object.keys(m.ICON)) add(m.icon(k), k);
+for (let t = 0; t < 5; t++) add(m.thingIcon(11, t), 'box ' + t);
+HATS.forEach((h, i) => add(m.head({ color: CLERK_COLORS[i % 8], hat: i, bot: i === 0, mood: ['calm', 'proud', 'sad', 'shout', 'stun'][i % 5] }), h));
+HATS.forEach((h, i) => add(m.hatIcon(i, CLERK_COLORS[i % 8]), 'hat ' + h));
+CLERK_COLORS.forEach((c, i) => add(m.badge(i, c), 'badge' + i));
+m.EMOTES.forEach((e, i) => add(e, 'emote' + i));
+const cols = 16, S = 84, H = 100, rows = Math.ceil(cells.length / cols);
+let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${cols * S}" height="${rows * H}"><rect width="100%" height="100%" fill="#fff4de"/>`;
+cells.forEach(([s, label], i) => {
+  const x = (i % cols) * S, y = Math.floor(i / cols) * H;
+  out += `<g transform="translate(${x + 10} ${y + 6})">` + s.replace('<svg ', '<svg width="64" height="64" ') + `<text x="32" y="82" font-size="11" text-anchor="middle" font-family="sans-serif">${label}</text></g>`;
+});
+await sharp(Buffer.from(out + '</svg>')).png().toFile('/tmp/claude-0/s/473610495019/scratchpad/work/store-clerk/ui/sheet.png');

@@ -1,0 +1,6 @@
+import fs from 'node:fs'
+const O = fs.readFileSync('/tmp/claude-0/s/473610495019/scratchpad/ref/games/games/rainbow-mower/assets/index-DtPeltCS.js', 'utf8').split('\n'), r = fs.readFileSync(new URL('../port/readable.mjs', import.meta.url), 'utf8'), P = fs.readFileSync(new URL('../port/game.readable.mjs', import.meta.url), 'utf8').split('\n')
+const N = Object.fromEntries(r.match(/fromEntries\(`([^`]+)`/)[1].split('|').map((p) => p.split(' '))), e = (s) => s.replace(/\$/g, '\\$')
+const row = (a) => { const o = O.findIndex((l) => new RegExp(`^(function |var |class |  )${e(a)}(\\(| = |,$|;$)`).test(l)) + 1, p = P.findIndex((l) => new RegExp(`(^|[ ,])(function |class |var )?${N[a]}( = |\\()`).test(l) && !new RegExp(`[.(]${N[a]}\\(`).test(l)) + 1; return `${N[a]} \`${a}\` ${o}/${p}` }
+const groups = { Tables: 'rd ad sd cd ld kd Od wd nf rf af of $f', Upgrades: 'ud dd pd md hd gd vd yd bd xd Cd Td Ed', Level: 'gf uf bf yf df pf hf ff tf sf cf lf', Grass: 'Qp Xp Yp Sp wp Tp Dp Cp Op Ap Fp jp Mp Zp', Rig: 'Hd Jd Yd qd', World: 'Lf Bf Rf rp np Q Qf Kf qf Ef Cf', Effects: 'kf Pf Ff If', Materials: 'Md jd Pd Fd Ld', Shell: 'Im Qd fp km hm nd yp hp vp offlinePlatform' }
+N.offlinePlatform = 'offlinePlatform'; for (const [g, l] of Object.entries(groups)) console.log(`| ${g} | ${l.split(' ').map(row).join(' · ')} |`)

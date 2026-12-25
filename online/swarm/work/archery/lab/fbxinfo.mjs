@@ -1,0 +1,15 @@
+// What is inside the FBX files: visible meshes, bones, clips; how far the six rigs differ; raw size of the clips actually used.
+import { ROOT } from './dom-stub.mjs'; import fs from 'node:fs'; import { createRequire } from 'node:module';
+const esbuild = createRequire('/home/games/node_modules/')('esbuild'); const V = ROOT + 'src/vendor/three/';
+fs.writeFileSync('entry-fbx.mjs', `export * as T from 'three'; export { FBXLoader } from 'three/addons/loaders/FBXLoader.js';`);
+await esbuild.build({ entryPoints: ['entry-fbx.mjs'], bundle: true, format: 'esm', platform: 'neutral', outfile: 'fbx-node.mjs', plugins: [{ name: 't', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: V + 'three.module.min.js' })); b.onResolve({ filter: /^three\/addons\// }, a => ({ path: V + a.path.slice(13) })); } }] });
+const { T, FBXLoader } = await import('./fbx-node.mjs'); const names = ['Ranger', 'Rogue', 'Monk', 'Cleric', 'Warrior', 'Wizard']; const rest = [];
+const load = f => { const b = fs.readFileSync(ROOT + 'assets/' + f), t = performance.now(), o = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), 'assets/'); return [o, performance.now() - t]; };
+const clipSize = c => c.tracks.reduce((n, t) => n + t.values.length + t.times.length, 0) * 4;
+for (const n of names) { const [o, ms] = load(n + '.fbx'); let tri = 0, bones = new Set(), meshes = []; o.traverse(m => { if (m.isMesh) { const t = (m.geometry.index || m.geometry.attributes.position).count / 3; tri += t; meshes.push(m.name + ':' + t + (m.isSkinnedMesh ? '*' : '')); } if (m.isBone) bones.add(m.name); });
+  const r = {}; o.traverse(b => { if (b.isBone && !r[b.name]) r[b.name] = b.position.clone(); }); rest.push(r);
+  console.log(n.padEnd(8), 'parse', ms.toFixed(0) + 'ms', 'tri', tri, 'bones', bones.size, 'clips', o.animations.length, (o.animations.reduce((a, c) => a + clipSize(c), 0) / 1024).toFixed(0) + 'K raw |', meshes.join(' ').slice(0, 330));
+  if (n === 'Ranger') { console.log('  bones:', [...bones].join(' ')); console.log('  clips:', o.animations.map(c => c.name.split('|').pop() + ' ' + c.duration.toFixed(2) + 's').join(', ')); const need = ['Idle_Weapon', 'Run_Holding', 'Walk', 'Death', 'Roll', 'RecieveHit']; console.log('  needed clips raw', (o.animations.filter(c => need.includes(c.name.split('|').pop())).reduce((a, c) => a + clipSize(c), 0) / 1024).toFixed(0) + 'K'); } }
+const [u, ms] = load('anim/ual.fbx'); let um = 0; u.traverse(m => { if (m.isMesh) um++; }); console.log('ual.fbx parse', ms.toFixed(0) + 'ms', 'meshes', um, 'clips', u.animations.map(c => c.name.split('|').pop() + ' ' + c.duration.toFixed(2) + 's ' + (clipSize(c) / 1024).toFixed(0) + 'K').join(', '));
+for (let i = 1; i < 6; i++) { let mx = 0, who = ''; for (const b in rest[0]) if (rest[i][b]) { const d = rest[i][b].distanceTo(rest[0][b]); if (d > mx) { mx = d; who = b; } } console.log('rest offset vs Ranger', names[i], 'max', mx.toFixed(4), who, 'missing bones', Object.keys(rest[0]).filter(b => !rest[i][b]).join(',') || 'none'); }
+process.exit(0);

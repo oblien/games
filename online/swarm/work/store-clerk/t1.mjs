@@ -1,0 +1,12 @@
+import { makeRoom } from '/home/games/online/games/store-clerk/test/life-kit.mjs';
+import { placeClerk } from '/home/games/online/games/store-clerk/src/sim/state.js';
+import { spawnShopper } from '/home/games/online/games/store-clerk/src/life/shoppers.js';
+const R = makeRoom({ seed: 1, humans: 1, opts: { store: 'corner-shop', length: 'day', helpers: 'none' } });
+R.open();
+const S = R.S;
+S.life.dir.arrive = 1e9; S.life.dir.i = 99; S.life.dir.van = 0; S.life.dir.spill = S.life.dir.shelf = 1e12; S.life.noForget = true; S.round.closesAt += 600000; R.record = true;
+placeClerk(S, S.clerks[0], S.layout.w - 1.5, S.layout.d - 1.5);
+for (let i = 0; i < 5; i++) spawnShopper(S), R.step(20);
+R.until((W) => !W.npcs.length, 150);
+for (const e of R.events.filter((e) => ['sale', 'join', 'nap', 'storm', 'shut', 'close'].includes(e[1]))) console.log(e[0] | 0, e[1], JSON.stringify(e[2]));
+console.log(S.clerks[0].x, S.clerks[0].z, S.clerks[0].st, S.layout.tills.map((t) => [t.clerk.x, t.clerk.z]), S.clerks.length, S.round.phase);

@@ -1,0 +1,14 @@
+import { terrain, road, trees, woods, northProps, landmarks } from '/home/games/online/games/mosslight/src/rules/island.js';
+import { lanes, mainland } from '/home/games/online/games/mosslight/src/rules/county.js';
+let t = performance.now(), s = 0;
+for (let i = 0; i < 262144; i++) s += terrain((i % 512) * .84 - 215, Math.floor(i / 512) * .84 - 215);
+console.log('terrain 512x512', (performance.now() - t).toFixed(0), 'ms');
+t = performance.now();
+for (let i = 0; i < 262144; i++) s += lanes((i % 512) * .84 - 215, Math.floor(i / 512) * .84 - 215)[0];
+console.log('lanes 512x512', (performance.now() - t).toFixed(0), 'ms');
+t = performance.now();
+for (let i = 0; i < 65536; i++) s += road((i % 256) * .43 - 55, Math.floor(i / 256) * .43 - 55);
+console.log('road 256x256', (performance.now() - t).toFixed(0), 'ms', s > 0);
+const by = {}; for (const x of trees) by[x.kind] = (by[x.kind] ?? 0) + 1;
+console.log('home trees', trees.length, by, 'woods', woods.length, 'north', northProps.length);
+console.log('landmarks', landmarks.map(([x, z, r, n]) => n + ' y ' + terrain(x, z).toFixed(2)).join(', '));

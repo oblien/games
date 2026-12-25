@@ -1,0 +1,3 @@
+import { makeTree, makeBush, makeRock, makeGrass, makeFlower } from '/home/games/online/shared/gfx.js';
+for (const kind of ['round', 'pine', 'birch', 'palm', 'dead']) { const t = performance.now(); const g = makeTree({ kind }); console.log(kind, g.attributes.position.count, 'verts', g.index.count / 3, 'tris', (performance.now() - t).toFixed(1) + 'ms'); }
+for (const [n, f] of Object.entries({ makeBush, makeRock, makeGrass, makeFlower })) { const t = performance.now(); const g = f(); console.log(n, g.attributes.position.count, 'verts', g.index.count / 3, 'tris', (performance.now() - t).toFixed(1) + 'ms'); }

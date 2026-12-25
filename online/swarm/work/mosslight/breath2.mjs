@@ -1,0 +1,10 @@
+import { bare } from '/home/games/online/games/mosslight/test/harness.mjs';
+import { shrines } from '/home/games/online/games/mosslight/src/rules/dragon-lands.js';
+import { validPose } from '/home/games/online/games/mosslight/src/rules/island.js';
+import { castAt } from '/home/games/online/games/mosslight/src/rules/dragon-world.js';
+const b = bare({ people: 1 }); b.run(0.5); const q = b.seat(0), s = shrines[0];
+console.log(JSON.stringify(s), JSON.stringify(q.body));
+Object.assign(q.body, { x: s.x + 14, z: s.z, y: (s.y ?? 0) + 6, dragon: s.type ?? 0, flying: true, grounded: false, fire: true, armed: true, aim: Math.atan2(-14, 0), pitch: -0.3 });
+console.log('valid', validPose({ ...q.body, speed: 0 }), 'lock', q.st.lock, 'tank', q.st.tank, 'form', q.st.form, 'here', q.here, 'cool', q.clock.cool);
+const r = castAt(b.state.world, { ...q.body, speed: 0 }, q.body.aim, -0.3, q.id, [q.id], [q.id], () => q.body, 500); console.log('cast', JSON.stringify(r)?.slice(0, 300));
+b.run(0.2); console.log(b.fx.length, JSON.stringify(b.fx).slice(0, 300), q.breathAt, q.st.tank);

@@ -1,0 +1,21 @@
+[
+ {"size":"phone","start":{"world":"market"},"shots":[
+   {"out":"p1-title","wait":900},
+   {"out":"p2-dock","debug":{"screen":"dock"},"wait":500},
+   {"out":"p3-prop","debug":{"screen":"","touch":true},"set":{"role":"hider","phase":"hunt","script":false,"kind":"barrel"},"wait":2300},
+   {"out":"p4-role","set":{"role":"hider","phase":"role"},"wait":700},
+   {"out":"p5-score","set":{"role":"hider","phase":"score"},"wait":2200},
+   {"out":"p6-podium","set":{"role":"hider","phase":"podium"},"wait":1300},
+   {"out":"p7-reveal","set":{"role":"hider","phase":"reveal"},"wait":1000},
+   {"out":"p8-tail","set":{"role":"patrol","phase":"tail"},"wait":2200},
+   {"out":"p9-looks","set":{"role":"yard","phase":"lobby"},"debug":{"open":"looks"},"wait":600}
+ ]},
+ {"size":"desktop","start":{"world":"village"},"shots":[
+   {"out":"d1-title","wait":900},
+   {"out":"d2-dock","debug":{"screen":"dock"},"wait":500},
+   {"out":"d3-patrol","debug":{"screen":""},"set":{"role":"patrol","phase":"hunt","script":true},"play":[0,6,8],"wait":600},
+   {"out":"d4-prop","set":{"role":"hider","phase":"hunt","script":false,"kind":"barrel"},"wait":2300},
+   {"out":"d5-score","set":{"role":"hider","phase":"score"},"wait":2200},
+   {"out":"d6-podium","set":{"role":"hider","phase":"podium"},"wait":1300}
+ ]}
+]

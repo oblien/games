@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"347b6e629f73098e129defae6a2a85bef11b1d7fbcd2c07ec4d702c429f9ab81"}
+{"type":"started","key":"v2:2c6686d71432e0f884e6598d3b0ebea5e0ee18664da7730b0ca03ba578511879","agentId":"a723072d0e415d733","label":"katun-3d:core","phase":"Build"}
+{"type":"started","key":"v2:792969a01bf91c24da7c033332b4169144e188933a9cd22019e56a4cd075206b","agentId":"a97853adc6e97925f","label":"katun-3d:content","phase":"Build"}
+{"type":"started","key":"v2:468fab0ab787f5379b4f39898e914b4c71b1d3a41973851951d0add1af112bc5","agentId":"a0b6cd258f41d596e","label":"katun-3d:world","phase":"Build"}
+{"type":"started","key":"v2:cdabe90bbe3051139c15c3e9a73380557e23b736b46e7a5b6a82609999ad5fb9","agentId":"aefa6923773e2ec03","label":"katun-3d:actors","phase":"Build"}
+{"type":"started","key":"v2:baefa43f211f1f478b80d4d6fd6f0d0a15fc8246f08137d061c7fe83ad83aa00","agentId":"ac0804781c875133a","label":"katun-3d:ui","phase":"Build"}

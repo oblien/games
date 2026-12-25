@@ -1,0 +1,16 @@
+level 1 field true scenery true
+level 6 field true scenery true
+level 13 field true scenery true
+level 26 field true scenery true
+pickups equal across clients: false
+8 saws level 12 half 1.3 dmg 1000000 equal true { cuts: 3809, hash: '4ba0102478b7',  }
+8 saws level 26 half 1.3 dmg 1000000 equal true { cuts: 3332, hash: '689b94fd3cd7',  }
+8 saws level 26 half 4 dmg 5 equal true { cuts: 0, hash: '4abcdd3c3c71',  }
+regrow: cut 303 standing after cut 1114 after 120 s 1417 of 1417
+dmg 1 2 4 6 10 15 22 33 47 68 97 136 191
+width 2.60 3.05 3.50 3.95 4.40 4.85 5.30 5.75 6.20 6.65 7.10 7.55 8.00
+pack 108 162 216 270 324 378 432 486
+cost power 400 740 1400 2500 4700 8700 16000 30000 55000 100000 | width 550 890 1400 2300 3800 6100 9900 16000 26000 42000 | pack 100 140 180 250 330 450 610 820 1100 1500 | strength 450 770 1300 2200 3800 6400 11000 18000 31000 53000 | speed 8000 55000 300000 1500000
+full-pack speed 0.35 0.415 0.48 0.545 0.61 0.675 0.74 0.805 0.87 0.935 1 | speed mult 1 1.1 1.2 1.3 1.4
+hp Meadow:1hp/1c/1carry Sunny:3hp/4c/4carry Blossom:8hp/11c/3carry Frost:20hp/30c/4carry Royal:50hp/80c/5carry Ember:125hp/210c/8carry Prism:300hp/550c/14carry
+save default {"version":2,"coins":0,"powerLevel":0,"widthLevel":0,"packLevel":0,"strengthLevel":0,"speedLevel":0,"totalCoins":0,"totalCut":0,"bestMultiplier":1,"playSeconds":0,"discovered":[false,false,false,false,false,false,false],"level":0,"stars":[],"shake":true,"x":0,"z":0,"muted":false,"musicOn":true}

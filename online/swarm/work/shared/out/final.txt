@@ -1,0 +1,12 @@
+final-desktop-high started 15031ms, total 39783ms {"drawMs":22413,"build":3612,"level":"high","calls":139,"triangles":442409,"programs":29,"textures":14,"size":"1280x720@1.00","buffer":"1280x720"}
+[slots] work/shared/snap.mjs waiting for a browser slot, 1 ahead
+[slots] work/shared/snap.mjs waiting for a browser slot, 0 ahead
+  [final-desktop-ultra] demo never started: page.waitForFunction: Timeout 40000ms exceeded.
+FAILED Browser time limit of 58 s reached (work/shared/snap.mjs)
+  [final-phone-medium] demo never started: page.waitForFunction: Timeout 40000ms exceeded.
+FAILED Browser time limit of 58 s reached (work/shared/snap.mjs)
+[slots] work/shared/snap.mjs waiting for a browser slot, 0 ahead
+[slots] work/shared/snap.mjs waiting for a browser slot, 0 ahead
+[slots] work/shared/snap.mjs waiting for a browser slot, 0 ahead
+FAILED Browser time limit of 58 s reached (work/shared/snap.mjs)
+done

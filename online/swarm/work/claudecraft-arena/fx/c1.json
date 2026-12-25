@@ -1,0 +1,4 @@
+[{"id":"warrior.smash","at":0.47,"far":3.6},{"id":"shaman.smash","at":0.36,"far":4},{"id":"rogue.smash","at":0.27,"far":2.4},
+{"id":"mage.smash","at":0.42,"far":5},{"id":"paladin.smash","at":0.45,"far":3},{"id":"mage.big","at":0.9,"far":6,"view":"game"},
+{"id":"warrior.big","at":1.2,"far":3.5},{"id":"shaman.big","at":1.68,"far":7},{"id":"paladin.big","at":1.8,"far":6},
+{"id":"mage.mark","at":0.2,"far":8},{"id":"warrior.dash","at":0.22,"far":7},{"id":"warrior.smash","at":0.45,"far":4,"view":"game"}]

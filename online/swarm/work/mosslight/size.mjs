@@ -1,0 +1,10 @@
+import { Motion, Status, Snapshot, encode, decode, stamp, unstamp, LIMIT, KINDS } from '/home/games/online/games/mosslight/src/core/protocol.js';
+const m = { t: 5000, ack: 3, mode: 'car', x: 123.456, y: 12.34, z: -300.12, yaw: 1.2, aim: -2, pitch: 0.4, vx: 12, vy: -3, vz: 40, grounded: true, fire: true, armed: true, grab: 5, prank: 2, emote: 3 };
+const st = { form: 'duck', scale: 1, drops: 2, team: 2, role: 1, pace: 0.7, lock: 5, gun: 1, tank: 12, prank: 3, carry: 1, holder: 15, score: 87 };
+const seat = (i, worst) => ({ i, m: { ...m, car: worst ? { id: 3, steer: 0.5, slip: 1, throttle: 1 } : null, dragon: null }, s: { ...st, push: worst ? { n: 3, x: 12, y: 6, z: -4 } : null, warp: worst ? { n: 2, x: 1, y: 2, z: 3, yaw: 1 } : null } });
+const ent = (i) => ({ id: i, kind: 15, x: 100.12, y: 4.8, z: 38.2, yaw: 1, state: 2, value: 200, owner: 15 });
+const size = (seats, ents, worst) => encode(Snapshot, { seats: Array.from({ length: seats }, (_, i) => seat(i, worst)), ents: Array.from({ length: ents }, (_, i) => ent(i)), nums: [100, 64, 51, 3, 2, 1, 99, 1000] }).length;
+console.log('motion', encode(Motion, m).length, 'car', encode(Motion, seat(0, 1).m).length, 'kinds', KINDS.length);
+console.log('snapshot chars: 2 seats 10 ents', size(2, 10), '| 8 seats 20 ents', size(8, 20), '| 8 seats 40 ents', size(8, 40), '| worst 8 seats 48 ents, all pushed, warped, in cars', size(8, LIMIT.ents, 1));
+const d = decode(Snapshot, encode(Snapshot, { seats: [seat(0, 1)], ents: [ent(5)], nums: [1, 700] })); console.log(JSON.stringify(d).slice(0, 900));
+for (const [a, now] of [[1000, 1200], [272900, 273300], [273300, 272900], [9e6, 9e6 + 3000]]) console.log(a, now, unstamp(stamp(a), now).toFixed(1));

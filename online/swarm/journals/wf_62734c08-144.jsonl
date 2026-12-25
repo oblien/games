@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"fdb73e2711cbc8c0ef0afe6a8201925667dfdfee26f0ec50630464395963d36c"}
+{"type":"started","key":"v2:b1659ff62c141a84d3d51f51719932d2bbaf3bdc353951887b30d00fdc6f42a2","agentId":"abf3503ca8b72d500","label":"mosslight:core","phase":"Build"}
+{"type":"started","key":"v2:5945657101a30cc0673958286966bf03df57dab811d8fd709805d970fd8ed1a4","agentId":"a6d00ea7788e47329","label":"mosslight:events","phase":"Build"}
+{"type":"started","key":"v2:b3f17e2dc3f65c89610b95301bd4204989030666f29153544d4db0633a90affa","agentId":"a5b81413c3d45b0ad","label":"mosslight:play","phase":"Build"}
+{"type":"started","key":"v2:99b9dff43d30f967baf30942d7c084b41b1e4604bf3345fc20e2b8be5018c7c9","agentId":"afbeae2081df583d9","label":"mosslight:world","phase":"Build"}
+{"type":"started","key":"v2:a2a809f1b100f46f00fa2918c564061c10ba15c0f7ed79917387d914bf28788a","agentId":"a4fd5de51e6d77b95","label":"mosslight:cast","phase":"Build"}

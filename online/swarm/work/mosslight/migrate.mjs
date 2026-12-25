@@ -1,0 +1,7 @@
+// Does an old raw save survive the first start of net.js, solo? Is it saved again in solo?
+import { createNet } from '/home/games/online/shared/net.js'; import { fakeRoom } from './fake-room-strict.mjs';
+const G = '/home/games/online/games/mosslight/mosslight/'; const I = await import(G + 'island.js'), D = await import(G + 'drive.js');
+const old = { ...I.empty(), picked: [1, 2, 3], blocks: [[2, 3, 0, 1]] };
+for (const soloCheckpoint of [false, true]) for (const reads of [false, true]) { const room = fakeRoom({ seats: 1, solo: true, data: old }); const g = room.games[0]; await Promise.all([g.save(old), room.advance(50)]);
+  const seen = JSON.stringify(g.snapshot.data)?.slice(0, 40); let called = ''; const net = createNet(g, { soloCheckpoint, init: () => { called += 'init '; const d = g.snapshot.data; return { w: reads && d && I.valid(d) && D.countyValid(d) ? d : I.empty() }; }, restore: (a) => { called += 'restore '; return { w: a.w }; }, checkpoint: (s) => ({ w: s.w }), step() {}, snapshot: () => 0, action: (s) => { s.w = { ...s.w, beat: 1 }; return 1; } });
+  room.attach(g, net.handlers); await room.advance(500); net.act('x'); await room.advance(6000); console.log('soloCheckpoint', soloCheckpoint, '| init reads old save', reads, '| snapshot.data', seen, '| called', called, '| shards kept', net.state.w.picked.length, '| saved afterwards', g.snapshot.data?.net === 1); net.dispose(); }

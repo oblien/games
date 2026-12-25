@@ -1,0 +1,5 @@
+import * as R from './recipe.mjs';
+// walk the content and list every human-readable string that is not half of a [cnr, en] pair
+const seen = new Map(); const walk = (v, p, pair) => { if (typeof v === 'string') { if (!pair && /[A-Za-zČĆŽŠĐčćžšđ]{4,}/.test(v) && !/^#|^[a-z]+$/.test(v)) { const k = p.replace(/\d+/g, 'N'); if (!seen.has(k)) seen.set(k, []); seen.get(k).push(v); } return; } if (Array.isArray(v)) { const two = v.length === 2 && v.every(x => typeof x === 'string'); v.forEach((x, i) => walk(x, p + '[' + i + ']', two)); return; } if (v && typeof v === 'object') for (const k in v) if (!['roads', 'sites', 'path'].includes(k)) walk(v[k], p + '.' + k, false); };
+for (const k of ['levels', 'towers', 'heroes', 'kinds', 'vows', 'weather', 'bosses', 'schools', 'regions']) walk(R[k], k, false);
+for (const [k, v] of seen) console.log(k.padEnd(34), v.length, '|', v.slice(0, 3).join(' | ').slice(0, 150)); console.log('level keys', Object.keys(R.levels[0]).join(), '| hero', Object.keys(R.heroes[0]).join(), '| region', Object.keys(R.regions[0]).join(), JSON.stringify(R.regions.map(r => r.name ?? r.title)).slice(0, 400));

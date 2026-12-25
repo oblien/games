@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"5284fae537718f2368e6aa2489cccc3166ac42121425d3a3e9944d8cec906259"}
+{"type":"started","key":"v2:214c7dfc8d4c81ef2337a3b7381bf45491a88cd4da76b8f7b5b3706cc0ed7f1f","agentId":"a23bfb26e56d6121d","label":"rooftails:core","phase":"Build"}
+{"type":"started","key":"v2:563df8ce6ed0f170fc0d45627873d3ea2381958c135f67cdd5f925306f78568a","agentId":"ab5e6dc9467c93ab9","label":"rooftails:view","phase":"Build"}
+{"type":"started","key":"v2:24f32d789a641268f030390910e742ec295ef2de7d72665aec0a82c7aa77a671","agentId":"a4054e982a5a294c8","label":"rooftails:market","phase":"Build"}
+{"type":"started","key":"v2:2345bc88733f2be0ef48de5083904b33a198dfe7a2c4bfa5c66feb17db0998d0","agentId":"a29d56430d61c6e5b","label":"rooftails:village","phase":"Build"}
+{"type":"started","key":"v2:037e1ada0ee702b7aeb263dfeab4af6102f6def477544a64d2adbb8be759ab9c","agentId":"a1f96b35f2c8c9275","label":"rooftails:ui","phase":"Build"}

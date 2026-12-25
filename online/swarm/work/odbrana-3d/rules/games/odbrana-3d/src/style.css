@@ -1,0 +1,8 @@
+/* Owner: package "ui" */
+@font-face { font-family: Vollkorn; src: url(./fonts/1.woff2) format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: Vollkorn; src: url(./fonts/2.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Source; src: url(./fonts/3.woff2) format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: Source; src: url(./fonts/4.woff2) format('woff2'); font-weight: 200 900; font-display: swap; }
+.od-bar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: min(96%, 900px); pointer-events: auto; }
+.od-bar button { min-height: 44px; padding: 0 12px; border: 2px solid #4a2c18; border-radius: 10px; background: #f3e2bd; color: #2c1a10; font: 700 15px Vollkorn, serif; }
+.od-bar button:disabled { opacity: 0.5; }

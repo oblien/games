@@ -1,0 +1,6 @@
+{"jobs":[
+ {"set":{"world":"market","role":"patrol","x":0.5,"z":11.5,"yaw":0,"pitch":-6},"before":1,"run":0.1,"out":"v3-b1"},
+ {"set":{"role":"hider","x":4.6,"z":8.6,"yaw":10,"pitch":-10},"before":1,"run":0.1,"out":"v3-b2"},
+ {"set":{"role":"hider","kind":"barrel","x":0.5,"z":5.5,"yaw":0,"pitch":-12},"controls":{"move":{"x":0,"y":-1,"mag":1}},"before":0.6,"run":0.1,"out":"v3-b3","eval":"[D.last.me.x,D.last.me.z,D.last.camera]"},
+ {"set":{"role":"patrol","x":0.5,"z":3,"yaw":0,"pitch":-6},"before":0.5,"cam":{"x":0.9,"y":0.75,"z":1.2,"yaw":168,"pitch":-8,"fov":38},"run":0.05,"out":"v3-b4"}
+]}

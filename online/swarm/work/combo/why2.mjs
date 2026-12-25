@@ -1,0 +1,15 @@
+import { openLab } from '/home/games/online/testkit/lab.mjs';
+const t = Date.now(), T = (m) => console.log(((Date.now() - t) / 1000).toFixed(1) + 's', m);
+const lab = await openLab({ game: process.cwd(), players: 2, view: ['wide', 'phone'], draw: 'first', latency: 40, jitter: 15, seconds: 55 });
+T('open ' + JSON.stringify(lab.timings));
+const [a, b] = lab.players, state = async (m) => { for (const p of lab.players) T(m + ' p' + p.index + ' ' + await p.eval(() => window.__screen() + ' ' + window.__net.phase + ' ' + window.__net.players.length + ' ' + window.__net.leaveReason) + ' closes=' + JSON.stringify(p.closes)); };
+for (const p of lab.players) await p.until(() => window.__screen?.() === 'lobby');
+await state('before shots');
+let s = Date.now(); await Promise.all([a.shot('shots/w-a.jpg'), b.shot('shots/w-b.jpg')]); T('shots took ' + (Date.now() - s));
+await state('after shots');
+await b.page.waitForTimeout(1500); await state('later');
+const ready = b.frame.getByRole('button', { name: /ready/i }).first();
+T('ready buttons ' + await b.frame.getByRole('button', { name: /ready/i }).count());
+await ready.tap({ timeout: 6000 }).then(() => T('tapped'), (e) => T('tap failed ' + e.message.split('\n').slice(0, 12).join(' | ')));
+await state('after tap');
+await lab.close();

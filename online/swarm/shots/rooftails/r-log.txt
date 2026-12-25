@@ -1,0 +1,16 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.screenshot: Timeout 30000ms exceeded.
+Call log:
+[2m  - taking page screenshot[22m
+[2m  - waiting for fonts to load...[22m
+
+    at shot (/home/games/online/testkit/browser.mjs:125:14)
+    at async file:///home/games/online/games/rooftails/tools/shot.mjs:32:17 {
+  log: [ '  - taking page screenshot', '  - waiting for fonts to load...' ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.18.0

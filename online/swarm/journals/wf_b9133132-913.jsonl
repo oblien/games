@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"f1f09c3f0f7d7086beac50badd3a6adea04d7b9f6c753ce327530e1aa36ba007"}
+{"type":"started","key":"v2:7e817c0f2be7d4bdb8c724930d30225baebdbe7b8af03ec991d42e933512f944","agentId":"a8301eaaeeb2c41c6","label":"claudecraft-arena:core","phase":"Build"}
+{"type":"started","key":"v2:0a14c31a78d6955e138d3c7ee2c0369db83ced342f7e68e3aae3def3430172f0","agentId":"a854eb88a63d98636","label":"claudecraft-arena:world","phase":"Build"}
+{"type":"started","key":"v2:ef8431b1539111683930e282d15520a90c11ce57a6045b315232130c43931dbb","agentId":"adaa6eacb61567def","label":"claudecraft-arena:fighters","phase":"Build"}
+{"type":"started","key":"v2:b782f1d9d8eaca1bc245828a341040cbf5683bbea09b12b1fd693f63309e84ae","agentId":"a2973b310975c9588","label":"claudecraft-arena:fx","phase":"Build"}
+{"type":"started","key":"v2:a269e144399dc90ddb94d76aef8c370a82b3d214f0a6fc49a0d02300261471eb","agentId":"a5a2a52b9c5537495","label":"claudecraft-arena:ui","phase":"Build"}

@@ -1,0 +1,40 @@
+import fs from 'node:fs'; import path from 'node:path';
+import { withBrowser } from '/home/games/online/testkit/browser.mjs';
+const A = '/tmp/claude-0/s/473610495019/scratchpad/ref/games/games/archery/', here = path.dirname(new URL(import.meta.url).pathname);
+const mime = { '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wasm': 'application/wasm' };
+const html = `<!doctype html><style>*{margin:0}canvas{position:absolute;inset:0;width:100%;height:100%}</style><canvas id=gl></canvas><canvas id=hud></canvas><script src="war.js"></script>`;
+await withBrowser(async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1120, height: 630 } });
+  page.on('console', m => /error|warn/.test(m.type()) && console.log(m.type(), m.text().slice(0, 400)));
+  page.on('pageerror', e => console.log('PAGEERROR', String(e.stack).slice(0, 700)));
+  await page.route('**/*', r => { const p = decodeURIComponent(new URL(r.request().url()).pathname);
+    if (p === '/') return r.fulfill({ contentType: 'text/html', body: html });
+    const f = p === '/war.js' ? here + '/war.js' : /arena\.glb$/.test(p) ? '/tmp/claude-0/s/473610495019/scratchpad/work/archery/lab/decoded/arena.glb' : A + p.slice(1);
+    if (!fs.existsSync(f)) { console.log('404', p); return r.fulfill({ status: 404, body: '' }); }
+    r.fulfill({ body: fs.readFileSync(f), contentType: mime[path.extname(f)] || 'application/octet-stream' }); });
+  await page.goto('http://archery.test/');
+  const out = await page.evaluate(async () => {
+    const { THREE, createWar, createCosmetics, createProfile, bus, loadCharacters, styleScene, W, gfx, viewMode, input, createPost, skyDome } = X, T = performance.now(), log = [];
+    const lap = n => log.push(n + ' ' + Math.round(performance.now() - T));
+    const gl = document.getElementById('gl'), hud = document.getElementById('hud'), w = innerWidth, h = innerHeight;
+    const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, preserveDrawingBuffer: true });
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.info.autoReset = false; renderer.shadowMap.autoUpdate = false;
+    renderer.setSize(w, h, false); hud.width = w; hud.height = h;
+    const ctx = { THREE, renderer, view: { w, h, dpr: 1 }, hud: { canvas: hud, g: hud.getContext('2d') }, bus, input, isTouch: false, testMode: false };
+    ctx.profile = createProfile(bus, null); ctx.cosmetics = createCosmetics(ctx); lap('cosmetics');
+    await loadCharacters(); lap('characters');
+    const war = createWar(ctx); lap('arena'); await new Promise(r => setTimeout(r, 2500)); lap('kit');
+    const post = createPost(renderer, ctx); styleScene(war.scene);
+    const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer); skyDome(s, 50, '#286898', '#d1e2ea', '#8d8468'); s.children[0].material.color?.setScalar(0.5);
+    const env = pm.fromScene(s, 0.02).texture; pm.dispose(); war.scene.environment = env; war.scene.traverse(o => { if (o.isHemisphereLight) o.intensity *= 0.86; }); lap('env');
+    viewMode.third = true; war.enter({ difficulty: 'normal' }); war.resize(w, h);
+    const t0 = performance.now(); let worst = 0; for (let i = 0; i < 150; i++) { const a = performance.now(); war.update(1 / 30); war.afterRender(1 / 30); worst = Math.max(worst, performance.now() - a); } lap('150 updates, worst ' + Math.round(worst));
+    renderer.info.reset(); renderer.shadowMap.needsUpdate = true; post.render(war.scene, war.camera); const px = new Uint8Array(4); renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); lap('frame 1');
+    log.push('calls ' + renderer.info.render.calls + ' tris ' + renderer.info.render.triangles + ' programs ' + renderer.info.programs.length + ' tier ' + gfx.tier);
+    window.__again = () => { const t = performance.now(); war.update(1 / 60); war.afterRender(1 / 60); renderer.shadowMap.needsUpdate = false; post.render(war.scene, war.camera); renderer.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); return Math.round(performance.now() - t); };
+    return log;
+  });
+  console.log(out.join('\n'));
+  await page.screenshot({ path: here + '/orig180.jpg', type: 'jpeg', quality: 85 });
+  console.log('second frame ms', await page.evaluate(() => window.__again()));
+}, { seconds: 170, label: 'archery-td' });

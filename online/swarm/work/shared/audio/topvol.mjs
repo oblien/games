@@ -1,0 +1,5 @@
+// Do existing recipes of the games carry a top-level volume (today without effect)?
+const mods = { archery: ['/home/games/online/games/archery/src/ui/sound.js', 'SOUNDS'], rooftails: ['/home/games/online/games/rooftails/src/audio/recipes.js', 'RECIPES'], store: ['/home/games/online/games/store-clerk/src/ui/soundmap.js', 'SOUNDS'] };
+for (const [game, [file, key]] of Object.entries(mods)) {
+  try { const m = await import(file); const t = m[key]; const rows = Object.entries(t).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && !v.url && v.volume !== undefined).map(([k, v]) => k + '=' + v.volume + (v.use ? '(use)' : v.layers ? '(layers)' : '(flat)')); console.log(game, Object.keys(t).length, 'sounds, top-level volume without file:', rows.join(' ') || 'none', '| vary odd:', Object.entries(t).filter(([, v]) => v?.vary !== undefined && !Array.isArray(v.vary)).map(([k]) => k).join(' ') || 'none', '| arrays:', Object.entries(t).filter(([, v]) => Array.isArray(v)).map(([k]) => k).join(' ') || 'none'); } catch (e) { console.log(game, e.message.slice(0, 200)); }
+}

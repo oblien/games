@@ -1,0 +1,15 @@
+import { createAudio } from '/home/games/online/shared/audio.js';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+window.errors = [];
+addEventListener('unhandledrejection', (e) => window.errors.push('rejection ' + String(e.reason && e.reason.message || e.reason)));
+addEventListener('securitypolicyviolation', (e) => window.errors.push('CSP ' + e.violatedDirective + ' ' + e.blockedURI));
+function wavBytes(seconds, freq) { const n = Math.round(22050 * seconds), b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.sin((i * 2 * Math.PI * freq) / 22050) * 9000, true); return b; }
+// the ONVO packaging answers plain string paths from the archive
+const files = { './assets/hit.wav': wavBytes(0.4, 600), './assets/song.wav': wavBytes(3, 300), './assets/long.wav': wavBytes(4, 900) };
+const real = window.fetch;
+window.fetch = (path, o) => (typeof path === 'string' && files[path] ? Promise.resolve(new Response(files[path], { headers: { 'content-type': 'audio/wav' } })) : real(path, o));
+let meter; const connect = AudioNode.prototype.connect;
+AudioNode.prototype.connect = function (to, ...r) { if (to === this.context.destination && this instanceof GainNode) { meter = this.context.createAnalyser(); meter.fftSize = 8192; connect.call(this, meter); } return connect.call(this, to, ...r); };
+const listen = () => { const x = new Float32Array(8192); meter.getFloatTimeDomainData(x); const f = new Float32Array(4096); meter.getFloatFrequencyData(f); let k = 0; for (let i = 0; i < 4096; i++) if (f[i] > f[k]) k = i; return `${Math.sqrt(x.reduce((a, v) => a + v * v, 0) / 8192).toFixed(3)} rms, ${Math.round((k * meter.context.sampleRate) / 8192)} Hz`; };
+const audio = (window.audio = createAudio({ space: 'none', sounds: { hit: './assets/hit.wav' }, music: { song: { url: './assets/song.wav', loopStart: 0.5, loopEnd: 2.5 }, long: { url: './assets/long.wav', stream: true }, gen: 'cozy' } }));
+window.report = async () => { const out = {}; await wait(500); out.hit = audio.play('hit', { vary: false }).playing; await wait(230); out.hitLevel = listen(); await wait(500); out.quiet = listen(); audio.music.play('song', { fade: 0.05 }); await audio.music.ready; await wait(600); out.song = listen(); audio.music.play('long', { fade: 0.2 }); await audio.music.ready; await wait(900); out.stream = listen(); audio.music.play('gen', { fade: 0.2, intensity: 0.8 }); await audio.music.ready; await wait(900); out.generated = listen(); audio.muffle(1); audio.music.stop(0.1); await wait(500); out.stopped = listen(); audio.dispose(); out.errors = window.errors; return out; };

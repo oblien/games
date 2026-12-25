@@ -1,0 +1,14 @@
+import { DRAWN, svg, shield, hatArt } from '/home/games/online/games/katun-3d/src/ui/icons.js';
+import { HOUSES } from '/home/games/online/games/katun-3d/src/data/rules.js';
+import { createRequire } from 'node:module';
+const sharp = createRequire('/home/games/package.json')('sharp');
+const names = Object.keys(DRAWN), cell = 84, cols = 12, rows = Math.ceil(names.length / cols) + 2;
+let out = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cols * cell + '" height="' + rows * cell + '"><rect width="100%" height="100%" fill="#6d4a22"/>';
+names.forEach((n, i) => { const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; out += '<svg x="' + (x + 16) + '" y="' + (y + 8) + '" width="52" height="52" viewBox="0 0 24 24" fill="#fbe7b8" color="#fbe7b8">' + DRAWN[n] + '</svg><text x="' + (x + 42) + '" y="' + (y + 76) + '" font-size="12" fill="#fff" text-anchor="middle" font-family="sans-serif">' + n + '</text>'; });
+const y0 = (rows - 2) * cell;
+HOUSES.forEach((h, i) => (out += shield(h).replace('<svg ', '<svg x="' + (i * cell + 16) + '" y="' + (y0 + 14) + '" width="52" height="60" ')));
+for (let i = 0; i < 8; i++) out += hatArt(i).replace('<svg ', '<svg x="' + ((i + 3.5) * cell) + '" y="' + (y0 + 10) + '" width="72" height="72" ');
+['sheep', 'hay', 'shove', 'throw', 'shout', 'wolf', 'gate', 'milk', 'fire', 'eagle', 'ram', 'sun'].forEach((n, i) => (out += '<svg x="' + (i * 40 + 16) + '" y="' + (y0 + cell + 20) + '" width="22" height="22" viewBox="0 0 24 24" fill="#fbe7b8" color="#fbe7b8">' + DRAWN[n] + '</svg>'));
+out += '</svg>';
+await sharp(Buffer.from(out.replaceAll('currentColor', '#fbe7b8').replaceAll(/rgb\((\d+) (\d+) (\d+)\/([\d.]+)\)/g, 'rgba($1,$2,$3,$4)'))).png().toFile('/tmp/claude-0/s/473610495019/scratchpad/work/katun-3d/ui/sheet.png');
+console.log(names.length);

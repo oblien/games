@@ -1,0 +1,10 @@
+import { fakeRoom, play, sit } from './kit.mjs';
+const room = fakeRoom({ seats: 2, latency: 60, jitter: 20 });
+const list = room.games.map((g) => sit(room, g));
+await room.until(() => list.every((c) => c.net.phase === 'live'));
+await play(room, list, 600);
+const g = list[0].net.state.game;
+console.log(JSON.stringify(list[0].rules.stats), g.cat(0).warp, JSON.stringify(g.space.support(0, 2.65, 0, 0.1)), JSON.stringify(g.space.floor(0,2.65)), g.space.blocked(0, 0.03, 2.65, 0.24, 0.5), JSON.stringify(g.layout.yard));
+const near = (sp) => { const l = []; sp.around(0, 3, 1.2, (i) => void l.push([i.id, i.ref.id, +i.x.toFixed(2), +i.y.toFixed(2), +i.z.toFixed(2), i.w, i.d])); return JSON.stringify(l); };
+console.log('host', near(g.space)); console.log('client', near(list[0].client.round.space), list[0].client.round.key, g.r.seed);
+for (const s of g.space.solids) if (Math.abs(s.x) < 2 && Math.abs(s.z - 3) < 2) console.log(s.tag, s.x, s.y, s.z, s.w, s.h, s.d);

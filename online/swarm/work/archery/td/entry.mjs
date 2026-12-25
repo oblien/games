@@ -1,0 +1,15 @@
+const A='';
+export { default as THREE } from '@a/shared/three.js';
+export { createWar } from '@a/war/index.js';
+export { createCosmetics } from '@a/cosmetics/index.js';
+export { createProfile } from '@a/profile.js';
+export { bus } from '@a/shared/events.js';
+export * as input from '@a/shared/input.js';
+export { loadCharacters } from '@a/shared/characters.js';
+export { styleScene } from '@a/shared/style.js';
+export { W } from '@a/war/ctx.js';
+export { gfx } from '@a/shared/gfx.js';
+export { default as Sim, CFG } from '@a/sim.js';
+export { viewMode } from '@a/shared/follow.js';
+export { createPost } from '@a/shared/post.js';
+export { skyDome } from '@a/town/builder.js';

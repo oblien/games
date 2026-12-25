@@ -1,0 +1,15 @@
+import * as THREE from 'three';
+globalThis.window ??= { matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, devicePixelRatio: 1 };
+globalThis.document ??= { createElement: () => ({ style: {}, getContext: () => new Proxy({}, { get: (t, k) => t[k] ?? (() => ({ addColorStop() {}, width: 1, data: [] })), set: (t, k, v) => ((t[k] = v), true) }), width: 1, height: 1 }), addEventListener() {}, getElementById: () => null, querySelector: () => null };
+const O = await import('/home/games/online/games/rainbow-mower/tools/original/game.readable.mjs');
+const { bakeRig } = await import('/home/games/online/games/rainbow-mower/src/view/bake.js');
+console.log(Object.keys(O).join(' ').slice(0, 900));
+const hero = new O.Hero();
+const count = (root) => { let meshes = 0, tri = 0, kinds = {}; root.traverse((o) => { if (o.isMesh) { meshes++; tri += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count ?? 1); const k = [].concat(o.material)[0]; const n = k.type + (k.side ? ' side' + k.side : '') + (o.isInstancedMesh ? ' inst' : ''); kinds[n] = (kinds[n] || 0) + 1; } }); return { meshes, tri, kinds }; };
+const root = hero.root ?? hero.group ?? hero.object;
+console.log('hero keys', Object.keys(hero).join(' '));
+console.log('original', count(root));
+for (const k of ['tilt', 'body', 'legL', 'legR', 'armL', 'armR', 'head', 'bales']) if (hero[k]?.isObject3D) hero[k].userData.bone = k;
+const baked = bakeRig(root, { material: new THREE.MeshToonMaterial({ vertexColors: true }) });
+console.log('baked bones', Object.keys(baked.bones), 'triangles with outline', baked.triangles, 'vertices', baked.mesh.geometry.attributes.position.count);
+process.exit(0);

@@ -1,0 +1,11 @@
+import fs from 'node:fs'; import path from 'node:path';
+import { createRequire } from 'node:module';
+const THREE = await import('/home/games/node_modules/three/build/three.module.js');
+const root = '/tmp/claude-0/s/473610495019/scratchpad/ref/games/games';
+const { createOrnithopter } = await import(`${root}/dune-spice-run/aircraft.mjs`);
+const o = createOrnithopter(THREE); let n = 0, tris = 0; o.root.traverse(m => { if (m.isMesh) { n++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+console.log('aircraft (simple version):', n, 'separate meshes,', tris, 'triangles; six of them with shadows =', n * 12, 'draw calls');
+const rows = [];
+(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.glb$/i.test(e.name)) { try { const fd = fs.openSync(p, 'r'), h = Buffer.alloc(20); fs.readSync(fd, h, 0, 20, 0); if (h.toString('ascii', 0, 4) !== 'glTF') { fs.closeSync(fd); continue; } const jl = h.readUInt32LE(12), j = Buffer.alloc(jl); fs.readSync(fd, j, 0, jl, 20); fs.closeSync(fd); const g = JSON.parse(j.toString()); if ((g.skins || []).length) { let t = 0; for (const m of g.meshes || []) for (const pr of m.primitives) if (pr.indices !== undefined) t += g.accessors[pr.indices].count / 3; rows.push({ p: path.relative(root, p), kb: Math.round(fs.statSync(p).size / 1024), t, joints: g.skins[0].joints.length, a: (g.animations || []).map(a => a.name) }); } } catch (err) { rows.push({ p, err: err.message }); } } } })(root);
+for (const r of rows.sort((a, b) => (b.a?.length || 0) - (a.a?.length || 0)).slice(0, 45)) console.log(r.p, r.kb + 'KB', Math.round(r.t) + ' tris', r.joints + ' joints', (r.a || []).length + ' clips:', (r.a || []).slice(0, 26).join(',').slice(0, 330));
+console.log('skinned models in the library:', rows.length);

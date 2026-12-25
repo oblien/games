@@ -1,0 +1,6 @@
+import {run,CFG} from './turf-sim4.mjs';
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const base={...CFG,T:75,clip:70,thr:[110,250,420,620,850,1110,1400],fill:30,loopPay:.5,zoom:3,prot:4,ram:.35,ramScale:.04,goldAt:[35],rush:20};
+const V={'cap8 fresh12 .5':{loopCap:.08,freshS:12,freshFrac:.5},'cap5 fresh12 .5':{loopCap:.05,freshS:12,freshFrac:.5},'cap5 fresh8 .6':{loopCap:.05,freshS:8,freshFrac:.6},'cap5 fresh8 .75':{loopCap:.05,freshS:8,freshFrac:.75},'cap4 fresh8 .75 fence':{loopCap:.04,freshS:8,freshFrac:.75},'no loops':{loopCap:0}};
+for(const [name,o] of Object.entries(V))for(const [w,h] of [[60,36]]){const win=[],lose=[],lc=[],half=[],bl=[],pk=[];for(let s=0;s<16;s++){const r=run({w,h,n:2,ponds:[[0,-12,4,3]],stalls:[[0,0]],seed:s*57+11,cfg:{...base,...o}});const p=r.pct.slice(1),so=[...p].sort((a,b)=>b-a);win.push(so[0]);lose.push(so[1]);const L=r.stats.lead;let c=0;for(let i=1;i<L.length;i++)if(L[i]!==L[i-1])c++;lc.push(c);half.push(L[7]===p.indexOf(so[0])+1?1:0);for(const m of r.M){bl.push(m.st.big||0);pk.push(m.pk)}}
+ console.log(name.padEnd(24),`${w}x${h} win ${(100*avg(win)).toFixed(0)}% lose ${(100*avg(lose)).toFixed(0)}% leadchg ${avg(lc).toFixed(1)} halftime leader wins ${(100*avg(half)).toFixed(0)}% loops/player ${avg(bl).toFixed(1)} picks ${avg(pk).toFixed(1)}`)}

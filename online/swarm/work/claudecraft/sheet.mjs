@@ -1,0 +1,6 @@
+import sharp from '/home/games/node_modules/sharp/lib/index.js';
+const U='/tmp/claude-0/s/473610495019/scratchpad/ref/games/games/claudecraft-arena/assets/ui/'; const O='/tmp/claude-0/s/473610495019/scratchpad/work/claudecraft/';
+const items=[['laster.webp',0,0,700,440],['laster-lovegarden.webp',710,0,700,440],['kart.webp',1420,0,440,440],['kart-lovegarden.webp',1870,0,440,440],['frames/logo.webp',0,450,440,260],...['orc-warrior','orc-shaman','undead-rogue','gnome-mage','human-paladin'].map((n,i)=>[`portraits/${n}.webp`,450+i*265,450,260,260]),
+...['hogg','storm','virvel','krigsbrol','lynbolt','kjedelyn','tordenbrak','forheks','bakhold','skyggesteg','forsvinn','roykteppe','frostbolt','meteor','frostnova','forvandling','glimt','korsslag','rettferdshammer','gudeskjold','motformel','krigsbanner'].map((n,i)=>[`icons/${n}.webp`,(i%11)*210,720+Math.floor(i/11)*210,205,205])];
+const comps=[]; for(const [f,x,y,w,h] of items){ try{comps.push({input:await sharp(U+f).resize(w,h,{fit:'inside'}).toBuffer(),left:x,top:y})}catch(e){console.log(f,e.message)} const m=await sharp(U+f).metadata().catch(()=>({})); if(!f.startsWith('icons')||f.includes('hogg')) console.log(f,m.width,m.height);}
+await sharp({create:{width:2320,height:1150,channels:3,background:'#222'}}).composite(comps).jpeg({quality:82}).toFile(O+'sheet.jpg');

@@ -1,0 +1,4 @@
+import { library } from '/home/games/online/shared/build.mjs'; import fs from 'node:fs'; import { createHash } from 'node:crypto';
+const f = library('bicycle-kicks/file.riv'); const b = fs.readFileSync(f); console.log('library(bicycle-kicks/file.riv) ->', b.length, 'bytes, md5', createHash('md5').update(b).digest('hex'));
+const src = fs.readFileSync('/home/games/online/shared/build.mjs', 'utf8'); const re = new RegExp(src.match(/const forbidden = \/(.*)\/gi;/)[1], 'gi');
+for (const n of ['extract/puppet.wasm', 'extract/scripts_as.wasm']) { const w = fs.readFileSync(n); const t = w.toString('latin1'), u = Buffer.from(w).toString('utf16le') + w.subarray(1).toString('utf16le'); console.log(n, 'forbidden words', [...new Set([...t.matchAll(re), ...u.matchAll(re)].map(m => m[0]))], 'urls', [...new Set([...t.matchAll(/https?:\/\/[\w./-]+/g), ...u.matchAll(/https?:\/\/[\w./-]+/g)].map(m => m[0]))].slice(0, 6)); }

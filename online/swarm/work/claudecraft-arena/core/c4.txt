@@ -1,0 +1,5 @@
+=== C4 C.paladin.strike.damage=[38,38,62];A['paladin.smash'].damage=160;M.judged.heal=[60,120];T[2]=1.22;T[3]=1.45;T[4]=1.6;;C.rogue.strike.damage=[21];C.rogue.strike.backstab=1.25;A['rogue.smash'].damage=165;C.rogue.passive.ambush=60;C.rogue.passive.stun=0.7;C.warrior.strike.damage=[36,36,60];C.warrior.health=2250;A['paladin.big'].heal=320;A['paladin.big'].self=210
+DUELS warrior 54  shaman 41  rogue 60  mage 53  paladin 42 | median 26 longest 44 strikes 42%
+  w>s 50  w>r 50  w>m 50  w>p 67  s>r 38  s>m 33  s>p 42  r>m 75  r>p 54  m>p 71
+3v3   warrior 46  shaman 49  rogue 52  mage 48  paladin 55 | median 50 longest 74 strikes 39%
+

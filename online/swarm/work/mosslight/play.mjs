@@ -1,0 +1,14 @@
+import { openParty, pilot } from '/home/games/online/games/mosslight/test/harness.mjs';
+const n = +process.argv[2] || 3, ev = process.argv[3] || 'hotduck';
+const party = openParty({ people: n }); await party.run(2); party.players.forEach((p) => (p.drive = pilot));
+const t0 = Date.now(), base = { ...party.room.counters }, c0 = party.clock;
+party.players[n > 1 ? 1 : 0].act('ring', { event: ev });
+let last = '';
+await party.until(() => { const f = party.host.frame.fest, k = f?.phase; if (k !== last) { console.log((party.clock / 1000).toFixed(1), 's', k, party.host.frame.actors.length, 'actors', party.host.frame.ents.length, 'things'); last = k; } return k === 'home'; }, 160);
+const f = party.host.frame.fest; console.log(JSON.stringify(f.last));
+const secs = (party.clock - c0) / 1000, k = party.room.counters, d = (x) => ((k[x] - base[x]) / secs).toFixed(1);
+console.log('virtual', secs.toFixed(0), 's in', Date.now() - t0, 'ms | motion', d('signals'), '/s events', d('events'), '/s limited', k.limited, 'saves', k.saves);
+const st = party.host.session.net.stats; console.log('snapshot max', st.snapshotMax, 'B avg', st.snapshotBytes.toFixed(0), 'checkpoint', st.checkpointBytes, 'step', st.stepMs, 'warnings', st.warnings.join());
+const count = {}; for (const r of party.host.fx) count[r[1]] = (count[r[1]] ?? 0) + 1; console.log('fx', JSON.stringify(count));
+for (const q of Object.values(party.sim().s.seats)) console.log(q.i, q.name, q.local, 'ducked', q.stats.ducked, 'hits', q.stats.hits, 'glow', q.glow);
+party.clean(); party.close();

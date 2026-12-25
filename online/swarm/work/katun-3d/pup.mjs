@@ -1,0 +1,2 @@
+import { createPuppet, SCENE_NAMES } from '/home/games/online/games/katun-3d/src/dev/puppet.js';
+for (const n of SCENE_NAMES) { const p = createPuppet(n); let v; for (let i = 0; i < 90; i++) v = p.frame(1 / 30); console.log(n, v.match.kind, v.match.season, 'bodies', v.bodies.size, 'animals', v.animals.size, 'beasts', v.beasts.size, 'items', v.items.size, 'me', !!v.me, 'left', v.left.toFixed(1), 'snap', v.el.snow, 'aim', v.aim?.what ?? null); }

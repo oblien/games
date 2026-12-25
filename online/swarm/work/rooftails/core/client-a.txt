@@ -1,0 +1,76 @@
+✔ thirty seconds of running, hiding and shooting: both sides agree, corrections stay small (24741.8334ms)
+✖ become and lock are there at once, and the host agrees (2132.250862ms)
+✔ a refused swap is undone (2438.718948ms)
+✔ your own shot: water at once, verdict later, the hider hears and bolts (5040.043273ms)
+✖ the Patrol sees nobody while they hide, and never who is who (13413.266566ms)
+✔ every Frame is complete: known events, poses and acts, numbers everywhere (14324.119392ms)
+✔ jump, jump: the wings open on the own screen first and the host lets them (2847.305074ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67353.662362
+
+✖ failing tests:
+
+test at test/unit/core-client.test.mjs:65:1
+✖ become and lock are there at once, and the host agrees (2132.250862ms)
+  AssertionError [ERR_ASSERTION]: null
+      at TestContext.<anonymous> (file:///home/games/online/games/rooftails/test/unit/core-client.test.mjs:78:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/unit/core-client.test.mjs:160:1
+✖ the Patrol sees nobody while they hide, and never who is who (13413.266566ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'act',
+      'color',
+      'id',
+      'kind',
+      'me',
+  -   'quiet',
+      'speed',
+      'x',
+      'y',
+      'yaw',
+      'z'
+  
+      at check (file:///home/games/online/games/rooftails/test/unit/core-client.test.mjs:179:18)
+      at file:///home/games/online/games/rooftails/test/unit/core-client.test.mjs:188:39
+      at run (file:///home/games/online/games/rooftails/test/unit/core-kit.mjs:120:17)
+      at async TestContext.<anonymous> (file:///home/games/online/games/rooftails/test/unit/core-client.test.mjs:188:3)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'act', 'color',
+      'id',  'kind',
+      'me',  'speed',
+      'x',   'y',
+      'yaw', 'z'
+    ],
+    expected: [
+      'act',   'color',
+      'id',    'kind',
+      'me',    'quiet',
+      'speed', 'x',
+      'y',     'yaw',
+      'z'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

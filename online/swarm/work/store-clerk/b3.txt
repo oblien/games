@@ -1,0 +1,3 @@
+month crew 4 regular  stars 2/0/0/0  cash 237 384 of 0,0,0  shut 0.5
+   served 35  slips 4  storm 4  rage 2.5  calm 0.5  wait 1.8  npcs 7  idle 0.1  stuck 7  down 1  shelf 1.5  spill 5  blame 7  catch 4.5  thieves 2  caught 3  help 6.5  van 3  vanDone 1  throws 18.5  swish 4  burst 0.5  big 1  bigDone 0.5  animal 1  out 3  laugh 1  torn 0  say 26.5  bump 29.5  five 0
+52 s

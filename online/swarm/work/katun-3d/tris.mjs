@@ -1,0 +1,12 @@
+import { Object3D } from 'three';
+const R = '/home/games/online/games/katun-3d/src/';
+const { MeshBuilder } = await import(R + 'engine/kit.js'), { addFir, addRock } = await import(R + 'engine/nature.js'), { addHouse, addHaystack, addFence } = await import(R + 'engine/buildings.js'), { makePerson } = await import(R + 'engine/person.js'), { makeAnimal } = await import(R + 'engine/animal.js'), { createGround } = await import(R + 'sim/ground.js'), { createRigBatch } = await import(R + 'actors/rig-batch.js');
+const { paintKit, buildValley } = await import(R + 'world/valley.js'); const kit = paintKit(7);
+const tri = (root) => { let n = 0; root.traverse((o) => o.isMesh && (n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3)); return Math.round(n); };
+const one = (fn) => { const b = new MeshBuilder(), o = new Object3D(); fn(b); b.mesh(o, {}); return tri(o); };
+console.log('fir near', one((b) => addFir(b, 0, 0, 0, 4.6, kit, 1, true)), 'fir far', one((b) => addFir(b, 0, 0, 0, 6, kit, 2, false)), 'rock', one((b) => addRock(b, 0, 0, 0, 1, 1, 1, kit)), 'house', one((b) => addHouse(b, kit, 'home', 2)), 'hut', one((b) => addHouse(b, kit, 'hut', 1)), 'haystack', one((b) => addHaystack(b, kit, 1)), 'fence per 8 m', one((b) => addFence(b, 0, 0, 8, 0, 7, 1, 0)));
+const ink = { mat: new Proxy({}, { get: () => ({}) }) };
+console.log('person', tri(makePerson(new Object3D(), ink, false, false, 0xb23a2a, true).root), 'ewe', tri(makeAnimal(new Object3D(), ink, false, 0).root), 'lamb', tri(makeAnimal(new Object3D(), ink, false, 1, true).root), 'dog', tri(makeAnimal(new Object3D(), ink, true, 0).root));
+const g = createGround('kuci'); const layers = { env: new Object3D(), props: new Object3D() };
+buildValley({ ...ink, ...layers, ground: { clear() {}, pool() {}, saveValley() {} }, uniforms: { road: { value: Array.from({ length: 8 }, () => ({ set() {} })) } }, touch() {} }, g);
+console.log('near trees', g.trees.length, 'rocks', g.rocks.length, 'env total', tri(layers.env), layers.env.children.map((c) => (c.name || c.type) + ' ' + tri(c)).join(', ')); console.log('props total', tri(layers.props), layers.props.children.map((c) => tri(c)).join(', '));

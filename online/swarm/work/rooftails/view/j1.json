@@ -1,0 +1,4 @@
+{"size":[960,540],"seconds":170,"jobs":[
+ {"set":{"world":"market","role":"patrol","yaw":180,"pitch":-8},"before":1.5,"run":0.1,"out":"v2-a1","eval":"[D.last.me.x,D.last.me.z,D.last.camera]"},
+ {"set":{"world":"market","role":"hider"},"before":1.0,"run":0.1,"out":"v2-a2","eval":"[D.last.me.x,D.last.me.z]"}
+]}

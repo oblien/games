@@ -1,0 +1,10444 @@
+func $328  (i32,i32,f64,i32,i32,i32,i32,i32)-> locals 24xi32 25xf64 1xf32 1xi64 size 22192
+block i32
+ i32.const 1
+ local.get 0
+ i32.load +120
+ br_if 0
+ drop
+ i32.const 0
+ local.get 0
+ i32.load +76
+ i32.eqz
+ br_if 0
+ drop
+ local.get 0
+ i32.load +128
+ local.tee 11
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 0
+ i32.load +132
+ local.tee 12
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 11
+ i32.load
+ i32.load
+ call $172 ;rive_image_v1.width
+ if i32
+  local.get 12
+  i32.load
+  i32.load
+  call $172 ;rive_image_v1.width
+ else
+  i32.const 0
+ end
+ i32.eqz
+ if 
+  local.get 0
+  local.get 0
+  i32.load +136
+  i32.const 1
+  i32.add
+  i32.store +136
+  i32.const 0
+  local.get 0
+  i32.load +136
+  i32.const 120
+  i32.lt_s
+  br_if 1
+  drop
+  local.get 11
+  i32.load
+  i32.load
+  call $172 ;rive_image_v1.width
+  if i32
+   i32.const 1
+  else
+   local.get 12
+   i32.load
+   i32.load
+   call $172 ;rive_image_v1.width
+  end
+  i32.eqz
+  if 
+   i32.const 12
+   i32.const 108
+   call $742
+   local.tee 8
+   i32.const 0
+   i32.store
+   local.get 8
+   i32.const 0
+   i32.store +4
+   local.get 8
+   i32.const 0
+   i32.store +8
+   local.get 8
+   i32.const 4
+   i32.const 604
+   call $742
+   local.tee 9
+   i32.store
+   local.get 8
+   local.get 9
+   i32.store +4
+   local.get 8
+   i32.const 4
+   i32.store +8
+   local.get 8
+   i32.load +8
+   i32.eqz
+   if 
+    unreachable
+   end
+   local.get 8
+   i32.load +4
+   i32.const 119
+   i32.store8
+   local.get 8
+   i32.load +8
+   i32.const 1
+   i32.le_u
+   if 
+    unreachable
+   end
+   local.get 8
+   i32.load +4
+   i32.const 173
+   i32.store8 +1
+   local.get 8
+   i32.load +8
+   i32.const 2
+   i32.le_u
+   if 
+    unreachable
+   end
+   local.get 8
+   i32.load +4
+   i32.const 188
+   i32.store8 +2
+   local.get 8
+   i32.load +8
+   i32.const 3
+   i32.le_u
+   if 
+    unreachable
+   end
+   local.get 8
+   i32.load +4
+   i32.const 255
+   i32.store8 +3
+   i32.const 1
+   i32.const 1
+   local.get 8
+   i32.load
+   local.tee 9
+   local.get 9
+   i32.const 20
+   i32.sub
+   i32.load +16
+   call $171 ;rive_image_v1.from_pixels
+   local.set 9
+   i32.const 4
+   i32.const 75
+   call $742
+   local.tee 8
+   i32.const 0
+   i32.store
+   local.get 8
+   local.get 9
+   i32.store
+   local.get 9
+   if 
+    local.get 8
+    local.get 9
+    i32.const 9
+    call $682
+   end
+   local.get 8
+   i32.load
+   if i32
+    i32.const 4
+    i32.const 128
+    call $742
+    local.tee 9
+    i32.const 0
+    i32.store
+    local.get 9
+    local.get 8
+    i32.store
+    local.get 9
+   else
+    i32.const 0
+   end
+   local.tee 11
+   i32.eqz
+   if 
+    unreachable
+   end
+  end
+  local.get 12
+  local.get 11
+  local.get 12
+  local.get 11
+  i32.load
+  i32.load
+  call $172 ;rive_image_v1.width
+  select
+  local.tee 11
+  local.get 12
+  i32.load
+  i32.load
+  call $172 ;rive_image_v1.width
+  select
+  local.set 12
+ end
+ local.get 11
+ call $235
+ local.set 22
+ local.get 12
+ call $235
+ local.tee 11
+ i32.eqz
+ local.get 22
+ i32.eqz
+ i32.or
+ if 
+  local.get 22
+  if 
+   local.get 22
+   i32.load8_u +12
+   if 
+    local.get 22
+    i32.load
+    local.tee 10
+    if 
+     global.get 0
+     local.set 12
+     loop 
+      local.get 12
+      if 
+       global.get 2
+       local.get 12
+       i32.const 1
+       i32.sub
+       local.tee 8
+       i32.const 12
+       i32.mul
+       i32.add
+       local.tee 9
+       i32.load +8
+       i32.const 33
+       i32.ne
+       local.get 9
+       i32.load +4
+       local.get 10
+       i32.eq
+       i32.and
+       if 
+        local.get 8
+        global.get 1
+        i32.lt_u
+        if 
+         global.get 1
+         i32.const 1
+         i32.sub
+         global.set 1
+         local.get 9
+         global.get 2
+         global.get 1
+         i32.const 12
+         i32.mul
+         i32.add
+         local.tee 9
+         i32.const 12
+         memory.copy
+        end
+        global.get 0
+        i32.const 1
+        i32.sub
+        global.set 0
+        local.get 9
+        global.get 2
+        global.get 0
+        i32.const 12
+        i32.mul
+        i32.add
+        i32.const 12
+        memory.copy
+       else
+        local.get 12
+        i32.const 1
+        i32.sub
+        local.set 12
+        br 2
+       end
+      end
+     end
+    end
+    local.get 22
+    i32.load
+    call $10 ;rive_gpu_v1.texture_view_release
+    local.get 22
+    i32.const 0
+    i32.store
+   end
+  end
+  local.get 11
+  if 
+   local.get 11
+   i32.load8_u +12
+   if 
+    local.get 11
+    i32.load
+    local.tee 10
+    if 
+     global.get 0
+     local.set 12
+     loop 
+      local.get 12
+      if 
+       global.get 2
+       local.get 12
+       i32.const 1
+       i32.sub
+       local.tee 8
+       i32.const 12
+       i32.mul
+       i32.add
+       local.tee 9
+       i32.load +8
+       i32.const 33
+       i32.ne
+       local.get 9
+       i32.load +4
+       local.get 10
+       i32.eq
+       i32.and
+       if 
+        local.get 8
+        global.get 1
+        i32.lt_u
+        if 
+         global.get 1
+         i32.const 1
+         i32.sub
+         global.set 1
+         local.get 9
+         global.get 2
+         global.get 1
+         i32.const 12
+         i32.mul
+         i32.add
+         local.tee 9
+         i32.const 12
+         memory.copy
+        end
+        global.get 0
+        i32.const 1
+        i32.sub
+        global.set 0
+        local.get 9
+        global.get 2
+        global.get 0
+        i32.const 12
+        i32.mul
+        i32.add
+        i32.const 12
+        memory.copy
+       else
+        local.get 12
+        i32.const 1
+        i32.sub
+        local.set 12
+        br 2
+       end
+      end
+     end
+    end
+    local.get 11
+    i32.load
+    call $10 ;rive_gpu_v1.texture_view_release
+    local.get 11
+    i32.const 0
+    i32.store
+   end
+  end
+  i32.const 0
+  br 1
+ end
+ local.get 0
+ i32.load +124
+ local.tee 16
+ i32.eqz
+ if 
+  unreachable
+ end
+ i32.const 4
+ i32.const 139
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 1
+ i32.const -1
+ call $238
+ local.set 13
+ i32.const 16
+ i32.const 152
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 153
+ i32.const 0
+ call $762
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 154
+ i32.const 0
+ call $762
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 155
+ i32.const 0
+ call $762
+ i32.store +12
+ local.get 0
+ local.get 9
+ local.get 16
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 156
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ i32.const 12
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 157
+ call $742
+ local.tee 10
+ local.get 9
+ i32.store
+ local.get 10
+ local.get 9
+ call $751
+ local.get 10
+ local.get 9
+ i32.store +4
+ local.get 10
+ i32.const 12
+ i32.store +8
+ local.get 10
+ i32.const 3
+ i32.store +12
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store
+ local.get 9
+ local.get 22
+ i32.store +4
+ local.get 9
+ i32.store
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 1
+ i32.store
+ local.get 9
+ local.get 11
+ i32.store +4
+ local.get 9
+ i32.store +4
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 8
+ i32.const 0
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.store +4
+ local.get 0
+ i32.load +104
+ i32.load +4
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.const 3
+ i32.store
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.store +8
+ local.get 10
+ i32.const 4
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 158
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 4
+ i32.store +8
+ local.get 8
+ i32.const 1
+ i32.store +12
+ local.get 8
+ i32.load +4
+ i32.const 8
+ i32.const 150
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 2
+ i32.store
+ local.get 9
+ local.get 13
+ i32.store +4
+ local.get 9
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 159
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ call $242
+ local.tee 9
+ call $751
+ local.get 0
+ local.get 9
+ i32.store +120
+ local.get 16
+ i32.load
+ local.tee 10
+ if 
+  global.get 0
+  local.set 12
+  loop 
+   local.get 12
+   if 
+    global.get 2
+    local.get 12
+    i32.const 1
+    i32.sub
+    local.tee 8
+    i32.const 12
+    i32.mul
+    i32.add
+    local.tee 9
+    i32.load +8
+    i32.const 33
+    i32.ne
+    local.get 9
+    i32.load +4
+    local.get 10
+    i32.eq
+    i32.and
+    if 
+     local.get 8
+     global.get 1
+     i32.lt_u
+     if 
+      global.get 1
+      i32.const 1
+      i32.sub
+      global.set 1
+      local.get 9
+      global.get 2
+      global.get 1
+      i32.const 12
+      i32.mul
+      i32.add
+      local.tee 9
+      i32.const 12
+      memory.copy
+     end
+     global.get 0
+     i32.const 1
+     i32.sub
+     global.set 0
+     local.get 9
+     global.get 2
+     global.get 0
+     i32.const 12
+     i32.mul
+     i32.add
+     i32.const 12
+     memory.copy
+    else
+     local.get 12
+     i32.const 1
+     i32.sub
+     local.set 12
+     br 2
+    end
+   end
+  end
+ end
+ local.get 16
+ i32.load
+ call $5 ;rive_gpu_v1.bind_group_layout_release
+ local.get 16
+ i32.const 0
+ i32.store
+ local.get 0
+ i32.const 0
+ i32.store +124
+ local.get 22
+ i32.load8_u +12
+ if 
+  local.get 22
+  i32.load
+  local.tee 10
+  if 
+   global.get 0
+   local.set 12
+   loop 
+    local.get 12
+    if 
+     global.get 2
+     local.get 12
+     i32.const 1
+     i32.sub
+     local.tee 8
+     i32.const 12
+     i32.mul
+     i32.add
+     local.tee 9
+     i32.load +8
+     i32.const 33
+     i32.ne
+     local.get 9
+     i32.load +4
+     local.get 10
+     i32.eq
+     i32.and
+     if 
+      local.get 8
+      global.get 1
+      i32.lt_u
+      if 
+       global.get 1
+       i32.const 1
+       i32.sub
+       global.set 1
+       local.get 9
+       global.get 2
+       global.get 1
+       i32.const 12
+       i32.mul
+       i32.add
+       local.tee 9
+       i32.const 12
+       memory.copy
+      end
+      global.get 0
+      i32.const 1
+      i32.sub
+      global.set 0
+      local.get 9
+      global.get 2
+      global.get 0
+      i32.const 12
+      i32.mul
+      i32.add
+      i32.const 12
+      memory.copy
+     else
+      local.get 12
+      i32.const 1
+      i32.sub
+      local.set 12
+      br 2
+     end
+    end
+   end
+  end
+  local.get 22
+  i32.load
+  call $10 ;rive_gpu_v1.texture_view_release
+  local.get 22
+  i32.const 0
+  i32.store
+ end
+ local.get 11
+ i32.load8_u +12
+ if 
+  local.get 11
+  i32.load
+  local.tee 10
+  if 
+   global.get 0
+   local.set 12
+   loop 
+    local.get 12
+    if 
+     global.get 2
+     local.get 12
+     i32.const 1
+     i32.sub
+     local.tee 8
+     i32.const 12
+     i32.mul
+     i32.add
+     local.tee 9
+     i32.load +8
+     i32.const 33
+     i32.ne
+     local.get 9
+     i32.load +4
+     local.get 10
+     i32.eq
+     i32.and
+     if 
+      local.get 8
+      global.get 1
+      i32.lt_u
+      if 
+       global.get 1
+       i32.const 1
+       i32.sub
+       global.set 1
+       local.get 9
+       global.get 2
+       global.get 1
+       i32.const 12
+       i32.mul
+       i32.add
+       local.tee 9
+       i32.const 12
+       memory.copy
+      end
+      global.get 0
+      i32.const 1
+      i32.sub
+      global.set 0
+      local.get 9
+      global.get 2
+      global.get 0
+      i32.const 12
+      i32.mul
+      i32.add
+      i32.const 12
+      memory.copy
+     else
+      local.get 12
+      i32.const 1
+      i32.sub
+      local.set 12
+      br 2
+     end
+    end
+   end
+  end
+  local.get 11
+  i32.load
+  call $10 ;rive_gpu_v1.texture_view_release
+  local.get 11
+  i32.const 0
+  i32.store
+ end
+ local.get 13
+ i32.load
+ local.tee 10
+ if 
+  global.get 0
+  local.set 12
+  loop 
+   local.get 12
+   if 
+    global.get 2
+    local.get 12
+    i32.const 1
+    i32.sub
+    local.tee 8
+    i32.const 12
+    i32.mul
+    i32.add
+    local.tee 9
+    i32.load +8
+    i32.const 33
+    i32.ne
+    local.get 9
+    i32.load +4
+    local.get 10
+    i32.eq
+    i32.and
+    if 
+     local.get 8
+     global.get 1
+     i32.lt_u
+     if 
+      global.get 1
+      i32.const 1
+      i32.sub
+      global.set 1
+      local.get 9
+      global.get 2
+      global.get 1
+      i32.const 12
+      i32.mul
+      i32.add
+      local.tee 9
+      i32.const 12
+      memory.copy
+     end
+     global.get 0
+     i32.const 1
+     i32.sub
+     global.set 0
+     local.get 9
+     global.get 2
+     global.get 0
+     i32.const 12
+     i32.mul
+     i32.add
+     i32.const 12
+     memory.copy
+    else
+     local.get 12
+     i32.const 1
+     i32.sub
+     local.set 12
+     br 2
+    end
+   end
+  end
+ end
+ local.get 13
+ i32.load
+ call $3 ;rive_gpu_v1.sampler_release
+ local.get 13
+ i32.const 0
+ i32.store
+ i32.const 1
+end
+i32.eqz
+if 
+ return
+end
+local.get 0
+i32.load +48
+local.tee 20
+i32.eqz
+if 
+ unreachable
+end
+local.get 0
+i32.load8_u +344
+if f64
+ local.get 0
+ f64.load +352
+else
+ local.get 0
+ f64.load +232
+end
+local.set 34
+local.get 0
+i32.load8_u +344
+if f64
+ local.get 0
+ f64.load +360
+else
+ local.get 0
+ f64.load +240
+end
+local.set 35
+local.get 0
+i32.load +24
+i32.load8_u +4
+i32.eqz
+if 
+ local.get 0
+ i32.load +92
+ local.tee 8
+ i32.load
+ if 
+  local.get 8
+  call $464
+  local.get 8
+  i32.load
+  local.tee 9
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 9
+  call $250
+  local.get 8
+  i32.const 0
+  i32.store
+ end
+end
+local.get 0
+i32.load +4
+local.set 10
+local.get 34
+local.get 0
+f64.load +8
+f64.ne
+if i32
+ i32.const 1
+else
+ local.get 35
+ local.get 0
+ f64.load +16
+ f64.ne
+end
+local.set 9
+local.get 10
+f64.load +8
+local.set 33
+local.get 10
+f64.const 0
+f64.store +8
+block 
+ local.get 10
+ i32.load8_u
+ if 
+  local.get 10
+  i32.const 0
+  i32.store +4
+  br 1
+ end
+ i32.const 1
+ local.get 33
+ f64.const 0.125
+ f64.gt
+ local.get 9
+ select
+ if 
+  local.get 10
+  f64.const 0
+  f64.store +24
+  local.get 10
+  i32.const 0
+  i32.store +32
+  local.get 10
+  i32.const 0
+  i32.store +36
+  local.get 10
+  i32.const 0
+  i32.store +40
+  local.get 10
+  i32.const 0
+  i32.store +44
+  local.get 10
+  f64.const 0.6
+  f64.store +16
+  br 1
+ end
+ local.get 33
+ f64.const 0
+ f64.le
+ br_if 0
+ local.get 10
+ f64.load +16
+ local.tee 32
+ f64.const 0
+ f64.gt
+ if 
+  local.get 10
+  local.get 32
+  local.get 33
+  f64.sub
+  f64.store +16
+  br 1
+ end
+ local.get 10
+ local.get 10
+ f64.load +24
+ local.get 33
+ f64.add
+ f64.store +24
+ local.get 10
+ local.get 10
+ i32.load +32
+ i32.const 1
+ i32.add
+ i32.store +32
+ local.get 33
+ f64.const 0.019
+ f64.gt
+ if 
+  local.get 10
+  local.get 10
+  i32.load +36
+  i32.const 1
+  i32.add
+  i32.store +36
+ end
+ local.get 10
+ f64.load +24
+ local.tee 32
+ f64.const 0.55
+ f64.lt
+ br_if 0
+ local.get 32
+ local.get 10
+ i32.load +32
+ f64.convert_i32_s
+ f64.div
+ local.tee 32
+ f64.const 0.019
+ f64.gt
+ if i32
+  local.get 10
+  i64.load32_s +32
+  local.get 10
+  i64.load32_s +36
+  i64.const 3
+  i64.shl
+  i64.le_s
+ else
+  i32.const 0
+ end
+ local.set 8
+ local.get 32
+ f64.const 0.01755
+ f64.lt
+ if i32
+  local.get 10
+  i64.load32_s +32
+  local.get 10
+  i64.load32_s +36
+  i64.const 10
+  i64.mul
+  i64.ge_s
+ else
+  i32.const 0
+ end
+ local.set 9
+ local.get 10
+ i32.const 0
+ i32.store +32
+ local.get 10
+ f64.const 0
+ f64.store +24
+ local.get 10
+ i32.const 0
+ i32.store +36
+ local.get 10
+ local.get 8
+ if i32
+  local.get 10
+  i32.load +40
+  i32.const 1
+  i32.add
+ else
+  i32.const 0
+ end
+ i32.store +40
+ local.get 10
+ local.get 9
+ if i32
+  local.get 10
+  i32.load +44
+  i32.const 1
+  i32.add
+ else
+  i32.const 0
+ end
+ i32.store +44
+ local.get 10
+ i32.load +40
+ i32.const 2
+ i32.ge_s
+ if i32
+  local.get 10
+  i32.load +4
+  i32.const 3
+  i32.lt_s
+ else
+  i32.const 0
+ end
+ if 
+  local.get 10
+  i32.load +52
+  i32.const 0
+  i32.gt_s
+  if 
+   local.get 10
+   local.get 10
+   i32.load +48
+   local.tee 9
+   i32.const 24
+   i32.lt_s
+   if i32
+    local.get 9
+    i32.const 1
+    i32.shl
+   else
+    i32.const 24
+   end
+   i32.store +48
+  end
+  local.get 10
+  i32.const 0
+  i32.store +52
+  local.get 10
+  local.get 10
+  i32.load +4
+  i32.const 1
+  i32.add
+  i32.store +4
+  local.get 10
+  f64.const 0
+  f64.store +24
+  local.get 10
+  i32.const 0
+  i32.store +32
+  local.get 10
+  i32.const 0
+  i32.store +36
+  local.get 10
+  i32.const 0
+  i32.store +40
+  local.get 10
+  i32.const 0
+  i32.store +44
+  local.get 10
+  f64.const 0.6
+  f64.store +16
+ else
+  local.get 10
+  i32.load +44
+  local.get 10
+  i32.load +48
+  i32.ge_s
+  if i32
+   local.get 10
+   i32.load +4
+   i32.const 0
+   i32.gt_s
+  else
+   i32.const 0
+  end
+  if 
+   local.get 10
+   local.get 10
+   i32.load +4
+   i32.const 1
+   i32.sub
+   i32.store +4
+   local.get 10
+   i32.const 4
+   i32.store +52
+   local.get 10
+   f64.const 0
+   f64.store +24
+   local.get 10
+   i32.const 0
+   i32.store +32
+   local.get 10
+   i32.const 0
+   i32.store +36
+   local.get 10
+   i32.const 0
+   i32.store +40
+   local.get 10
+   i32.const 0
+   i32.store +44
+   local.get 10
+   f64.const 0.6
+   f64.store +16
+  else
+   local.get 10
+   i32.load +52
+   local.tee 9
+   i32.const 0
+   i32.gt_s
+   if 
+    local.get 10
+    local.get 9
+    i32.const 1
+    i32.sub
+    i32.store +52
+    local.get 10
+    i32.load +52
+    i32.eqz
+    if 
+     local.get 10
+     i32.const 6
+     i32.store +48
+    end
+   end
+  end
+ end
+end
+local.get 0
+local.get 34
+f64.store +8
+local.get 0
+local.get 35
+f64.store +16
+local.get 34
+f64.const 2560
+local.get 34
+local.get 35
+f64.max
+local.tee 34
+f64.div
+f64.const 2
+f64.min
+local.tee 32
+local.get 32
+local.get 0
+i32.load +4
+local.tee 8
+i32.load +4
+local.tee 9
+if f64
+ local.get 9
+ i32.const 1
+ i32.eq
+ if f64
+  f64.const 0.91
+ else
+  f64.const 0.83
+  f64.const 0.75
+  local.get 8
+  i32.load +4
+  i32.const 2
+  i32.eq
+  select
+ end
+else
+ f64.const 1
+end
+f64.mul
+f64.const 1920
+local.get 34
+f64.div
+f64.const 1
+f64.min
+f64.max
+f64.min
+local.tee 34
+f64.mul
+local.tee 32
+f64.ceil
+local.tee 33
+local.get 33
+f64.const -1
+f64.add
+local.get 33
+f64.const -0.5
+f64.add
+local.get 32
+f64.le
+select
+f64.const 2
+f64.max
+local.tee 32
+f64.abs
+f64.const 9223372036854776000
+f64.lt
+if i64
+ local.get 32
+ trunc_sat.6
+else
+ local.get 32
+ local.get 32
+ f64.const 5.421010862427522e-20
+ f64.mul
+ f64.trunc
+ f64.const 18446744073709552000
+ f64.mul
+ f64.sub
+ local.tee 32
+ f64.const 18446744073709552000
+ f64.add
+ local.get 32
+ local.get 32
+ f64.const 0
+ f64.lt
+ select
+ trunc_sat.7
+end
+i32.wrap_i64
+local.set 25
+local.get 35
+local.get 34
+f64.mul
+local.tee 32
+f64.ceil
+local.tee 34
+local.get 34
+f64.const -1
+f64.add
+local.get 34
+f64.const -0.5
+f64.add
+local.get 32
+f64.le
+select
+f64.const 2
+f64.max
+local.tee 32
+f64.abs
+f64.const 9223372036854776000
+f64.lt
+if i64
+ local.get 32
+ trunc_sat.6
+else
+ local.get 32
+ local.get 32
+ f64.const 5.421010862427522e-20
+ f64.mul
+ f64.trunc
+ f64.const 18446744073709552000
+ f64.mul
+ f64.sub
+ local.tee 32
+ f64.const 18446744073709552000
+ f64.add
+ local.get 32
+ local.get 32
+ f64.const 0
+ f64.lt
+ select
+ trunc_sat.7
+end
+i32.wrap_i64
+local.set 26
+local.get 25
+local.get 20
+i32.load +12
+i32.ne
+if i32
+ i32.const 1
+else
+ local.get 26
+ local.get 20
+ i32.load +16
+ i32.ne
+end
+if i32
+ i32.const 0
+else
+ local.get 0
+ i32.load +112
+end
+i32.eqz
+if 
+ local.get 25
+ local.get 20
+ i32.load +12
+ i32.ne
+ if i32
+  i32.const 1
+ else
+  local.get 26
+  local.get 20
+  i32.load +16
+  i32.ne
+ end
+ if i32
+  local.get 20
+  local.get 25
+  local.get 26
+  call $249
+ else
+  i32.const 1
+ end
+ i32.eqz
+ if 
+  return
+ end
+ i32.const 32
+ i32.const 135
+ call $742
+ local.tee 8
+ i32.const 1
+ i32.store
+ local.get 8
+ i32.const 1
+ i32.store +4
+ local.get 8
+ i32.const 1
+ i32.store +8
+ local.get 8
+ i32.const 2
+ i32.store +12
+ local.get 8
+ i32.const 0
+ i32.store +16
+ local.get 8
+ i32.const 0
+ i32.store8 +20
+ local.get 8
+ i32.const 0
+ i32.store8 +21
+ local.get 8
+ i32.const 1
+ i32.store +24
+ local.get 8
+ i32.const 1
+ i32.store +28
+ local.get 8
+ local.get 25
+ i32.store
+ local.get 8
+ local.get 26
+ i32.store +4
+ local.get 8
+ i32.const 15
+ i32.store +12
+ local.get 8
+ i32.const 1
+ i32.store8 +20
+ local.get 0
+ call $319
+ i32.const 28
+ i32.const 137
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.store +12
+ local.get 9
+ i32.const 0
+ i32.store +16
+ local.get 9
+ i32.const 0
+ i32.store +20
+ local.get 9
+ i32.const 0
+ i32.store +24
+ local.get 0
+ local.get 9
+ local.get 8
+ call $236
+ local.tee 9
+ call $751
+ local.get 0
+ local.get 9
+ i32.store +112
+ local.get 0
+ i32.load +64
+ local.tee 8
+ local.get 0
+ i32.load +112
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.const 24
+ i32.const 136
+ call $742
+ local.tee 8
+ i32.const -1
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ i32.const 0
+ i32.store +16
+ local.get 8
+ i32.const 0
+ i32.store +20
+ local.get 9
+ local.get 8
+ call $237
+ local.tee 9
+ call $751
+ local.get 9
+ i32.store +4
+ local.get 0
+ i32.load +112
+ local.tee 8
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 0
+ i32.load +92
+ local.set 11
+ local.get 20
+ i32.load +20
+ local.set 9
+ local.get 0
+ i32.load +148
+ local.tee 10
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 11
+ call $465
+ i32.const 32
+ i32.const 135
+ call $742
+ local.tee 16
+ i32.const 1
+ i32.store
+ local.get 16
+ i32.const 1
+ i32.store +4
+ local.get 16
+ i32.const 1
+ i32.store +8
+ local.get 16
+ i32.const 2
+ i32.store +12
+ local.get 16
+ i32.const 0
+ i32.store +16
+ local.get 16
+ i32.const 0
+ i32.store8 +20
+ local.get 16
+ i32.const 0
+ i32.store8 +21
+ local.get 16
+ i32.const 1
+ i32.store +24
+ local.get 16
+ i32.const 1
+ i32.store +28
+ local.get 16
+ local.get 25
+ i32.store
+ local.get 16
+ local.get 26
+ i32.store +4
+ local.get 16
+ local.get 9
+ i32.store +12
+ local.get 16
+ i32.const 1
+ i32.store8 +20
+ i32.const 28
+ i32.const 137
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.store +12
+ local.get 9
+ i32.const 0
+ i32.store +16
+ local.get 9
+ i32.const 0
+ i32.store +20
+ local.get 9
+ i32.const 0
+ i32.store +24
+ local.get 11
+ local.get 9
+ local.get 16
+ call $236
+ local.tee 9
+ call $751
+ local.get 11
+ local.get 9
+ i32.store +76
+ local.get 9
+ i32.const 24
+ i32.const 136
+ call $742
+ local.tee 9
+ i32.const -1
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.store +12
+ local.get 9
+ i32.const 0
+ i32.store +16
+ local.get 9
+ i32.const 0
+ i32.store +20
+ local.get 9
+ call $237
+ local.set 12
+ local.get 11
+ i32.load +72
+ local.tee 9
+ local.get 9
+ local.get 12
+ call $751
+ local.get 12
+ i32.store
+ local.get 11
+ i32.load +40
+ local.tee 9
+ i32.const 24
+ i32.const 136
+ call $742
+ local.tee 13
+ i32.const -1
+ i32.store
+ local.get 13
+ i32.const 0
+ i32.store +4
+ local.get 13
+ i32.const 0
+ i32.store +8
+ local.get 13
+ i32.const 0
+ i32.store +12
+ local.get 13
+ i32.const 0
+ i32.store +16
+ local.get 13
+ i32.const 0
+ i32.store +20
+ local.get 9
+ local.get 8
+ local.get 13
+ call $237
+ local.tee 9
+ call $751
+ local.get 9
+ i32.store +4
+ local.get 11
+ i32.load +48
+ local.tee 9
+ local.get 9
+ local.get 11
+ i32.load +40
+ i32.load +4
+ local.tee 9
+ call $751
+ local.get 9
+ i32.store +4
+ i32.const 16
+ i32.const 152
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 153
+ i32.const 0
+ call $762
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 154
+ i32.const 0
+ call $762
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 155
+ i32.const 0
+ call $762
+ i32.store +12
+ local.get 11
+ local.get 9
+ local.get 11
+ i32.load +60
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 156
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ i32.const 8
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 157
+ call $742
+ local.tee 13
+ local.get 9
+ i32.store
+ local.get 13
+ local.get 9
+ call $751
+ local.get 13
+ local.get 9
+ i32.store +4
+ local.get 13
+ i32.const 8
+ i32.store +8
+ local.get 13
+ i32.const 2
+ i32.store +12
+ local.get 13
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 8
+ i32.const 0
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.store +4
+ local.get 11
+ i32.load +40
+ i32.load +4
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.const 0
+ i32.store
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.store
+ local.get 13
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 1
+ i32.store
+ local.get 9
+ local.get 12
+ i32.store +4
+ local.get 9
+ i32.store +4
+ local.get 13
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 158
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 159
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ call $242
+ local.tee 9
+ call $751
+ local.get 11
+ local.get 9
+ i32.store +56
+ local.get 16
+ local.get 25
+ i32.const 3
+ i32.add
+ i32.const 2
+ i32.shr_u
+ i32.store
+ local.get 16
+ local.get 26
+ i32.const 3
+ i32.add
+ i32.const 2
+ i32.shr_u
+ i32.store +4
+ local.get 11
+ i32.load +80
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 11
+ i32.load +32
+ local.get 16
+ local.get 9
+ local.get 10
+ local.get 11
+ i32.load +84
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ call $461
+ local.get 11
+ i32.load +80
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 11
+ i32.load +36
+ local.get 16
+ local.get 9
+ local.get 10
+ local.get 11
+ i32.load +84
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ call $461
+ i32.const 16
+ i32.const 152
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 153
+ i32.const 0
+ call $762
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 154
+ i32.const 0
+ call $762
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.const 2
+ i32.const 155
+ i32.const 0
+ call $762
+ i32.store +12
+ local.get 11
+ local.get 9
+ local.get 11
+ i32.load +80
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.const 4
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 156
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 4
+ i32.store +8
+ local.get 8
+ i32.const 1
+ i32.store +12
+ local.get 8
+ i32.load +4
+ i32.const 16
+ i32.const 148
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.store +12
+ local.get 9
+ i32.const 0
+ i32.store
+ local.get 9
+ local.get 10
+ i32.store +4
+ local.get 9
+ i32.const 0
+ i32.store +8
+ local.get 9
+ i32.const 0
+ i32.store +12
+ local.get 9
+ i32.store
+ local.get 8
+ i32.const 8
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 157
+ call $742
+ local.tee 10
+ local.get 9
+ i32.store
+ local.get 10
+ local.get 9
+ call $751
+ local.get 10
+ local.get 9
+ i32.store +4
+ local.get 10
+ i32.const 8
+ i32.store +8
+ local.get 10
+ i32.const 2
+ i32.store +12
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 9
+ i32.const 0
+ i32.store
+ local.get 9
+ i32.const 0
+ i32.store +4
+ local.get 9
+ i32.const 1
+ i32.store
+ local.get 9
+ local.get 12
+ i32.store +4
+ local.get 9
+ i32.store
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 149
+ call $742
+ local.tee 8
+ i32.const 0
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.store +4
+ local.get 11
+ i32.load +36
+ i32.load +4
+ i32.load
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.const 3
+ i32.store
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.store +4
+ local.get 10
+ i32.const 4
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 158
+ call $742
+ local.tee 10
+ local.get 9
+ i32.store
+ local.get 10
+ local.get 9
+ call $751
+ local.get 10
+ local.get 9
+ i32.store +4
+ local.get 10
+ i32.const 4
+ i32.store +8
+ local.get 10
+ i32.const 1
+ i32.store +12
+ local.get 10
+ i32.load +4
+ i32.const 8
+ i32.const 150
+ call $742
+ local.tee 8
+ i32.const 0
+ i32.store
+ local.get 8
+ i32.const 0
+ i32.store +4
+ local.get 11
+ i32.load +84
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.const 2
+ i32.store
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.store
+ local.get 10
+ i32.const 0
+ i32.const 604
+ call $742
+ local.set 9
+ i32.const 16
+ i32.const 159
+ call $742
+ local.tee 8
+ local.get 9
+ i32.store
+ local.get 8
+ local.get 9
+ call $751
+ local.get 8
+ local.get 9
+ i32.store +4
+ local.get 8
+ i32.const 0
+ i32.store +8
+ local.get 8
+ i32.const 0
+ i32.store +12
+ local.get 8
+ call $242
+ local.tee 9
+ call $751
+ local.get 11
+ local.get 9
+ i32.store +88
+end
+local.get 0
+f64.load +248
+f32.demote_f64
+local.set 57
+local.get 0
+i32.load +152
+local.tee 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store
+local.get 0
+f64.load +256
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +4
+local.get 0
+f64.load +272
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 2
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +8
+local.get 0
+f64.load +280
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 3
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +12
+local.get 0
+f64.load +264
+f64.const 2
+f64.mul
+local.get 0
+f64.load +288
+f64.mul
+local.get 0
+f64.load +232
+f64.div
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 4
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +16
+local.get 0
+f64.load +264
+f64.const 2
+f64.mul
+local.get 0
+f64.load +288
+f64.mul
+local.get 0
+f64.load +240
+f64.div
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 5
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +20
+local.get 0
+f64.load +288
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 6
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +24
+f64.const 1
+local.get 0
+f64.load +304
+f64.const 2
+f64.mul
+f64.sub
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 7
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +28
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 8
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 2
+f32.demote_f64
+f32.store +32
+local.get 0
+f64.load +40
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 11
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +44
+local.get 0
+i32.load8_u +344
+if i32
+ local.get 0
+ i32.load +368
+else
+ local.get 25
+end
+f32.convert_i32_u
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 9
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +36
+local.get 0
+i32.load8_u +344
+if i32
+ local.get 0
+ i32.load +372
+else
+ local.get 26
+end
+f32.convert_i32_u
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 10
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +40
+local.get 3
+i32.load +24
+i32.const 0
+i32.gt_s
+if f32
+ f32.const -1
+ f32.const 1
+ local.get 3
+ f64.load +48
+ f64.const 0
+ f64.lt
+ select
+else
+ f32.const 0
+end
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 12
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +48
+local.get 0
+i32.load +28
+f64.load +32
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 13
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +52
+local.get 0
+i32.load +28
+f64.load +24
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 14
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +56
+local.get 0
+i32.load +28
+f64.load +64
+f64.const 60
+f64.div
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 15
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +60
+local.get 3
+i32.load +24
+i32.const 0
+i32.gt_s
+if 
+ local.get 0
+ i32.load +28
+ f64.load +40
+ f32.demote_f64
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 92
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +368
+ f32.const 1
+ f32.const 0
+ local.get 0
+ i32.load8_u +32
+ select
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 93
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +372
+ i64.const 159
+ local.get 3
+ i64.load32_s +24
+ i64.sub
+ f64.convert_i64_s
+ f64.const 60
+ f64.div
+ f32.demote_f64
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 94
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +376
+ local.get 0
+ i32.load +24
+ i32.load8_u +4
+ if f32
+  local.get 3
+  f64.load +40
+  f64.const 37
+  f64.div
+  f64.const 0
+  f64.max
+  f64.const 1
+  f64.min
+  f32.demote_f64
+ else
+  f32.const 0
+ end
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 95
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +380
+end
+local.get 0
+f64.load +312
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 16
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +64
+local.get 0
+f64.load +320
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 17
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +68
+local.get 0
+f64.load +328
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 18
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +72
+local.get 0
+f64.load +336
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 19
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +76
+local.get 0
+i32.load8_u +296
+local.set 24
+local.get 3
+i32.load
+local.set 28
+local.get 0
+i32.load +24
+i32.load8_u +4
+local.set 29
+i32.const 1
+local.get 3
+i32.load +128
+i32.const 14
+i32.eq
+if i32
+ local.get 3
+ i32.load +180
+ i32.const 0
+ i32.ge_s
+else
+ i32.const 0
+end
+if i32
+ local.get 3
+ i32.load +176
+ local.get 3
+ i32.load +156
+ i32.eq
+else
+ i32.const 0
+end
+if i32
+ local.get 0
+ f64.load +264
+ local.get 0
+ f64.load +240
+ f64.const 0.19
+ f64.mul
+ f64.gt
+else
+ i32.const 0
+end
+local.tee 9
+i32.const 1
+local.get 24
+local.get 0
+i32.load +216
+i32.const -4
+i32.eq
+local.tee 30
+if i32
+ i32.const 1
+else
+ local.get 0
+ i32.load +216
+ i32.const -3
+ i32.eq
+end
+select
+select
+if i32
+ i32.const 1
+else
+ local.get 29
+ if i32
+  i32.const 0
+ else
+  local.get 3
+  i32.load +24
+  i32.const 0
+  i32.gt_s
+ end
+ if i32
+  local.get 0
+  f64.load +264
+  local.get 0
+  f64.load +240
+  f64.const 0.109
+  f64.mul
+  f64.gt
+ else
+  i32.const 0
+ end
+end
+local.tee 27
+if i32
+ local.get 0
+ i32.load8_u +32
+else
+ i32.const 1
+end
+i32.eqz
+local.set 31
+local.get 27
+if i32
+ i32.const 1
+else
+ local.get 0
+ i32.load8_u +32
+end
+if i32
+ i32.const 0
+else
+ local.get 29
+ if i32
+  i32.const 1
+ else
+  local.get 0
+  call $324
+ end
+end
+local.set 16
+local.get 24
+i32.const 1
+local.get 31
+select
+if i32
+ i32.const 0
+else
+ local.get 9
+ if i32
+  i32.const 1
+ else
+  local.get 3
+  i32.load +24
+  local.tee 9
+  i32.const 0
+  i32.gt_s
+  if i32
+   i32.const 159
+   local.get 9
+   i32.sub
+   i32.const 28
+   i32.ge_s
+  else
+   i32.const 0
+  end
+ end
+end
+if i32
+ local.get 0
+ i32.load +216
+ i32.const -3
+ i32.ne
+else
+ i32.const 0
+end
+if i32
+ local.get 3
+ i32.load +100
+ i32.const 0
+ i32.ge_s
+else
+ i32.const 0
+end
+if i32
+ local.get 3
+ i32.load +100
+ local.get 28
+ i32.lt_s
+else
+ i32.const 0
+end
+local.set 22
+local.get 0
+f64.load +248
+f64.const 2048
+f64.mul
+local.get 24
+if f64
+ f64.const 12
+else
+ f64.const 48
+ f64.const 44
+ local.get 0
+ i32.load +216
+ i32.const -3
+ i32.eq
+ select
+end
+local.tee 33
+f64.div
+local.tee 32
+f64.ceil
+local.tee 34
+local.get 34
+f64.const -1
+f64.add
+local.get 34
+f64.const -0.5
+f64.add
+local.get 32
+f64.le
+select
+local.get 33
+f64.mul
+f64.const 0.00048828125
+f64.mul
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 20
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +80
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 21
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 33
+f32.demote_f64
+f32.store +84
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 22
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 28
+f32.convert_i32_s
+f32.store +88
+local.get 24
+if i32
+ i32.const -1
+else
+ local.get 0
+ i32.load +216
+end
+f32.convert_i32_s
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 23
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +92
+local.get 30
+if 
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 23
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ f32.const -1.5
+ f32.store +92
+end
+local.get 29
+if 
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 23
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ f32.const -1.25
+ f32.store +92
+end
+local.get 0
+f64.load +192
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 24
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +96
+local.get 24
+if f64
+ f64.const -5
+else
+ local.get 0
+ f64.load +200
+end
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 25
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +100
+local.get 0
+f64.load +208
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 26
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +104
+local.get 0
+f64.load +224
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 27
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +108
+local.get 0
+f64.load +168
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 96
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +384
+local.get 0
+f64.load +176
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 97
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +388
+local.get 0
+f64.load +184
+f32.demote_f64
+local.set 57
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 98
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+local.get 57
+f32.store +392
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 99
+i32.le_u
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+f32.const -1
+f32.const 0
+local.get 16
+select
+f32.store +396
+local.get 0
+i32.load8_u +32
+if 
+ local.get 0
+ f64.load +184
+ local.get 0
+ i32.load +28
+ f64.load +72
+ f64.mul
+ f32.demote_f64
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 95
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +380
+ local.get 0
+ f64.load +184
+ local.get 0
+ i32.load +28
+ f64.load +80
+ f64.mul
+ f32.demote_f64
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 98
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +392
+end
+i32.const 0
+local.set 9
+loop 
+ local.get 9
+ i32.const 2
+ i32.lt_s
+ if 
+  local.get 9
+  local.get 3
+  i32.load +8
+  local.tee 10
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 10
+  i32.load +4
+  local.get 9
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 10
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 10
+  i32.load
+  local.tee 12
+  local.get 28
+  i32.lt_s
+  local.get 12
+  i32.const 0
+  i32.ge_s
+  i32.and
+  if f64
+   local.get 12
+   local.get 3
+   i32.load +4
+   local.tee 10
+   i32.load +12
+   i32.ge_u
+   if 
+    unreachable
+   end
+   local.get 10
+   i32.load +4
+   local.get 12
+   i32.const 2
+   i32.shl
+   i32.add
+   i32.load
+   local.tee 10
+   i32.eqz
+   if 
+    unreachable
+   end
+   local.get 10
+   f64.load
+   local.set 34
+   local.get 12
+   local.get 3
+   i32.load +4
+   local.tee 10
+   i32.load +12
+   i32.ge_u
+   if 
+    unreachable
+   end
+   local.get 10
+   i32.load +4
+   local.get 12
+   i32.const 2
+   i32.shl
+   i32.add
+   i32.load
+   local.tee 10
+   i32.eqz
+   if 
+    unreachable
+   end
+   local.get 0
+   f64.load +264
+   local.get 0
+   f64.load +288
+   local.tee 32
+   f64.mul
+   local.get 32
+   local.get 0
+   f64.load +256
+   local.tee 32
+   local.get 10
+   f64.load +8
+   local.get 32
+   f64.sub
+   local.get 0
+   f64.load +312
+   f64.mul
+   local.get 34
+   local.get 0
+   f64.load +248
+   f64.sub
+   local.get 0
+   f64.load +320
+   f64.mul
+   f64.sub
+   f64.add
+   local.get 32
+   f64.sub
+   local.get 0
+   f64.load +280
+   f64.mul
+   f64.sub
+   local.get 0
+   f64.load +272
+   f64.const 0
+   f64.mul
+   f64.sub
+   f64.const 1
+   f64.max
+   f64.div
+  else
+   f64.const 1
+  end
+  local.set 35
+  local.get 9
+  local.get 0
+  i32.load +156
+  local.tee 10
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 10
+  i32.load +4
+  local.get 9
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 19
+  if 
+   local.get 0
+   i32.load +24
+   i32.load
+   f64.load +168
+   local.set 37
+   local.get 3
+   i32.load +8
+   local.tee 10
+   i32.load +12
+   local.get 9
+   i32.le_u
+   if 
+    unreachable
+   end
+   local.get 10
+   i32.load +4
+   local.get 9
+   i32.const 2
+   i32.shl
+   i32.add
+   i32.load
+   local.tee 13
+   i32.eqz
+   if 
+    unreachable
+   end
+   local.get 9
+   i32.const 3
+   i32.shl
+   i32.const 100
+   i32.add
+   local.set 15
+   block 
+    i32.const 1
+    local.get 13
+    i32.load
+    local.tee 17
+    i32.const 0
+    i32.lt_s
+    local.get 7
+    i32.const 1
+    local.get 5
+    i32.eqz
+    local.get 4
+    local.get 9
+    i32.ne
+    i32.and
+    local.tee 11
+    select
+    i32.eqz
+    local.get 4
+    i32.const 0
+    i32.lt_s
+    i32.or
+    if i32
+     i32.const 1
+    else
+     local.get 3
+     i32.load +24
+     i32.const 0
+     i32.gt_s
+    end
+    if i32
+     i32.const 1
+    else
+     local.get 3
+     i32.load8_u +20
+    end
+    select
+    if i32
+     i32.const 1
+    else
+     local.get 17
+     local.get 3
+     i32.load
+     i32.ge_s
+    end
+    if i32
+     i32.const 1
+    else
+     local.get 17
+     local.get 3
+     i32.load +4
+     local.tee 10
+     i32.load +12
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 10
+     i32.load +4
+     local.get 17
+     i32.const 2
+     i32.shl
+     i32.add
+     i32.load
+     local.tee 10
+     i32.eqz
+     if 
+      unreachable
+     end
+     local.get 10
+     i32.load +108
+     i32.const 24
+     i32.gt_s
+    end
+    if 
+     local.get 15
+     i32.const 3
+     i32.add
+     local.tee 10
+     local.get 8
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 8
+     i32.load +4
+     local.get 10
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.const 0
+     f32.store
+     local.get 19
+     i32.const -1
+     i32.store
+     br 1
+    end
+    local.get 17
+    local.get 19
+    i32.load
+    i32.ne
+    if 
+     local.get 19
+     local.get 2
+     f64.store +8
+     local.get 19
+     local.get 17
+     i32.store
+    end
+    local.get 17
+    local.get 3
+    i32.load +4
+    local.tee 10
+    i32.load +12
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 10
+    i32.load +4
+    local.get 17
+    i32.const 2
+    i32.shl
+    i32.add
+    i32.load
+    local.tee 12
+    i32.eqz
+    if 
+     unreachable
+    end
+    local.get 2
+    local.get 19
+    f64.load +8
+    f64.sub
+    f64.const 24
+    f64.mul
+    f64.floor
+    local.tee 32
+    f64.const 2
+    f64.lt
+    if f64
+     f64.const 1
+    else
+     local.get 32
+     f64.const 4
+     f64.lt
+     if f64
+      f64.const 0.57
+     else
+      f64.const 0.18
+      f64.const 0
+      local.get 32
+      f64.const 7
+      f64.lt
+      select
+     end
+    end
+    local.set 32
+    local.get 11
+    if i32
+     i32.const 0
+    else
+     local.get 13
+     i32.load +20
+     local.tee 10
+     i32.const 28
+     i32.ge_s
+     if i32
+      local.get 10
+      i32.const 40
+      i32.lt_s
+     else
+      i32.const 0
+     end
+    end
+    local.set 10
+    f64.const 15
+    local.get 35
+    f64.div
+    f64.const 0.436
+    f64.max
+    f64.const 0.637
+    f64.min
+    local.get 6
+    if f64
+     f64.const 0
+    else
+     local.get 10
+     if f64
+      f64.const 1
+     else
+      local.get 12
+      i32.load +68
+      f64.convert_i32_s
+      f64.const 0.079
+      f64.mul
+     end
+     local.get 32
+     f64.max
+    end
+    local.tee 34
+    f64.const 0.072
+    f64.mul
+    f64.const 1
+    f64.add
+    f64.mul
+    f64.const 0.82
+    f64.const 1
+    local.get 11
+    select
+    f64.mul
+    local.set 33
+    local.get 11
+    if f64
+     f64.const 0
+    else
+     local.get 13
+     i32.load +20
+     f64.convert_i32_s
+     f64.const 28
+     f64.div
+     f64.const 0
+     f64.max
+     f64.const 1
+     f64.min
+    end
+    local.set 32
+    local.get 2
+    f64.const 1.69
+    f64.mul
+    local.get 2
+    f64.const 3.38
+    f64.mul
+    call $810
+    f64.const 0.137
+    f64.mul
+    f64.add
+    local.get 32
+    f64.const 1.91
+    f64.mul
+    f64.add
+    local.get 9
+    f64.convert_i32_s
+    f64.const 1.5
+    f64.mul
+    f64.add
+    local.set 32
+    block f64
+     local.get 3
+     i32.load +4
+     local.tee 10
+     i32.load +12
+     local.get 17
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 10
+     i32.load +4
+     local.get 17
+     i32.const 2
+     i32.shl
+     i32.add
+     i32.load
+     local.tee 10
+     i32.eqz
+     if 
+      unreachable
+     end
+     global.get 19
+     f64.const 0.66
+     f64.const 0.35
+     local.get 3
+     i32.load +96
+     local.get 17
+     i32.eq
+     select
+     f64.sub
+     local.set 36
+     local.get 37
+     f64.const 0
+     f64.le
+     if i32
+      i32.const 1
+     else
+      local.get 36
+      local.get 10
+      f64.load
+      f64.abs
+      f64.lt
+     end
+     if 
+      local.get 10
+      f64.load
+      br 1
+     end
+     local.get 36
+     f64.neg
+     local.get 10
+     f64.load
+     local.get 10
+     f64.load +16
+     local.get 37
+     f64.mul
+     f64.add
+     f64.max
+     local.get 36
+     f64.min
+    end
+    f32.demote_f64
+    local.set 57
+    local.get 15
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 15
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 57
+    f32.store
+    block f64
+     local.get 17
+     local.get 3
+     i32.load +4
+     local.tee 10
+     i32.load +12
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 10
+     i32.load +4
+     local.get 17
+     i32.const 2
+     i32.shl
+     i32.add
+     i32.load
+     local.tee 10
+     i32.eqz
+     if 
+      unreachable
+     end
+     global.get 22
+     f64.const 0.66
+     f64.const 0.35
+     local.get 3
+     i32.load +96
+     local.get 17
+     i32.eq
+     select
+     f64.sub
+     local.set 36
+     local.get 37
+     f64.const 0
+     f64.le
+     if i32
+      i32.const 1
+     else
+      local.get 36
+      local.get 10
+      f64.load +8
+      f64.abs
+      f64.lt
+     end
+     if 
+      local.get 10
+      f64.load +8
+      br 1
+     end
+     local.get 36
+     f64.neg
+     local.get 10
+     f64.load +8
+     local.get 10
+     f64.load +24
+     local.get 37
+     f64.mul
+     f64.add
+     f64.max
+     local.get 36
+     f64.min
+    end
+    f32.demote_f64
+    local.set 57
+    local.get 15
+    i32.const 1
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 57
+    f32.store
+    local.get 15
+    i32.const 2
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 33
+    f32.demote_f64
+    f32.store
+    local.get 15
+    i32.const 3
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 9
+    i64.extend_i32_s
+    i64.const 2
+    i64.add
+    f32.convert_i64_s
+    f32.const 1
+    i32.const 1
+    local.get 11
+    local.get 5
+    select
+    select
+    f32.store
+    local.get 32
+    call $806
+    f32.demote_f64
+    local.set 57
+    local.get 15
+    i32.const 4
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 57
+    f32.store
+    local.get 32
+    call $810
+    f32.demote_f64
+    local.set 57
+    local.get 15
+    i32.const 5
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 57
+    f32.store
+    local.get 15
+    i32.const 6
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    f64.const 0.78
+    local.get 33
+    local.get 35
+    f64.mul
+    f64.div
+    f64.const 0.017
+    f64.max
+    f64.const 0.087
+    f64.min
+    f32.demote_f64
+    f32.store
+    local.get 15
+    i32.const 7
+    i32.add
+    local.tee 10
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 10
+    i32.const 2
+    i32.shl
+    i32.add
+    f32.const -1
+    local.get 34
+    f32.demote_f64
+    local.get 6
+    select
+    f32.store
+   end
+   local.get 9
+   i32.const 1
+   i32.add
+   local.set 9
+   br 2
+  else
+   unreachable
+  end
+  unreachable
+ end
+end
+local.get 30
+if 
+ local.get 0
+ f64.load +288
+ f64.const 0.42
+ f64.mul
+ f32.demote_f64
+ local.set 57
+ local.get 8
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 99
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load +4
+ local.get 57
+ f32.store +396
+else
+ local.get 22
+ if 
+  local.get 3
+  i32.load +100
+  local.tee 5
+  local.get 3
+  i32.load +4
+  local.tee 4
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 4
+  i32.load +4
+  local.get 5
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 4
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 0
+  f64.load +288
+  local.get 0
+  f64.load +280
+  local.get 4
+  f64.load +8
+  local.get 0
+  f64.load +256
+  f64.sub
+  local.get 0
+  f64.load +312
+  f64.mul
+  local.get 4
+  f64.load
+  local.get 0
+  f64.load +248
+  f64.sub
+  local.get 0
+  f64.load +320
+  f64.mul
+  f64.sub
+  f64.mul
+  f64.sub
+  local.get 0
+  f64.load +272
+  f64.sub
+  f32.demote_f64
+  local.set 57
+  local.get 8
+  i32.load +8
+  i32.const 2
+  i32.shr_u
+  i32.const 99
+  i32.le_u
+  if 
+   unreachable
+  end
+  local.get 8
+  i32.load +4
+  local.get 57
+  f32.store +396
+ end
+end
+local.get 0
+i32.load
+local.set 7
+local.get 8
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load +4
+f32.load
+f64.promote_f32
+local.set 46
+local.get 8
+local.tee 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +4
+f64.promote_f32
+local.set 47
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 2
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +8
+f64.promote_f32
+local.set 42
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 3
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +12
+f64.promote_f32
+local.set 40
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 16
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +64
+f64.promote_f32
+local.set 43
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 17
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +68
+f64.promote_f32
+local.set 44
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 18
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +72
+f64.promote_f32
+local.set 39
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 19
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +76
+f64.promote_f32
+local.set 38
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 6
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +24
+f64.promote_f32
+local.set 37
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 23
+i32.le_u
+if 
+ unreachable
+end
+local.get 4
+i32.load +4
+f32.load +92
+f32.const -2
+f32.eq
+if f64
+ local.get 4
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 92
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +4
+ f32.load +368
+ f64.promote_f32
+else
+ f64.const 0
+end
+local.set 36
+i32.const 0
+local.set 5
+loop 
+ local.get 5
+ i32.const 4
+ i32.lt_s
+ if 
+  i32.const 4
+  i32.const 5
+  local.get 5
+  i32.const 2
+  i32.lt_s
+  select
+  local.tee 6
+  local.get 4
+  i32.load +8
+  i32.const 2
+  i32.shr_u
+  i32.ge_u
+  if 
+   unreachable
+  else
+   local.get 7
+   local.get 5
+   i32.const 3
+   i32.shl
+   f64.const -1
+   f64.const 1
+   local.get 5
+   i32.const 1
+   i32.and
+   select
+   local.tee 35
+   local.get 4
+   i32.load +4
+   local.get 6
+   i32.const 2
+   i32.shl
+   i32.add
+   f32.load
+   f64.promote_f32
+   f64.mul
+   local.tee 32
+   local.get 39
+   local.get 38
+   local.get 5
+   i32.const 2
+   i32.lt_s
+   local.tee 6
+   select
+   f64.mul
+   local.tee 33
+   local.get 43
+   f64.mul
+   local.get 32
+   local.get 38
+   f64.neg
+   local.get 39
+   local.get 6
+   select
+   f64.mul
+   local.tee 34
+   local.get 42
+   f64.mul
+   local.get 35
+   local.get 6
+   if f64
+    local.get 36
+   else
+    local.get 4
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.const 7
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 4
+    i32.load +4
+    f32.load +28
+    f64.promote_f32
+   end
+   f64.mul
+   f64.const 1.02
+   f64.add
+   local.tee 35
+   local.get 40
+   f64.mul
+   f64.add
+   local.tee 32
+   local.get 44
+   f64.mul
+   f64.add
+   local.get 34
+   local.get 40
+   f64.mul
+   local.get 35
+   local.get 42
+   f64.mul
+   f64.sub
+   local.get 33
+   local.get 44
+   f64.mul
+   local.get 32
+   local.get 43
+   f64.mul
+   f64.sub
+   local.get 35
+   local.get 37
+   f64.mul
+   local.get 46
+   local.get 47
+   call $331
+   local.get 5
+   i32.const 1
+   i32.add
+   local.set 5
+   br 2
+  end
+  unreachable
+ end
+end
+local.get 7
+i32.const 32
+local.get 40
+local.get 44
+f64.mul
+local.get 42
+f64.neg
+local.get 40
+f64.neg
+local.get 43
+f64.mul
+local.get 37
+f64.const -0.3
+f64.add
+local.get 46
+local.get 47
+call $331
+local.get 4
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.eqz
+if 
+ unreachable
+end
+local.get 0
+i32.load +60
+local.tee 12
+i32.load
+local.set 13
+local.get 0
+i32.load
+local.set 10
+local.get 4
+i32.load +4
+f32.load
+f64.promote_f32
+local.set 37
+i32.const 0
+local.set 7
+i32.const 0
+local.set 11
+f64.const 0.8
+f64.const 0.4
+local.get 0
+i32.load +216
+i32.const -3
+i32.eq
+local.tee 8
+select
+local.set 36
+loop 
+ local.get 7
+ i32.const 218
+ i32.lt_s
+ if 
+  f64.const 0.174
+  f64.const 0.196
+  local.get 7
+  i32.const 24
+  i32.lt_s
+  local.tee 5
+  select
+  local.set 35
+  local.get 7
+  i64.extend_i32_s
+  i64.const 0
+  i64.const 24
+  local.get 5
+  select
+  i64.sub
+  f64.convert_i64_s
+  f64.const 4
+  f64.add
+  local.get 35
+  f64.mul
+  f64.const 22.78
+  f64.const 18.6
+  local.get 5
+  select
+  f64.sub
+  local.set 33
+  i32.const 0
+  local.set 9
+  loop 
+   local.get 9
+   i32.const 320
+   i32.lt_s
+   if 
+    local.get 9
+    f64.convert_i32_s
+    f64.const 8
+    f64.add
+    f64.const 0.196
+    f64.mul
+    f64.const -31.36
+    f64.add
+    local.set 38
+    global.get 166
+    f64.const 2.17
+    f64.add
+    local.set 39
+    block i32
+     local.get 8
+     if 
+      local.get 37
+      f64.const 5
+      f64.add
+      local.get 38
+      f64.sub
+      local.tee 32
+      local.get 32
+      f64.const 30
+      f64.div
+      f64.floor
+      f64.const 30
+      f64.mul
+      f64.sub
+      local.set 32
+      local.get 38
+      f64.abs
+      global.get 166
+      f64.const 0.11
+      f64.add
+      f64.lt
+      if i32
+       i32.const 1
+      else
+       global.get 166
+       f64.const 0.11
+       f64.add
+       f64.const 30
+       local.get 32
+       f64.sub
+       local.get 32
+       f64.min
+       f64.gt
+      end
+      if f64
+       f64.const 32.17
+       local.set 39
+       local.get 37
+       f64.const -25
+       f64.add
+      else
+       local.get 37
+       f64.const 5
+       f64.add
+       local.get 32
+       f64.sub
+       f64.const 30
+       f64.const 0
+       local.get 38
+       f64.const 0
+       f64.gt
+       select
+       f64.sub
+      end
+      local.set 38
+     end
+     local.get 36
+     f64.const 0.02
+     f64.add
+     local.set 34
+     local.get 35
+     f64.const 4
+     f64.mul
+     f64.const 2.17
+     f64.add
+     local.set 32
+     local.get 10
+     i32.load
+     local.set 6
+     i32.const 0
+     local.set 5
+     loop 
+      local.get 5
+      i32.const 40
+      i32.lt_s
+      if 
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 38
+       f64.mul
+       local.get 6
+       local.get 5
+       i32.const 1
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 36
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 2
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 33
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 4
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 39
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 5
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 34
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 6
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 32
+       f64.mul
+       f64.add
+       f64.const 0
+       f64.lt
+       if 
+        i32.const 0
+        br 3
+       else
+        local.get 5
+        i32.const 8
+        i32.add
+        local.set 5
+        br 2
+       end
+       unreachable
+      end
+     end
+     i32.const 1
+    end
+    if 
+     local.get 7
+     i32.const 320
+     i32.mul
+     local.get 9
+     i32.add
+     local.tee 6
+     local.get 13
+     i32.load
+     i32.load +4
+     local.get 11
+     i32.const 2
+     i32.shl
+     i32.add
+     local.tee 5
+     i32.load
+     i32.ne
+     if 
+      local.get 5
+      local.get 6
+      i32.store
+      i32.const 1
+      local.set 21
+     end
+     local.get 11
+     i32.const 1
+     i32.add
+     local.set 11
+    end
+    local.get 9
+    i32.const 16
+    i32.add
+    local.set 9
+    br 1
+   end
+  end
+  local.get 7
+  i32.const 8
+  i32.add
+  local.set 7
+  br 1
+ end
+end
+local.get 21
+if i32
+ i32.const 1
+else
+ local.get 13
+ i32.load +4
+ local.get 11
+ i32.ne
+end
+local.set 5
+local.get 13
+local.get 11
+i32.store +4
+local.get 5
+if i32
+ local.get 13
+ i32.load +4
+ i32.const 0
+ i32.gt_s
+else
+ i32.const 0
+end
+if 
+ local.get 12
+ i32.load +16
+ local.tee 9
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 13
+ i32.load
+ i32.load
+ local.tee 5
+ i32.const 20
+ i32.sub
+ i32.load +16
+ local.set 7
+ local.get 13
+ i32.load +4
+ i32.const 2
+ i32.shl
+ local.set 6
+ local.get 9
+ i32.load8_u +8
+ if 
+  unreachable
+ end
+ local.get 7
+ i64.extend_i32_u
+ local.get 6
+ local.get 7
+ local.get 6
+ select
+ local.tee 6
+ i64.extend_i32_u
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 9
+ i64.load32_u +4
+ local.get 6
+ i64.extend_i32_u
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ i32.const 0
+ local.get 5
+ local.get 6
+ call $109 ;rive_gpu_v1.buffer_update
+end
+local.get 0
+i32.load +24
+local.set 18
+local.get 0
+i32.load
+local.set 12
+local.get 0
+i32.load8_u +32
+local.set 9
+local.get 22
+if i32
+ local.get 0
+ i32.load8_u +344
+else
+ i32.const 1
+end
+i32.eqz
+local.set 7
+local.get 18
+i32.load
+local.tee 5
+f64.load +152
+f64.const 0
+f64.lt
+if 
+ local.get 5
+ local.get 3
+ local.get 2
+ f64.const 0
+ call $482
+end
+local.get 18
+i32.load
+local.tee 5
+i32.load +32
+f32.convert_i32_s
+local.set 57
+local.get 5
+i32.load +48
+local.tee 5
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1920
+i32.le_u
+if 
+ unreachable
+end
+local.get 5
+i32.load +4
+i32.const 7680
+i32.add
+local.get 57
+f32.store
+local.get 18
+i32.load
+i32.load +48
+local.tee 5
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1921
+i32.le_u
+if 
+ unreachable
+end
+local.get 5
+i32.load +4
+i32.const 7684
+i32.add
+f32.const 26.25
+f32.store
+local.get 18
+i32.load
+i32.load +48
+local.tee 5
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1922
+i32.le_u
+if 
+ unreachable
+end
+local.get 5
+i32.load +4
+i32.const 7688
+i32.add
+f32.const 3.72
+f32.store
+local.get 18
+i32.load
+i32.load +48
+local.tee 5
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 1923
+i32.le_u
+if 
+ unreachable
+end
+local.get 5
+i32.load +4
+i32.const 7692
+i32.add
+f32.const 0.7
+f32.store
+local.get 18
+i32.load8_u +5
+if i32
+ i32.const 1
+else
+ local.get 18
+ i32.load8_u +4
+end
+i32.eqz
+if 
+ local.get 18
+ i32.load +8
+ local.get 3
+ local.get 18
+ i32.load
+ call $470
+end
+block i32
+ local.get 18
+ i32.load +24
+ local.set 14
+ local.get 18
+ i32.load
+ local.tee 6
+ i32.load +48
+ local.set 15
+ local.get 3
+ i32.load
+ local.set 19
+ local.get 7
+ if i32
+  i32.const 1
+  local.get 3
+  i32.load +100
+  i32.shl
+  local.set 5
+  local.get 3
+  i32.load +24
+  i32.const 0
+  i32.gt_s
+  if i32
+   local.get 6
+   i32.load
+   local.tee 6
+   i32.load +16
+   i32.const 0
+   i32.ge_s
+   if 
+    local.get 5
+    i32.const 1
+    local.get 6
+    i32.load +16
+    i32.shl
+    i32.or
+    local.set 5
+   end
+   local.get 6
+   i32.load +20
+   local.tee 6
+   i32.const 0
+   i32.ge_s
+   if i32
+    local.get 5
+    i32.const 1
+    local.get 6
+    i32.shl
+    i32.or
+   else
+    local.get 5
+   end
+  else
+   local.get 5
+  end
+ else
+  i32.const 0
+ end
+ local.set 7
+ i32.const 0
+ local.set 21
+ i32.const 0
+ local.set 11
+ i32.const 0
+ local.set 17
+ i32.const 0
+ local.set 13
+ loop 
+  local.get 19
+  local.get 21
+  i32.gt_s
+  if 
+   local.get 21
+   i32.const 240
+   i32.mul
+   local.tee 10
+   i32.const 20
+   i32.add
+   local.tee 6
+   local.get 15
+   i32.load +8
+   i32.const 2
+   i32.shr_u
+   i32.ge_u
+   if 
+    unreachable
+   else
+    i32.const 1
+    local.get 21
+    i32.shl
+    local.tee 8
+    local.get 11
+    i32.or
+    local.get 11
+    block i32
+     local.get 10
+     i32.const 28
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.tee 11
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.const 1.31
+     f64.mul
+     local.get 5
+     i32.const 2
+     i32.shl
+     local.get 11
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.add
+     local.set 34
+     local.get 10
+     i32.const 21
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.get 5
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.const 1.31
+     f64.mul
+     local.get 10
+     i32.const 29
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.get 5
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.add
+     local.set 35
+     local.get 10
+     i32.const 22
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.get 5
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.const 1.31
+     f64.mul
+     local.get 10
+     i32.const 30
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.get 5
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.add
+     local.set 32
+     local.get 10
+     i32.const 5
+     i32.add
+     local.tee 5
+     local.get 15
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 15
+     i32.load +4
+     local.get 5
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.load
+     f64.promote_f32
+     f64.abs
+     f64.const 2.38
+     f64.mul
+     f64.const 0.12
+     f64.add
+     local.set 36
+     local.get 12
+     i32.load
+     local.set 6
+     i32.const 0
+     local.set 5
+     loop 
+      local.get 5
+      i32.const 40
+      i32.lt_s
+      if 
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 34
+       f64.mul
+       local.get 6
+       local.get 5
+       i32.const 1
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 35
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 2
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 32
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 4
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 36
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 5
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 36
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 6
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 36
+       f64.mul
+       f64.add
+       f64.const 0
+       f64.lt
+       if 
+        i32.const 0
+        br 3
+       else
+        local.get 5
+        i32.const 8
+        i32.add
+        local.set 5
+        br 2
+       end
+       unreachable
+      end
+     end
+     i32.const 1
+    end
+    select
+    local.set 11
+    local.get 8
+    local.get 23
+    i32.or
+    local.get 23
+    local.get 35
+    local.get 36
+    f64.add
+    f64.const -0.12
+    f64.ge
+    if i32
+     local.get 4
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 20
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 34
+     local.get 4
+     i32.load +4
+     f32.load +80
+     f64.promote_f32
+     f64.sub
+     local.set 33
+     local.get 4
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 21
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 4
+     i32.load +4
+     f32.load +84
+     f64.promote_f32
+     f64.const 0.5
+     f64.mul
+     local.get 36
+     f64.add
+     f64.const 0.02
+     f64.add
+     local.set 34
+     local.get 4
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 11
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 33
+     f64.const 1.56
+     local.get 4
+     i32.load +4
+     f32.load +44
+     f64.promote_f32
+     f64.const 2.197
+     f64.mul
+     f64.sub
+     local.tee 32
+     local.get 35
+     f64.mul
+     f64.add
+     f64.abs
+     local.get 34
+     local.get 32
+     f64.abs
+     local.get 36
+     f64.mul
+     f64.add
+     f64.le
+     if i32
+      i32.const 1
+     else
+      local.get 4
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.const 11
+      i32.le_u
+      if 
+       unreachable
+      end
+      local.get 4
+      i32.load +4
+      f32.load +44
+      f32.const 0
+      f32.gt
+      if i32
+       local.get 33
+       local.get 35
+       f64.const 0.7
+       f64.mul
+       f64.add
+       f64.abs
+       local.get 34
+       local.get 36
+       f64.const 0.7
+       f64.mul
+       f64.add
+       f64.le
+      else
+       i32.const 0
+      end
+     end
+    else
+     i32.const 0
+    end
+    select
+    local.set 23
+    local.get 8
+    local.get 17
+    i32.or
+    local.get 17
+    block i32
+     f64.const 27.5
+     f64.const -27.5
+     local.get 21
+     i32.const 3
+     i32.and
+     local.tee 5
+     i32.eqz
+     local.get 5
+     i32.const 3
+     i32.eq
+     i32.or
+     select
+     local.set 34
+     f64.const 4.16
+     f64.const -4.16
+     local.get 21
+     i32.const 4
+     i32.lt_s
+     select
+     local.set 32
+     local.get 12
+     i32.load
+     local.set 6
+     i32.const 0
+     local.set 5
+     loop 
+      local.get 5
+      i32.const 40
+      i32.lt_s
+      if 
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 34
+       f64.mul
+       local.get 6
+       local.get 5
+       i32.const 1
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 0.4
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 2
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 32
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 3
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 4
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 1.88
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 5
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 0.85
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 5
+       i32.const 6
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 1.03
+       f64.mul
+       f64.add
+       f64.const 0
+       f64.lt
+       if 
+        i32.const 0
+        br 3
+       else
+        local.get 5
+        i32.const 8
+        i32.add
+        local.set 5
+        br 2
+       end
+       unreachable
+      end
+     end
+     i32.const 1
+    end
+    select
+    local.set 17
+    local.get 4
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.const 20
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 34
+    local.get 4
+    i32.load +4
+    f32.load +80
+    f64.promote_f32
+    f64.sub
+    local.set 33
+    local.get 4
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.const 21
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 4
+    i32.load +4
+    f32.load +84
+    f64.promote_f32
+    f64.const 0.5
+    f64.mul
+    f64.const 1.88
+    f64.add
+    f64.const 0.02
+    f64.add
+    local.set 34
+    local.get 4
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.const 11
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 8
+    local.get 13
+    i32.or
+    local.get 13
+    local.get 33
+    f64.const 1.56
+    local.get 4
+    i32.load +4
+    f32.load +44
+    f64.promote_f32
+    f64.const 2.197
+    f64.mul
+    f64.sub
+    local.tee 32
+    f64.const 0.4
+    f64.mul
+    f64.add
+    f64.abs
+    local.get 34
+    local.get 32
+    f64.abs
+    f64.const 0.85
+    f64.mul
+    f64.add
+    f64.le
+    if i32
+     i32.const 1
+    else
+     local.get 4
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 11
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 4
+     i32.load +4
+     f32.load +44
+     f32.const 0
+     f32.gt
+     if i32
+      local.get 33
+      f64.const 0.27999999999999997
+      f64.add
+      f64.abs
+      local.get 34
+      f64.const 0.595
+      f64.add
+      f64.le
+     else
+      i32.const 0
+     end
+    end
+    select
+    local.set 13
+    local.get 21
+    i32.const 1
+    i32.add
+    local.set 21
+    br 2
+   end
+   unreachable
+  end
+ end
+ local.get 15
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 2044
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 15
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 2046
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 14
+ block i32
+  local.get 15
+  i32.load +4
+  local.tee 5
+  i32.const 8176
+  i32.add
+  f32.load
+  f64.promote_f32
+  local.set 34
+  local.get 5
+  i32.const 8184
+  i32.add
+  f32.load
+  f64.promote_f32
+  local.set 32
+  local.get 12
+  i32.load
+  local.set 6
+  i32.const 0
+  local.set 5
+  loop 
+   local.get 5
+   i32.const 40
+   i32.lt_s
+   if 
+    local.get 6
+    local.get 5
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 34
+    f64.mul
+    local.get 6
+    local.get 5
+    i32.const 1
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.const 0
+    f64.mul
+    f64.add
+    local.get 6
+    local.get 5
+    i32.const 2
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 32
+    f64.mul
+    f64.add
+    local.get 6
+    local.get 5
+    i32.const 3
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.add
+    local.get 6
+    local.get 5
+    i32.const 4
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.const 0.95
+    f64.mul
+    f64.add
+    local.get 6
+    local.get 5
+    i32.const 5
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.const 1.3
+    f64.mul
+    f64.add
+    local.get 6
+    local.get 5
+    i32.const 6
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.const 1.3
+    f64.mul
+    f64.add
+    f64.const 0
+    f64.lt
+    if 
+     i32.const 0
+     br 3
+    else
+     local.get 5
+     i32.const 8
+     i32.add
+     local.set 5
+     br 2
+    end
+    unreachable
+   end
+  end
+  i32.const 1
+ end
+ i32.store8 +24
+ local.get 4
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 20
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 34
+ local.get 4
+ i32.load +4
+ f32.load +80
+ f64.promote_f32
+ f64.sub
+ local.set 33
+ local.get 4
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 21
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +4
+ f32.load +84
+ f64.promote_f32
+ f64.const 0.5
+ f64.mul
+ f64.const 0.95
+ f64.add
+ f64.const 0.02
+ f64.add
+ local.set 34
+ local.get 4
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 11
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 14
+ local.get 33
+ f64.const 1.56
+ local.get 4
+ i32.load +4
+ f32.load +44
+ f64.promote_f32
+ f64.const 2.197
+ f64.mul
+ f64.sub
+ local.tee 32
+ f64.const 0
+ f64.mul
+ f64.add
+ f64.abs
+ local.get 34
+ local.get 32
+ f64.abs
+ f64.const 1.3
+ f64.mul
+ f64.add
+ f64.le
+ if i32
+  i32.const 1
+ else
+  local.get 4
+  i32.load +8
+  i32.const 2
+  i32.shr_u
+  i32.const 11
+  i32.le_u
+  if 
+   unreachable
+  end
+  local.get 4
+  i32.load +4
+  f32.load +44
+  f32.const 0
+  f32.gt
+  if i32
+   local.get 33
+   f64.const 0
+   f64.add
+   f64.abs
+   local.get 34
+   f64.const 0.9099999999999999
+   f64.add
+   f64.le
+  else
+   i32.const 0
+  end
+ end
+ i32.store8 +25
+ local.get 7
+ local.get 11
+ i32.and
+ local.set 8
+ i32.const 0
+ local.get 19
+ local.get 14
+ i32.load +28
+ i32.eq
+ if i32
+  local.get 11
+  local.get 14
+  i32.load +32
+  i32.eq
+ else
+  i32.const 0
+ end
+ if i32
+  local.get 8
+  local.get 14
+  i32.load +36
+  i32.eq
+ else
+  i32.const 0
+ end
+ if i32
+  local.get 17
+  local.get 14
+  i32.load +40
+  i32.eq
+ else
+  i32.const 0
+ end
+ if i32
+  local.get 23
+  local.get 14
+  i32.load +44
+  i32.eq
+ else
+  i32.const 0
+ end
+ if i32
+  local.get 13
+  local.get 14
+  i32.load +48
+  i32.eq
+ else
+  i32.const 0
+ end
+ br_if 0
+ drop
+ local.get 14
+ local.get 19
+ i32.store +28
+ local.get 14
+ local.get 11
+ i32.store +32
+ local.get 14
+ local.get 17
+ i32.store +40
+ local.get 14
+ local.get 23
+ i32.store +44
+ local.get 14
+ local.get 13
+ i32.store +48
+ local.get 14
+ local.get 8
+ i32.store +36
+ local.get 14
+ i32.const 0
+ i32.store +4
+ local.get 14
+ i32.const 0
+ i32.store +8
+ local.get 14
+ i32.const 0
+ i32.store +12
+ local.get 14
+ i32.const 0
+ i32.store +16
+ local.get 14
+ i32.const 0
+ i32.store +20
+ i32.const 0
+ local.set 5
+ loop 
+  local.get 5
+  local.get 19
+  i32.lt_s
+  if 
+   local.get 8
+   i32.const 1
+   local.get 5
+   i32.shl
+   local.tee 10
+   i32.and
+   if 
+    local.get 14
+    i32.load
+    local.set 7
+    local.get 14
+    local.get 14
+    i32.load +8
+    local.tee 6
+    i32.const 1
+    i32.add
+    i32.store +8
+    local.get 6
+    i32.const 16
+    i32.add
+    local.tee 6
+    local.get 7
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 7
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 5
+    i32.store
+   else
+    local.get 10
+    local.get 11
+    i32.and
+    if 
+     local.get 14
+     i32.load
+     local.set 7
+     local.get 14
+     local.get 14
+     i32.load +4
+     local.tee 6
+     i32.const 1
+     i32.add
+     i32.store +4
+     local.get 6
+     i32.const 8
+     i32.add
+     local.tee 6
+     local.get 7
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 7
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     local.get 5
+     i32.store
+    end
+   end
+   local.get 10
+   local.get 17
+   i32.and
+   if 
+    local.get 14
+    i32.load
+    local.set 7
+    local.get 14
+    local.get 14
+    i32.load +12
+    local.tee 6
+    i32.const 1
+    i32.add
+    i32.store +12
+    local.get 6
+    i32.const 24
+    i32.add
+    local.tee 6
+    local.get 7
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 7
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 5
+    i32.store
+   end
+   local.get 10
+   local.get 23
+   i32.and
+   if 
+    local.get 14
+    i32.load
+    local.set 7
+    local.get 14
+    local.get 14
+    i32.load +16
+    local.tee 6
+    i32.const 1
+    i32.add
+    i32.store +16
+    local.get 6
+    i32.const 32
+    i32.add
+    local.tee 6
+    local.get 7
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 7
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 5
+    i32.store
+   end
+   local.get 10
+   local.get 13
+   i32.and
+   if 
+    local.get 14
+    i32.load
+    local.set 7
+    local.get 14
+    local.get 14
+    i32.load +20
+    local.tee 6
+    i32.const 1
+    i32.add
+    i32.store +20
+    local.get 6
+    i32.const 48
+    i32.add
+    local.tee 6
+    local.get 7
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 7
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 5
+    i32.store
+   end
+   local.get 5
+   i32.const 1
+   i32.add
+   local.set 5
+   br 1
+  end
+ end
+ i32.const 0
+ local.set 5
+ loop 
+  local.get 5
+  local.get 19
+  i32.lt_s
+  if 
+   local.get 5
+   local.get 14
+   i32.load +16
+   local.tee 6
+   i32.lt_u
+   if 
+    local.get 14
+    i32.load
+    local.tee 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    local.get 6
+    i32.const 32
+    i32.add
+    local.get 5
+    i32.add
+    local.set 7
+    local.get 5
+    i32.const 32
+    i32.add
+    local.tee 6
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 19
+    local.get 8
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    i32.load
+    i32.add
+    local.set 6
+    local.get 7
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 7
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 6
+    i32.store
+   end
+   local.get 5
+   local.get 14
+   i32.load +20
+   local.tee 6
+   i32.lt_u
+   if 
+    local.get 14
+    i32.load
+    local.tee 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    local.get 6
+    i32.const 48
+    i32.add
+    local.get 5
+    i32.add
+    local.set 7
+    local.get 5
+    i32.const 48
+    i32.add
+    local.tee 6
+    local.get 8
+    i32.load +8
+    i32.const 2
+    i32.shr_u
+    i32.ge_u
+    if 
+     unreachable
+    end
+    local.get 19
+    local.get 8
+    i32.load +4
+    local.get 6
+    i32.const 2
+    i32.shl
+    i32.add
+    i32.load
+    i32.add
+    local.set 6
+    local.get 7
+    i32.le_u
+    if 
+     unreachable
+    end
+    local.get 8
+    i32.load +4
+    local.get 7
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 6
+    i32.store
+   end
+   local.get 5
+   i32.const 1
+   i32.add
+   local.set 5
+   br 1
+  end
+ end
+ local.get 14
+ i32.load
+ local.tee 5
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 65
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 5
+ i32.load +4
+ local.get 19
+ i32.store +260
+ i32.const 1
+end
+if 
+ local.get 18
+ i32.load +20
+ local.tee 7
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 18
+ i32.load +24
+ i32.load
+ i32.load
+ local.tee 5
+ i32.const 20
+ i32.sub
+ i32.load +16
+ local.set 6
+ local.get 7
+ i32.load8_u +8
+ if 
+  unreachable
+ end
+ local.get 6
+ i64.extend_i32_u
+ local.tee 58
+ local.get 58
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i64.load32_u +4
+ local.get 6
+ i64.extend_i32_u
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load
+ i32.const 0
+ local.get 5
+ local.get 6
+ call $109 ;rive_gpu_v1.buffer_update
+end
+local.get 18
+i32.load +56
+local.tee 7
+i32.eqz
+if 
+ unreachable
+end
+local.get 18
+i32.load
+i32.load +48
+i32.load
+local.tee 5
+i32.const 20
+i32.sub
+i32.load +16
+local.set 6
+local.get 7
+i32.load8_u +8
+if 
+ unreachable
+end
+local.get 6
+i64.extend_i32_u
+local.tee 58
+local.get 58
+i64.lt_u
+if 
+ unreachable
+end
+local.get 7
+i64.load32_u +4
+local.get 6
+i64.extend_i32_u
+i64.lt_u
+if 
+ unreachable
+end
+local.get 7
+i32.load
+i32.const 0
+local.get 5
+local.get 6
+call $109 ;rive_gpu_v1.buffer_update
+block i32
+ local.get 18
+ i32.load +28
+ local.set 5
+ local.get 4
+ local.set 7
+ local.get 18
+ i32.load8_u +5
+ if i32
+  i32.const 1
+ else
+  local.get 18
+  i32.load8_u +4
+ end
+ local.get 9
+ i32.or
+ if i32
+  i32.const 0
+ else
+  local.get 7
+  i32.load +8
+  i32.const 2
+  i32.shr_u
+  i32.const 23
+  i32.le_u
+  if 
+   unreachable
+  end
+  local.get 7
+  i32.load +4
+  f32.load +92
+  f32.const -1.5
+  f32.ne
+ end
+ if i32
+  local.get 18
+  i32.load +48
+  i32.const 0
+  i32.ne
+ else
+  i32.const 0
+ end
+ local.set 4
+ i32.const 0
+ local.set 17
+ i32.const 0
+ local.set 23
+ local.get 5
+ i32.const 0
+ i32.store +12
+ local.get 4
+ if 
+  loop 
+   local.get 23
+   i32.const 2
+   i32.lt_s
+   if 
+    block i32
+     f64.const -1
+     f64.const 1
+     local.get 23
+     select
+     local.tee 45
+     global.get 101
+     f64.mul
+     local.set 34
+     global.get 102
+     local.set 32
+     local.get 12
+     i32.load
+     local.set 6
+     i32.const 0
+     local.set 4
+     loop 
+      local.get 4
+      i32.const 40
+      i32.lt_s
+      if 
+       local.get 6
+       local.get 4
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 34
+       f64.mul
+       local.get 6
+       local.get 4
+       i32.const 1
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 0.55
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 4
+       i32.const 2
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       local.get 32
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 4
+       i32.const 3
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.add
+       local.get 6
+       local.get 4
+       i32.const 4
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 2.3
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 4
+       i32.const 5
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 0.75
+       f64.mul
+       f64.add
+       local.get 6
+       local.get 4
+       i32.const 6
+       i32.add
+       i32.const 3
+       i32.shl
+       i32.add
+       f64.load
+       f64.const 1.57
+       f64.mul
+       f64.add
+       f64.const 0
+       f64.lt
+       if 
+        i32.const 0
+        br 3
+       else
+        local.get 4
+        i32.const 8
+        i32.add
+        local.set 4
+        br 2
+       end
+       unreachable
+      end
+     end
+     i32.const 1
+    end
+    if 
+     local.get 7
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 24
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 7
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 26
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 7
+     i32.load +4
+     local.tee 4
+     f32.load +96
+     f64.promote_f32
+     local.set 34
+     local.get 4
+     f32.load +104
+     f64.promote_f32
+     local.set 32
+     local.get 5
+     i32.load
+     local.tee 15
+     i32.load +48
+     local.set 14
+     local.get 15
+     i32.const 0
+     i32.const 7
+     local.get 45
+     f64.const 0
+     f64.gt
+     local.tee 6
+     select
+     local.tee 4
+     i32.const 240
+     i32.mul
+     i32.store +176
+     local.get 5
+     i32.load +4
+     local.tee 19
+     local.get 45
+     local.get 2
+     local.get 34
+     local.get 32
+     call $486
+     local.get 19
+     f64.load +56
+     local.set 35
+     local.get 19
+     f64.load +64
+     local.set 36
+     local.get 19
+     f64.load +24
+     local.tee 34
+     f64.const 3.14159265359
+     f64.const 0
+     local.get 6
+     select
+     local.get 45
+     f64.const 0.66
+     f64.const 0.57
+     local.get 6
+     select
+     f64.mul
+     f64.sub
+     local.tee 32
+     f64.sub
+     local.set 33
+     local.get 15
+     local.get 45
+     global.get 101
+     f64.mul
+     global.get 102
+     f64.const -0.7014
+     local.get 32
+     f64.const 0.668
+     call $481
+     local.get 15
+     i32.const 1
+     i32.const 0
+     f64.const 1.31
+     f64.const 0
+     f64.const 0
+     f64.const 0
+     f64.const 0
+     f64.const 0
+     call $479
+     local.get 15
+     i32.const 2
+     i32.const 1
+     f64.const 1.38
+     f64.const 0
+     local.get 36
+     f64.const 0.034
+     f64.mul
+     local.get 33
+     f64.const 0.83
+     f64.mul
+     local.get 35
+     f64.const 0.027
+     f64.mul
+     f64.const -0.116
+     f64.add
+     f64.const 0
+     call $479
+     local.get 15
+     i32.const 3
+     i32.const 2
+     f64.const 2.108
+     f64.const 0
+     local.get 35
+     f64.const 0.03
+     f64.mul
+     local.get 33
+     f64.const 0.17
+     f64.mul
+     local.get 36
+     f64.const 0.05
+     f64.mul
+     f64.add
+     local.get 36
+     f64.const 0.037
+     f64.mul
+     f64.const 0.074
+     f64.add
+     f64.const 0
+     call $479
+     local.get 19
+     f64.load +32
+     local.set 54
+     local.get 19
+     f64.load +40
+     local.set 55
+     local.get 19
+     f64.load
+     local.set 56
+     local.get 19
+     f64.load +8
+     local.set 40
+     local.get 19
+     f64.load +16
+     local.set 42
+     i32.const 0
+     local.set 21
+     loop 
+      local.get 21
+      i32.const 2
+      i32.lt_s
+      if 
+       f64.const 1
+       f64.const -1
+       local.get 21
+       select
+       local.set 32
+       local.get 21
+       i32.const 3
+       i32.mul
+       i32.const 4
+       i32.add
+       local.set 8
+       f64.const 0.21355932203389832
+       local.get 45
+       f64.const 0
+       f64.gt
+       local.tee 9
+       local.get 21
+       i32.eqz
+       i32.eq
+       local.tee 6
+       if f64
+        f64.const 2.366
+        f64.const 2.31
+        local.get 9
+        select
+       else
+        f64.const 1.838
+       end
+       local.tee 36
+       call $806
+       f64.sub
+       f64.const -0.99
+       f64.max
+       f64.const 0.99
+       f64.min
+       call $803
+       local.set 35
+       local.get 15
+       local.get 8
+       i32.const 1
+       f64.const 1.31
+       local.get 32
+       f64.const 0.147
+       f64.mul
+       local.tee 33
+       f64.const 0
+       local.get 32
+       f64.neg
+       f64.const 0.2
+       f64.const 0.45
+       local.get 6
+       select
+       f64.mul
+       local.get 36
+       f64.const 0
+       call $479
+       local.get 15
+       local.get 8
+       i32.const 1
+       i32.add
+       local.tee 6
+       local.get 8
+       f64.const 0.72
+       local.get 33
+       f64.const 0
+       f64.const 0
+       local.get 35
+       local.get 36
+       f64.sub
+       f64.const 0
+       call $479
+       local.get 15
+       local.get 8
+       i32.const 2
+       i32.add
+       local.get 6
+       f64.const 0.13
+       local.get 33
+       f64.const 0
+       local.get 32
+       f64.const 0.12
+       f64.mul
+       f64.const 0.055
+       local.get 35
+       f64.sub
+       f64.const 0
+       call $479
+       local.get 56
+       f64.const 0.074
+       f64.const -0.189
+       local.get 21
+       select
+       local.tee 33
+       local.get 55
+       f64.mul
+       f64.add
+       local.get 54
+       f64.const 0.012
+       f64.mul
+       f64.sub
+       local.set 43
+       local.get 40
+       f64.const 0.01
+       f64.const 0.053
+       local.get 21
+       select
+       f64.sub
+       local.set 44
+       local.get 42
+       local.get 33
+       local.get 54
+       f64.mul
+       f64.add
+       local.get 55
+       f64.const 0.012
+       f64.mul
+       f64.add
+       local.set 46
+       local.get 5
+       i32.load
+       local.tee 8
+       local.get 21
+       i32.const 1
+       i32.shl
+       i32.const 10
+       i32.add
+       local.tee 13
+       local.get 32
+       f64.const 0.87
+       f64.const 0.08
+       f64.const 0
+       f64.const 0
+       f64.const 0
+       call $473
+       local.get 4
+       i32.const 240
+       i32.mul
+       local.get 13
+       i32.const 4
+       i32.shl
+       i32.add
+       local.tee 10
+       local.get 8
+       i32.load +48
+       local.tee 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 10
+       i32.const 4
+       i32.add
+       local.tee 9
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 32
+       f64.const 0.317
+       f64.mul
+       local.set 48
+       local.get 43
+       local.get 11
+       i32.load +4
+       local.tee 6
+       local.get 10
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0
+       f64.mul
+       local.get 9
+       i32.const 2
+       i32.shl
+       local.get 6
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 1.948
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 8
+       i32.add
+       local.tee 6
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 48
+       local.get 11
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 12
+       i32.add
+       local.tee 6
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 11
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.add
+       local.tee 47
+       f64.sub
+       local.tee 38
+       local.get 38
+       f64.mul
+       local.get 4
+       i32.const 240
+       i32.mul
+       local.get 13
+       i32.const 4
+       i32.shl
+       i32.add
+       i32.const 1
+       i32.add
+       local.tee 10
+       local.get 8
+       i32.load +48
+       local.tee 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 10
+       i32.const 4
+       i32.add
+       local.tee 9
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 44
+       local.get 11
+       i32.load +4
+       local.tee 6
+       local.get 10
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0
+       f64.mul
+       local.get 9
+       i32.const 2
+       i32.shl
+       local.get 6
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 1.948
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 8
+       i32.add
+       local.tee 6
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 48
+       local.get 11
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 12
+       i32.add
+       local.tee 6
+       local.get 11
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 11
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.add
+       local.tee 37
+       f64.sub
+       local.tee 36
+       local.get 36
+       f64.mul
+       f64.add
+       local.get 4
+       i32.const 240
+       i32.mul
+       local.get 13
+       i32.const 4
+       i32.shl
+       i32.add
+       i32.const 2
+       i32.add
+       local.tee 10
+       local.get 8
+       i32.load +48
+       local.tee 8
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 10
+       i32.const 4
+       i32.add
+       local.tee 9
+       local.get 8
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 46
+       local.get 8
+       i32.load +4
+       local.tee 6
+       local.get 10
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0
+       f64.mul
+       local.get 9
+       i32.const 2
+       i32.shl
+       local.get 6
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 1.948
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 8
+       i32.add
+       local.tee 6
+       local.get 8
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 48
+       local.get 8
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.mul
+       f64.add
+       local.get 10
+       i32.const 12
+       i32.add
+       local.tee 6
+       local.get 8
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 8
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.add
+       local.tee 39
+       f64.sub
+       local.tee 35
+       local.get 35
+       f64.mul
+       f64.add
+       f64.sqrt
+       local.set 41
+       local.get 32
+       f64.const 0.36
+       f64.mul
+       local.tee 33
+       local.get 34
+       call $810
+       f64.mul
+       local.tee 32
+       local.get 38
+       local.get 41
+       f64.div
+       local.tee 49
+       local.get 32
+       f64.mul
+       f64.const 0
+       local.get 36
+       local.get 41
+       f64.div
+       local.tee 50
+       f64.sub
+       f64.add
+       local.get 35
+       local.get 41
+       f64.div
+       local.tee 51
+       local.get 33
+       local.get 34
+       call $806
+       f64.mul
+       local.tee 32
+       f64.mul
+       f64.add
+       local.tee 36
+       local.get 49
+       f64.mul
+       f64.sub
+       local.tee 33
+       local.get 33
+       local.get 33
+       f64.mul
+       f64.const -1
+       local.get 36
+       local.get 50
+       f64.mul
+       f64.sub
+       local.tee 35
+       local.get 35
+       f64.mul
+       f64.add
+       local.get 32
+       local.get 36
+       local.get 51
+       f64.mul
+       f64.sub
+       local.tee 33
+       local.get 33
+       f64.mul
+       f64.add
+       f64.sqrt
+       local.tee 32
+       f64.div
+       local.set 52
+       local.get 35
+       local.get 32
+       f64.div
+       local.set 53
+       local.get 33
+       local.get 32
+       f64.div
+       local.set 33
+       local.get 4
+       i32.const 3
+       i32.rem_s
+       i32.const 2
+       i32.eq
+       if f64
+        f64.const 0.918
+       else
+        f64.const 0.867
+        f64.const 0.883
+        local.get 4
+        i32.const 3
+        i32.rem_s
+        select
+       end
+       f64.const 0.466
+       f64.mul
+       f64.const 0.668
+       f64.mul
+       local.tee 32
+       local.get 32
+       f64.mul
+       local.get 41
+       local.get 41
+       f64.mul
+       local.get 32
+       local.get 32
+       f64.mul
+       f64.add
+       local.get 4
+       i32.const 3
+       i32.rem_s
+       i32.const 2
+       i32.eq
+       if f64
+        f64.const 0.918
+       else
+        f64.const 0.867
+        f64.const 0.883
+        local.get 4
+        i32.const 3
+        i32.rem_s
+        select
+       end
+       f64.const 0.472
+       f64.mul
+       f64.const 0.668
+       f64.mul
+       local.tee 32
+       local.get 32
+       f64.mul
+       f64.sub
+       local.get 41
+       local.get 41
+       f64.add
+       f64.div
+       local.tee 35
+       local.get 35
+       f64.mul
+       f64.sub
+       f64.const 0
+       f64.max
+       f64.sqrt
+       local.set 32
+       local.get 5
+       local.get 13
+       f64.const 1.948
+       local.get 48
+       f64.const 0.466
+       local.get 47
+       local.get 37
+       local.get 39
+       local.get 47
+       local.get 49
+       local.get 35
+       f64.mul
+       f64.add
+       local.get 52
+       local.get 32
+       f64.mul
+       f64.add
+       local.tee 38
+       local.get 37
+       local.get 50
+       local.get 35
+       f64.mul
+       f64.add
+       local.get 53
+       local.get 32
+       f64.mul
+       f64.add
+       local.tee 37
+       local.get 39
+       local.get 51
+       local.get 35
+       f64.mul
+       f64.add
+       local.get 33
+       local.get 32
+       f64.mul
+       f64.add
+       local.tee 36
+       local.get 53
+       local.get 51
+       f64.mul
+       local.get 33
+       local.get 50
+       f64.mul
+       f64.sub
+       local.tee 35
+       local.get 33
+       local.get 49
+       f64.mul
+       local.get 52
+       local.get 51
+       f64.mul
+       f64.sub
+       local.tee 33
+       local.get 52
+       local.get 50
+       f64.mul
+       local.get 53
+       local.get 49
+       f64.mul
+       f64.sub
+       local.tee 32
+       call $487
+       local.get 5
+       local.get 13
+       i32.const 1
+       i32.add
+       f64.const 1.482
+       local.get 48
+       f64.const 0.472
+       local.get 38
+       local.get 37
+       local.get 36
+       local.get 43
+       local.get 44
+       local.get 46
+       local.get 35
+       local.get 33
+       local.get 32
+       call $487
+       local.get 21
+       i32.const 1
+       i32.add
+       local.set 21
+       br 1
+      end
+     end
+     local.get 15
+     i32.load +176
+     i32.const 224
+     i32.add
+     local.tee 9
+     i32.const 6
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.const 0.7
+     f32.store
+     local.get 9
+     i32.const 7
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.const 0.81
+     f32.store
+     local.get 9
+     i32.const 8
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.const 0.34
+     f32.store
+     local.get 19
+     f64.load +48
+     f64.const 3.6
+     f64.mul
+     f32.demote_f64
+     local.set 57
+     local.get 9
+     i32.const 11
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     local.get 57
+     f32.store
+     local.get 9
+     i32.const 14
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     f32.const 0.21
+     f32.store
+     local.get 2
+     local.get 45
+     global.get 101
+     f64.mul
+     global.get 102
+     local.get 4
+     call $721
+     f64.const 0.48
+     f64.mul
+     f32.demote_f64
+     local.set 57
+     local.get 4
+     i32.const 1924
+     i32.add
+     local.tee 6
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     local.get 57
+     f32.store
+     local.get 14
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.const 1920
+     i32.le_u
+     if 
+      unreachable
+     end
+     local.get 14
+     i32.load +4
+     i32.const 7680
+     i32.add
+     f32.const -1
+     f32.store
+     local.get 15
+     local.get 56
+     local.get 42
+     local.get 40
+     local.get 34
+     f64.const 1
+     call $481
+     local.get 5
+     i32.load +8
+     local.set 9
+     local.get 5
+     local.get 5
+     i32.load +12
+     local.tee 6
+     i32.const 1
+     i32.add
+     i32.store +12
+     local.get 6
+     local.get 9
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 9
+     i32.load +4
+     local.get 6
+     i32.const 2
+     i32.shl
+     i32.add
+     local.get 4
+     i32.store
+     local.get 17
+     i32.const 1
+     local.get 4
+     i32.shl
+     i32.or
+     local.set 17
+    end
+    local.get 23
+    i32.const 1
+    i32.add
+    local.set 23
+    br 1
+   end
+  end
+ end
+ i32.const 0
+ local.get 17
+ local.get 5
+ i32.load +16
+ i32.eq
+ br_if 0
+ drop
+ local.get 5
+ local.get 17
+ i32.store +16
+ i32.const 0
+ local.set 4
+ loop 
+  local.get 4
+  local.get 5
+  i32.load +12
+  local.tee 6
+  i32.lt_u
+  if 
+   local.get 5
+   i32.load +8
+   local.tee 8
+   i32.load +8
+   i32.const 2
+   i32.shr_u
+   local.get 4
+   local.get 6
+   i32.add
+   local.set 9
+   local.get 4
+   local.get 8
+   i32.load +8
+   i32.const 2
+   i32.shr_u
+   i32.ge_u
+   if 
+    unreachable
+   end
+   local.get 8
+   i32.load +4
+   local.get 4
+   i32.const 2
+   i32.shl
+   i32.add
+   i32.load
+   i32.const 8
+   i32.add
+   local.set 6
+   local.get 9
+   i32.le_u
+   if 
+    unreachable
+   else
+    local.get 8
+    i32.load +4
+    local.get 9
+    i32.const 2
+    i32.shl
+    i32.add
+    local.get 6
+    i32.store
+    local.get 4
+    i32.const 1
+    i32.add
+    local.set 4
+    br 2
+   end
+   unreachable
+  end
+ end
+ i32.const 1
+end
+if i32
+ local.get 18
+ i32.load +28
+ i32.load +12
+else
+ i32.const 0
+end
+if 
+ local.get 18
+ i32.load +32
+ local.tee 6
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 18
+ i32.load +28
+ i32.load +8
+ i32.load
+ local.tee 4
+ i32.const 20
+ i32.sub
+ i32.load +16
+ local.set 5
+ local.get 6
+ i32.load8_u +8
+ if 
+  unreachable
+ end
+ local.get 5
+ i64.extend_i32_u
+ local.tee 58
+ local.get 58
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 6
+ i64.load32_u +4
+ local.get 5
+ i64.extend_i32_u
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 6
+ i32.load
+ i32.const 0
+ local.get 4
+ local.get 5
+ call $109 ;rive_gpu_v1.buffer_update
+end
+local.get 18
+i32.load +28
+i32.load +12
+if 
+ local.get 18
+ i32.load +36
+ local.tee 6
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 18
+ i32.load +28
+ i32.load
+ i32.load +48
+ i32.load
+ local.tee 4
+ i32.const 20
+ i32.sub
+ i32.load +16
+ local.set 5
+ local.get 6
+ i32.load8_u +8
+ if 
+  unreachable
+ end
+ local.get 5
+ i64.extend_i32_u
+ local.tee 58
+ local.get 58
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 6
+ i64.load32_u +4
+ local.get 5
+ i64.extend_i32_u
+ i64.lt_u
+ if 
+  unreachable
+ end
+ local.get 6
+ i32.load
+ i32.const 0
+ local.get 4
+ local.get 5
+ call $109 ;rive_gpu_v1.buffer_update
+end
+local.get 0
+i32.load +24
+i32.load
+local.set 11
+i32.const 28
+local.set 4
+f64.const 10000
+local.set 33
+f64.const -10000
+local.set 34
+f64.const 10000
+local.set 32
+f64.const -10000
+local.set 39
+i32.const 0
+local.set 5
+loop 
+ local.get 5
+ i32.const 8
+ i32.lt_s
+ local.get 5
+ local.get 28
+ i32.lt_s
+ i32.and
+ if 
+  local.get 5
+  local.get 3
+  i32.load +4
+  local.tee 6
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 6
+  i32.load +4
+  local.get 5
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 6
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 6
+  f64.load
+  f64.abs
+  f64.const 50
+  f64.gt
+  i32.eqz
+  if 
+   i32.const 0
+   local.set 9
+   loop 
+    local.get 9
+    i32.const 2
+    i32.lt_s
+    if 
+     local.get 5
+     i32.const 240
+     i32.mul
+     i32.const 9
+     i32.const 6
+     local.get 9
+     select
+     local.tee 10
+     i32.const 4
+     i32.shl
+     i32.add
+     i32.const 1
+     i32.add
+     local.tee 12
+     local.get 11
+     i32.load +48
+     local.tee 13
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     local.get 12
+     i32.const 4
+     i32.add
+     local.tee 8
+     local.get 13
+     i32.load +8
+     i32.const 2
+     i32.shr_u
+     i32.ge_u
+     if 
+      unreachable
+     end
+     f64.const 0.147
+     f64.const -0.147
+     local.get 9
+     select
+     local.set 37
+     block 
+      local.get 13
+      i32.load +4
+      local.tee 6
+      local.get 12
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.const 0.09
+      f64.mul
+      local.get 8
+      i32.const 2
+      i32.shl
+      local.get 6
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.const 0.048
+      f64.mul
+      f64.add
+      local.get 12
+      i32.const 8
+      i32.add
+      local.tee 6
+      local.get 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 37
+      local.get 13
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.mul
+      f64.add
+      local.get 12
+      i32.const 12
+      i32.add
+      local.tee 6
+      local.get 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 13
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.add
+      local.tee 2
+      f64.const 0.44
+      f64.ge
+      br_if 0
+      block i32
+       local.get 5
+       i32.const 240
+       i32.mul
+       local.get 10
+       i32.const 4
+       i32.shl
+       i32.add
+       local.tee 12
+       local.get 11
+       i32.load +48
+       local.tee 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 12
+       i32.const 4
+       i32.add
+       local.tee 8
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 13
+       i32.load +4
+       local.tee 6
+       local.get 12
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0.09
+       f64.mul
+       local.get 8
+       i32.const 2
+       i32.shl
+       local.get 6
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0.048
+       f64.mul
+       f64.add
+       local.get 12
+       i32.const 8
+       i32.add
+       local.tee 6
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 37
+       local.get 13
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.mul
+       f64.add
+       local.get 12
+       i32.const 12
+       i32.add
+       local.tee 6
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 13
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.add
+       local.set 36
+       local.get 5
+       i32.const 240
+       i32.mul
+       local.get 10
+       i32.const 4
+       i32.shl
+       i32.add
+       i32.const 2
+       i32.add
+       local.tee 12
+       local.get 11
+       i32.load +48
+       local.tee 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 12
+       i32.const 4
+       i32.add
+       local.tee 8
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 13
+       i32.load +4
+       local.tee 6
+       local.get 12
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0.09
+       f64.mul
+       local.get 8
+       i32.const 2
+       i32.shl
+       local.get 6
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.const 0.048
+       f64.mul
+       f64.add
+       local.get 12
+       i32.const 8
+       i32.add
+       local.tee 6
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 37
+       local.get 13
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.mul
+       f64.add
+       local.get 12
+       i32.const 12
+       i32.add
+       local.tee 6
+       local.get 13
+       i32.load +8
+       i32.const 2
+       i32.shr_u
+       i32.ge_u
+       if 
+        unreachable
+       end
+       local.get 13
+       i32.load +4
+       local.get 6
+       i32.const 2
+       i32.shl
+       i32.add
+       f32.load
+       f64.promote_f32
+       f64.add
+       local.set 35
+       local.get 0
+       i32.load
+       i32.load
+       local.set 8
+       i32.const 0
+       local.set 6
+       loop 
+        local.get 6
+        i32.const 40
+        i32.lt_s
+        if 
+         local.get 8
+         local.get 6
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         local.get 36
+         f64.mul
+         local.get 8
+         local.get 6
+         i32.const 1
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         f64.const 0.55
+         f64.mul
+         f64.add
+         local.get 8
+         local.get 6
+         i32.const 2
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         local.get 35
+         f64.mul
+         f64.add
+         local.get 8
+         local.get 6
+         i32.const 3
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         f64.add
+         local.get 8
+         local.get 6
+         i32.const 4
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         f64.const 3
+         f64.mul
+         f64.add
+         local.get 8
+         local.get 6
+         i32.const 5
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         f64.const 1.3
+         f64.mul
+         f64.add
+         local.get 8
+         local.get 6
+         i32.const 6
+         i32.add
+         i32.const 3
+         i32.shl
+         i32.add
+         f64.load
+         f64.const 3
+         f64.mul
+         f64.add
+         f64.const 0
+         f64.lt
+         if 
+          i32.const 0
+          br 3
+         else
+          local.get 6
+          i32.const 8
+          i32.add
+          local.set 6
+          br 2
+         end
+         unreachable
+        end
+       end
+       i32.const 1
+      end
+      i32.eqz
+      br_if 0
+      local.get 33
+      local.get 36
+      f64.min
+      local.set 33
+      local.get 34
+      local.get 36
+      f64.max
+      local.set 34
+      local.get 32
+      local.get 35
+      f64.min
+      local.set 32
+      local.get 35
+      local.get 39
+      f64.max
+      local.set 39
+      local.get 7
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      local.get 4
+      i32.le_u
+      if 
+       unreachable
+      end
+      local.get 7
+      i32.load +4
+      local.get 4
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 36
+      f32.demote_f64
+      f32.store
+      local.get 4
+      i32.const 1
+      i32.add
+      local.tee 6
+      local.get 7
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 7
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 35
+      f32.demote_f64
+      f32.store
+      local.get 4
+      i32.const 2
+      i32.add
+      local.tee 6
+      local.get 7
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 7
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 2
+      f32.demote_f64
+      f32.store
+      local.get 5
+      i32.const 240
+      i32.mul
+      local.get 10
+      i32.const 4
+      i32.shl
+      i32.add
+      local.tee 12
+      local.get 11
+      i32.load +48
+      local.tee 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 12
+      i32.const 4
+      i32.add
+      local.tee 8
+      local.get 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 4
+      local.get 7
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 4
+      i32.const 3
+      i32.add
+      local.set 10
+      local.get 13
+      i32.load +4
+      local.tee 6
+      local.get 12
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.const 1.09
+      f64.mul
+      local.get 8
+      i32.const 2
+      i32.shl
+      local.get 6
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.const 0.048
+      f64.mul
+      f64.add
+      local.get 12
+      i32.const 8
+      i32.add
+      local.tee 6
+      local.get 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 37
+      local.get 13
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.mul
+      f64.add
+      local.get 12
+      i32.const 12
+      i32.add
+      local.tee 6
+      local.get 13
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 13
+      i32.load +4
+      local.get 6
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f64.promote_f32
+      f64.add
+      f32.demote_f64
+      local.get 7
+      i32.load +4
+      local.get 4
+      i32.const 2
+      i32.shl
+      i32.add
+      f32.load
+      f32.sub
+      local.set 57
+      local.get 10
+      local.get 7
+      i32.load +8
+      i32.const 2
+      i32.shr_u
+      i32.ge_u
+      if 
+       unreachable
+      end
+      local.get 7
+      i32.load +4
+      local.get 10
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 57
+      f32.store
+      local.get 4
+      i32.const 4
+      i32.add
+      local.set 4
+     end
+     local.get 9
+     i32.const 1
+     i32.add
+     local.set 9
+     br 1
+    end
+   end
+  end
+  local.get 5
+  i32.const 1
+  i32.add
+  local.set 5
+  br 1
+ end
+end
+local.get 7
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 116
+i32.le_u
+if 
+ unreachable
+end
+local.get 7
+i32.load +4
+local.get 33
+f64.const -0.7
+f64.add
+f32.demote_f64
+f32.store +464
+local.get 7
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 117
+i32.le_u
+if 
+ unreachable
+end
+local.get 7
+i32.load +4
+local.get 32
+f64.const -0.7
+f64.add
+f32.demote_f64
+f32.store +468
+local.get 7
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 118
+i32.le_u
+if 
+ unreachable
+end
+local.get 7
+i32.load +4
+local.get 34
+f64.const 0.7
+f64.add
+f32.demote_f64
+f32.store +472
+local.get 7
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 119
+i32.le_u
+if 
+ unreachable
+end
+local.get 7
+i32.load +4
+local.get 39
+f64.const 0.7
+f64.add
+f32.demote_f64
+f32.store +476
+local.get 7
+i32.load +8
+i32.const 2
+i32.shr_u
+i32.const 120
+i32.le_u
+if 
+ unreachable
+end
+local.get 7
+i32.load +4
+local.get 4
+i64.extend_i32_s
+i64.const 28
+i64.sub
+f64.convert_i64_s
+f64.const 0.25
+f64.mul
+f32.demote_f64
+f32.store +480
+local.get 0
+i32.load8_u +344
+if 
+ local.get 0
+ f64.load +376
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 92
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +368
+ local.get 0
+ f64.load +384
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 93
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +372
+end
+local.get 24
+i32.eqz
+local.get 0
+i32.load +216
+local.tee 5
+i32.const 0
+i32.ge_s
+i32.and
+if 
+ block f64
+  local.get 11
+  f64.load +168
+  local.set 2
+  local.get 5
+  local.get 3
+  i32.load +4
+  local.tee 4
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 4
+  i32.load +4
+  local.get 5
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 4
+  i32.eqz
+  if 
+   unreachable
+  end
+  global.get 19
+  f64.const 0.66
+  f64.const 0.35
+  local.get 3
+  i32.load +96
+  local.get 5
+  i32.eq
+  select
+  f64.sub
+  local.set 32
+  local.get 2
+  f64.const 0
+  f64.le
+  if i32
+   i32.const 1
+  else
+   local.get 32
+   local.get 4
+   f64.load
+   f64.abs
+   f64.lt
+  end
+  if 
+   local.get 4
+   f64.load
+   br 1
+  end
+  local.get 32
+  f64.neg
+  local.get 4
+  f64.load
+  local.get 4
+  f64.load +16
+  local.get 2
+  f64.mul
+  f64.add
+  f64.max
+  local.get 32
+  f64.min
+ end
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 92
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +368
+ block f64
+  local.get 11
+  f64.load +168
+  local.set 2
+  local.get 0
+  i32.load +216
+  local.tee 5
+  local.get 3
+  i32.load +4
+  local.tee 4
+  i32.load +12
+  i32.ge_u
+  if 
+   unreachable
+  end
+  local.get 4
+  i32.load +4
+  local.get 5
+  i32.const 2
+  i32.shl
+  i32.add
+  i32.load
+  local.tee 4
+  i32.eqz
+  if 
+   unreachable
+  end
+  global.get 22
+  f64.const 0.66
+  f64.const 0.35
+  local.get 3
+  i32.load +96
+  local.get 5
+  i32.eq
+  select
+  f64.sub
+  local.set 32
+  local.get 2
+  f64.const 0
+  f64.le
+  if i32
+   i32.const 1
+  else
+   local.get 32
+   local.get 4
+   f64.load +8
+   f64.abs
+   f64.lt
+  end
+  if 
+   local.get 4
+   f64.load +8
+   br 1
+  end
+  local.get 32
+  f64.neg
+  local.get 4
+  f64.load +8
+  local.get 4
+  f64.load +24
+  local.get 2
+  f64.mul
+  f64.add
+  f64.max
+  local.get 32
+  f64.min
+ end
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 93
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +372
+ local.get 0
+ f64.load +192
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 94
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +376
+ local.get 0
+ f64.load +208
+ f32.demote_f64
+ local.set 57
+ local.get 7
+ i32.load +8
+ i32.const 2
+ i32.shr_u
+ i32.const 95
+ i32.le_u
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load +4
+ local.get 57
+ f32.store +380
+end
+local.get 0
+i32.load8_u +108
+i32.eqz
+if 
+ local.get 20
+ local.get 0
+ i32.load +104
+ i32.const 0
+ call $246
+ local.set 9
+ local.get 0
+ i32.load +96
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ local.get 3
+ i32.load
+ call $166 ;rive_gpu_v1.pass_set_pipeline
+ local.get 0
+ i32.load +116
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ i32.const 0
+ local.get 3
+ call $690
+ i32.const 0
+ local.set 4
+ loop 
+  local.get 0
+  i32.load +80
+  i32.load +12
+  local.get 4
+  i32.gt_s
+  if 
+   local.get 0
+   local.get 9
+   local.get 4
+   i32.const 1
+   i32.const 1
+   call $325
+   local.get 4
+   i32.const 1
+   i32.add
+   local.set 4
+   br 1
+  end
+ end
+ local.get 9
+ i32.load
+ local.tee 5
+ if 
+  global.get 0
+  local.set 6
+  loop 
+   local.get 6
+   if 
+    global.get 2
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.tee 4
+    i32.const 12
+    i32.mul
+    i32.add
+    local.tee 3
+    i32.load +8
+    i32.const 33
+    i32.ne
+    local.get 3
+    i32.load +4
+    local.get 5
+    i32.eq
+    i32.and
+    if 
+     local.get 4
+     global.get 1
+     i32.lt_u
+     if 
+      global.get 1
+      i32.const 1
+      i32.sub
+      global.set 1
+      local.get 3
+      global.get 2
+      global.get 1
+      i32.const 12
+      i32.mul
+      i32.add
+      local.tee 3
+      i32.const 12
+      memory.copy
+     end
+     global.get 0
+     i32.const 1
+     i32.sub
+     global.set 0
+     local.get 3
+     global.get 2
+     global.get 0
+     i32.const 12
+     i32.mul
+     i32.add
+     i32.const 12
+     memory.copy
+    else
+     local.get 6
+     i32.const 1
+     i32.sub
+     local.set 6
+     br 2
+    end
+   end
+  end
+ end
+ local.get 5
+ call $164 ;rive_gpu_v1.pass_finish
+ local.get 5
+ call $12 ;rive_gpu_v1.pass_release
+ local.get 9
+ i32.const 0
+ i32.store
+ local.get 0
+ i32.const 1
+ i32.store8 +108
+end
+local.get 0
+i32.load +148
+local.tee 5
+i32.eqz
+if 
+ unreachable
+end
+local.get 7
+i32.load
+local.tee 3
+i32.const 20
+i32.sub
+i32.load +16
+local.set 4
+local.get 5
+i32.load8_u +8
+if 
+ unreachable
+end
+local.get 4
+i64.extend_i32_u
+local.tee 58
+local.get 58
+i64.lt_u
+if 
+ unreachable
+end
+local.get 5
+i64.load32_u +4
+local.get 4
+i64.extend_i32_u
+i64.lt_u
+if 
+ unreachable
+end
+local.get 5
+i32.load
+i32.const 0
+local.get 3
+local.get 4
+call $109 ;rive_gpu_v1.buffer_update
+local.get 0
+i32.load +24
+local.set 6
+local.get 0
+f64.load +40
+local.set 2
+local.get 24
+if i32
+ i32.const 0
+else
+ local.get 0
+ i32.load +216
+ i32.const -3
+ i32.ne
+end
+local.set 7
+local.get 20
+local.get 6
+i32.load +80
+i32.const 0
+call $246
+local.set 9
+local.get 6
+i32.load +68
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 9
+i32.load
+local.get 3
+i32.load
+call $166 ;rive_gpu_v1.pass_set_pipeline
+local.get 6
+i32.load +60
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 9
+i32.load
+i32.const 0
+local.get 3
+call $690
+local.get 6
+i32.load +16
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 9
+i32.load
+i32.const 0
+local.get 3
+i32.load
+i32.const 0
+call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+local.get 6
+i32.load +52
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 9
+i32.load
+local.get 3
+i32.load
+i32.const 1
+i32.const 0
+call $161 ;rive_gpu_v1.pass_set_index_buffer
+i32.const 2
+i32.const 1
+local.get 2
+f64.const 0.005
+f64.gt
+select
+local.set 5
+local.get 6
+i32.load +24
+local.tee 4
+i32.load +16
+if 
+ local.get 6
+ i32.load +20
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ i32.const 1
+ local.get 3
+ i32.load
+ i32.const 128
+ call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+ local.get 6
+ i32.load8_u +5
+ if i32
+  local.get 6
+  i32.load +96
+ else
+  i32.const 0
+ end
+ local.set 3
+ local.get 9
+ i32.load
+ local.get 6
+ i32.load8_u +5
+ if i32
+  local.get 6
+  i32.load +92
+  local.get 3
+  i32.sub
+ else
+  local.get 6
+  i32.load +88
+ end
+ local.get 4
+ i32.load +16
+ local.get 5
+ i32.mul
+ local.get 3
+ i32.const 0
+ i32.const 0
+ call $160 ;rive_gpu_v1.pass_draw_indexed
+end
+local.get 7
+if i32
+ local.get 4
+ i32.load +20
+else
+ i32.const 0
+end
+if 
+ local.get 6
+ i32.load +20
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ i32.const 1
+ local.get 3
+ i32.load
+ i32.const 192
+ call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+ local.get 9
+ i32.load
+ local.get 6
+ i32.load +92
+ local.get 6
+ i32.load +100
+ local.tee 3
+ i32.sub
+ local.get 4
+ i32.load +20
+ local.get 5
+ i32.mul
+ local.get 3
+ i32.const 0
+ i32.const 0
+ call $160 ;rive_gpu_v1.pass_draw_indexed
+end
+i32.const 1
+local.get 7
+local.get 6
+i32.load8_u +5
+select
+if i32
+ local.get 4
+ i32.load8_u +25
+else
+ i32.const 0
+end
+if 
+ local.get 6
+ i32.load +20
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 9
+ i32.load
+ i32.const 1
+ local.get 3
+ i32.load
+ i32.const 256
+ call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+ local.get 9
+ i32.load
+ local.get 6
+ i32.load +12
+ local.get 5
+ local.get 6
+ i32.load +92
+ i32.const 0
+ i32.const 0
+ call $160 ;rive_gpu_v1.pass_draw_indexed
+end
+local.get 7
+if i32
+ local.get 6
+ i32.load +28
+ i32.load +12
+else
+ i32.const 0
+end
+if 
+ local.get 6
+ local.get 9
+ local.get 5
+ call $466
+end
+local.get 9
+i32.load
+local.tee 5
+if 
+ global.get 0
+ local.set 6
+ loop 
+  local.get 6
+  if 
+   global.get 2
+   local.get 6
+   i32.const 1
+   i32.sub
+   local.tee 4
+   i32.const 12
+   i32.mul
+   i32.add
+   local.tee 3
+   i32.load +8
+   i32.const 33
+   i32.ne
+   local.get 3
+   i32.load +4
+   local.get 5
+   i32.eq
+   i32.and
+   if 
+    local.get 4
+    global.get 1
+    i32.lt_u
+    if 
+     global.get 1
+     i32.const 1
+     i32.sub
+     global.set 1
+     local.get 3
+     global.get 2
+     global.get 1
+     i32.const 12
+     i32.mul
+     i32.add
+     local.tee 3
+     i32.const 12
+     memory.copy
+    end
+    global.get 0
+    i32.const 1
+    i32.sub
+    global.set 0
+    local.get 3
+    global.get 2
+    global.get 0
+    i32.const 12
+    i32.mul
+    i32.add
+    i32.const 12
+    memory.copy
+   else
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.set 6
+    br 2
+   end
+  end
+ end
+end
+local.get 5
+call $164 ;rive_gpu_v1.pass_finish
+local.get 5
+call $12 ;rive_gpu_v1.pass_release
+local.get 9
+i32.const 0
+i32.store
+local.get 0
+i32.load8_u +344
+if 
+ local.get 0
+ local.get 20
+ i32.const 0
+ i32.const 1
+ i32.const 1
+ call $327
+ local.get 0
+ i32.load +368
+ local.set 3
+ local.get 0
+ i32.load +372
+ local.set 1
+ local.get 0
+ i32.load +92
+ local.tee 6
+ i32.load
+ local.tee 4
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 3
+ local.get 4
+ i32.load +12
+ i32.ne
+ if i32
+  i32.const 1
+ else
+  local.get 1
+  local.get 4
+  i32.load +16
+  i32.ne
+ end
+ i32.eqz
+ if 
+  local.get 6
+  i32.load +12
+  i32.load +16
+  local.tee 0
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 6
+  i32.load +16
+  local.get 4
+  local.get 0
+  local.get 6
+  i32.load +32
+  i32.load +20
+  i32.const 0
+  call $462
+  local.get 4
+  local.get 6
+  i32.load +28
+  i32.const 0
+  call $246
+  local.set 5
+  local.get 6
+  i32.load +24
+  local.tee 0
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 5
+  i32.load
+  local.get 0
+  i32.load
+  call $166 ;rive_gpu_v1.pass_set_pipeline
+  local.get 6
+  i32.load +16
+  i32.load +16
+  local.tee 0
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 5
+  i32.load
+  i32.const 0
+  local.get 0
+  call $690
+  local.get 6
+  i32.load +20
+  local.tee 0
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 5
+  i32.load
+  i32.const 1
+  local.get 0
+  call $690
+  local.get 5
+  i32.load
+  i32.const 3
+  i32.const 1
+  i32.const 0
+  i32.const 0
+  call $162 ;rive_gpu_v1.pass_draw
+  local.get 5
+  i32.load
+  local.tee 3
+  if 
+   global.get 0
+   local.set 4
+   loop 
+    local.get 4
+    if 
+     global.get 2
+     local.get 4
+     i32.const 1
+     i32.sub
+     local.tee 1
+     i32.const 12
+     i32.mul
+     i32.add
+     local.tee 0
+     i32.load +8
+     i32.const 33
+     i32.ne
+     local.get 0
+     i32.load +4
+     local.get 3
+     i32.eq
+     i32.and
+     if 
+      local.get 1
+      global.get 1
+      i32.lt_u
+      if 
+       global.get 1
+       i32.const 1
+       i32.sub
+       global.set 1
+       local.get 0
+       global.get 2
+       global.get 1
+       i32.const 12
+       i32.mul
+       i32.add
+       local.tee 0
+       i32.const 12
+       memory.copy
+      end
+      global.get 0
+      i32.const 1
+      i32.sub
+      global.set 0
+      local.get 0
+      global.get 2
+      global.get 0
+      i32.const 12
+      i32.mul
+      i32.add
+      i32.const 12
+      memory.copy
+     else
+      local.get 4
+      i32.const 1
+      i32.sub
+      local.set 4
+      br 2
+     end
+    end
+   end
+  end
+  local.get 3
+  call $164 ;rive_gpu_v1.pass_finish
+  local.get 3
+  call $12 ;rive_gpu_v1.pass_release
+  local.get 5
+  i32.const 0
+  i32.store
+ end
+ return
+end
+local.get 0
+local.get 20
+i32.const 0
+i32.const 1
+local.get 16
+local.get 31
+select
+i32.const 1
+local.get 30
+local.get 22
+select
+local.tee 9
+call $327
+local.get 9
+if 
+ local.get 0
+ i32.load +92
+ local.tee 4
+ i32.load +88
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +32
+ local.get 20
+ local.get 3
+ local.get 4
+ i32.load +64
+ local.get 4
+ i32.load +56
+ call $462
+ local.get 4
+ i32.load +32
+ i32.load +16
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +36
+ local.get 20
+ local.get 3
+ i32.const 0
+ i32.const 0
+ call $462
+ local.get 20
+ local.get 4
+ i32.load +52
+ i32.const 0
+ call $246
+ local.set 8
+ local.get 4
+ i32.load +68
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ local.get 3
+ i32.load
+ call $166 ;rive_gpu_v1.pass_set_pipeline
+ local.get 4
+ i32.load +36
+ i32.load +16
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 0
+ local.get 3
+ call $690
+ local.get 4
+ i32.load +56
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 1
+ local.get 3
+ call $690
+ local.get 8
+ i32.load
+ i32.const 3
+ i32.const 1
+ i32.const 0
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+ local.get 8
+ i32.load
+ local.tee 5
+ if 
+  global.get 0
+  local.set 6
+  loop 
+   local.get 6
+   if 
+    global.get 2
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.tee 4
+    i32.const 12
+    i32.mul
+    i32.add
+    local.tee 3
+    i32.load +8
+    i32.const 33
+    i32.ne
+    local.get 3
+    i32.load +4
+    local.get 5
+    i32.eq
+    i32.and
+    if 
+     local.get 4
+     global.get 1
+     i32.lt_u
+     if 
+      global.get 1
+      i32.const 1
+      i32.sub
+      global.set 1
+      local.get 3
+      global.get 2
+      global.get 1
+      i32.const 12
+      i32.mul
+      i32.add
+      local.tee 3
+      i32.const 12
+      memory.copy
+     end
+     global.get 0
+     i32.const 1
+     i32.sub
+     global.set 0
+     local.get 3
+     global.get 2
+     global.get 0
+     i32.const 12
+     i32.mul
+     i32.add
+     i32.const 12
+     memory.copy
+    else
+     local.get 6
+     i32.const 1
+     i32.sub
+     local.set 6
+     br 2
+    end
+   end
+  end
+ end
+ local.get 5
+ call $164 ;rive_gpu_v1.pass_finish
+ local.get 5
+ call $12 ;rive_gpu_v1.pass_release
+ local.get 8
+ i32.const 0
+ i32.store
+else
+ local.get 0
+ i32.load +92
+ local.tee 4
+ i32.load +88
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +32
+ local.get 20
+ local.get 3
+ local.get 27
+ if i32
+  i32.const 0
+ else
+  local.get 4
+  i32.load +92
+ end
+ i32.const 0
+ call $462
+ local.get 4
+ i32.load +32
+ i32.load +16
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 4
+ i32.load +36
+ local.get 20
+ local.get 3
+ local.get 27
+ if i32
+  i32.const 0
+ else
+  local.get 4
+  i32.load +96
+ end
+ i32.const 0
+ call $462
+end
+local.get 20
+local.get 9
+if i32
+ local.get 0
+ i32.load +92
+ i32.load +48
+else
+ local.get 0
+ i32.load +64
+end
+i32.const 0
+call $246
+local.set 8
+local.get 9
+i32.eqz
+if 
+ local.get 0
+ i32.load +92
+ local.set 4
+ local.get 27
+ if 
+  local.get 4
+  i32.load +104
+  local.tee 6
+  i32.eqz
+  if 
+   unreachable
+  end
+ else
+  local.get 4
+  i32.load +100
+  local.tee 6
+  i32.eqz
+  if 
+   unreachable
+  end
+ end
+ local.get 8
+ i32.load
+ local.get 6
+ i32.load
+ call $166 ;rive_gpu_v1.pass_set_pipeline
+ local.get 27
+ if 
+  local.get 4
+  i32.load +36
+  i32.load +16
+  local.tee 6
+  i32.eqz
+  if 
+   unreachable
+  end
+ else
+  local.get 4
+  i32.load +88
+  local.tee 6
+  i32.eqz
+  if 
+   unreachable
+  end
+ end
+ local.get 8
+ i32.load
+ i32.const 0
+ local.get 6
+ call $690
+ local.get 8
+ i32.load
+ i32.const 3
+ i32.const 1
+ i32.const 0
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+ local.get 31
+ if 
+  local.get 4
+  i32.load +112
+  local.tee 3
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 8
+  i32.load
+  local.get 3
+  i32.load
+  call $166 ;rive_gpu_v1.pass_set_pipeline
+  local.get 4
+  i32.load +88
+  local.tee 3
+  i32.eqz
+  if 
+   unreachable
+  end
+  local.get 8
+  i32.load
+  i32.const 0
+  local.get 3
+  call $690
+  local.get 8
+  i32.load
+  i32.const 3
+  i32.const 1
+  i32.const 0
+  i32.const 0
+  call $162 ;rive_gpu_v1.pass_draw
+ end
+end
+local.get 0
+i32.load +68
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 0
+local.get 3
+i32.load
+i32.const 0
+call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+local.get 16
+local.get 31
+i32.or
+i32.eqz
+if 
+ local.get 0
+ i32.load +56
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ local.get 3
+ i32.load
+ call $166 ;rive_gpu_v1.pass_set_pipeline
+ local.get 0
+ i32.load +116
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 0
+ local.get 3
+ call $690
+ local.get 0
+ i32.load +24
+ i32.load +76
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 1
+ local.get 3
+ call $690
+ local.get 0
+ i32.load +120
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 2
+ local.get 3
+ call $690
+ local.get 8
+ i32.load
+ i32.const 6
+ i32.const 1
+ i32.const 0
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+ local.get 0
+ i32.load +116
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 0
+ i32.load +60
+ local.get 8
+ local.get 3
+ local.get 0
+ i32.load +24
+ i32.load +76
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 3
+ local.get 0
+ i32.load +120
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 3
+ call $329
+ local.get 0
+ i32.load +68
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 0
+ local.get 3
+ i32.load
+ i32.const 0
+ call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+end
+local.get 9
+i32.const 1
+local.get 7
+select
+i32.eqz
+if 
+ local.get 0
+ i32.load +24
+ local.tee 3
+ local.get 8
+ local.get 3
+ i32.load +24
+ i32.load +12
+ i32.const 24
+ i32.const 1
+ call $467
+ local.get 0
+ i32.load +68
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 8
+ i32.load
+ i32.const 0
+ local.get 3
+ i32.load
+ i32.const 0
+ call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+end
+local.get 0
+i32.load +52
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+local.get 3
+i32.load
+call $166 ;rive_gpu_v1.pass_set_pipeline
+local.get 0
+i32.load +116
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 0
+local.get 3
+call $690
+local.get 0
+i32.load +24
+i32.load +76
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 1
+local.get 3
+call $690
+local.get 0
+i32.load +120
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 2
+local.get 3
+call $690
+local.get 0
+i32.load8_u +32
+if 
+ local.get 8
+ i32.load
+ local.get 0
+ i32.load +140
+ local.get 0
+ i32.load +160
+ local.tee 3
+ i32.sub
+ i32.const 1
+ local.get 3
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+end
+local.get 9
+i32.eqz
+local.get 0
+i32.load +216
+i32.const -3
+i32.ne
+i32.and
+if 
+ local.get 0
+ local.get 8
+ call $326
+end
+local.get 0
+f64.load +184
+f64.const 1.6
+f64.mul
+local.set 33
+local.get 24
+if i32
+ i32.const 1
+else
+ local.get 0
+ i32.load8_u +32
+end
+if i32
+ i32.const 0
+else
+ local.get 0
+ i32.load +216
+ i32.const -4
+ i32.ne
+end
+if i32
+ block i32
+  local.get 0
+  f64.load +192
+  local.set 34
+  local.get 0
+  f64.load +200
+  local.set 32
+  local.get 0
+  f64.load +208
+  local.set 2
+  local.get 0
+  i32.load
+  i32.load
+  local.set 3
+  i32.const 0
+  local.set 4
+  loop 
+   local.get 4
+   i32.const 40
+   i32.lt_s
+   if 
+    local.get 3
+    local.get 4
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 34
+    f64.mul
+    local.get 3
+    local.get 4
+    i32.const 1
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 32
+    f64.mul
+    f64.add
+    local.get 3
+    local.get 4
+    i32.const 2
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 2
+    f64.mul
+    f64.add
+    local.get 3
+    local.get 4
+    i32.const 3
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    f64.add
+    local.get 3
+    local.get 4
+    i32.const 4
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 33
+    f64.mul
+    f64.add
+    local.get 3
+    local.get 4
+    i32.const 5
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 33
+    f64.mul
+    f64.add
+    local.get 3
+    local.get 4
+    i32.const 6
+    i32.add
+    i32.const 3
+    i32.shl
+    i32.add
+    f64.load
+    local.get 33
+    f64.mul
+    f64.add
+    f64.const 0
+    f64.lt
+    if 
+     i32.const 0
+     br 3
+    else
+     local.get 4
+     i32.const 8
+     i32.add
+     local.set 4
+     br 2
+    end
+    unreachable
+   end
+  end
+  i32.const 1
+ end
+else
+ i32.const 0
+end
+if 
+ local.get 8
+ i32.load
+ local.get 0
+ i32.load +140
+ local.get 0
+ i32.load +160
+ local.tee 3
+ i32.sub
+ i32.const 1
+ local.get 3
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+end
+local.get 22
+if 
+ local.get 0
+ i32.load +24
+ local.tee 3
+ local.get 8
+ local.get 3
+ i32.load +24
+ i32.load +8
+ i32.const 16
+ i32.const 0
+ call $467
+else
+ local.get 30
+ i32.eqz
+ if 
+  local.get 0
+  i32.load +24
+  local.tee 3
+  local.get 8
+  local.get 3
+  i32.load +24
+  i32.load +4
+  i32.const 8
+  i32.const 0
+  call $467
+ end
+end
+local.get 0
+i32.load +52
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+local.get 3
+i32.load
+call $166 ;rive_gpu_v1.pass_set_pipeline
+local.get 0
+i32.load +116
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 0
+local.get 3
+call $690
+local.get 0
+i32.load +24
+i32.load +76
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 1
+local.get 3
+call $690
+local.get 0
+i32.load +120
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 2
+local.get 3
+call $690
+local.get 0
+i32.load +68
+local.tee 3
+i32.eqz
+if 
+ unreachable
+end
+local.get 8
+i32.load
+i32.const 0
+local.get 3
+i32.load
+i32.const 0
+call $163 ;rive_gpu_v1.pass_set_vertex_buffer
+local.get 8
+i32.load
+local.get 0
+i32.load +160
+local.get 0
+i32.load +144
+local.tee 3
+i32.sub
+i32.const 1518
+i32.sub
+i32.const 1
+local.get 3
+i32.const 6
+i32.add
+i32.const 0
+call $162 ;rive_gpu_v1.pass_draw
+local.get 24
+i32.eqz
+local.get 0
+f64.load +40
+f64.const 0.15
+f64.gt
+i32.and
+if i32
+ local.get 0
+ i32.load8_u +32
+else
+ i32.const 1
+end
+i32.eqz
+if 
+ local.get 8
+ i32.load
+ i32.const 6
+ i32.const 108
+ local.get 0
+ i32.load +144
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+end
+local.get 8
+i32.load
+local.tee 5
+if 
+ global.get 0
+ local.set 6
+ loop 
+  local.get 6
+  if 
+   global.get 2
+   local.get 6
+   i32.const 1
+   i32.sub
+   local.tee 3
+   i32.const 12
+   i32.mul
+   i32.add
+   local.tee 4
+   i32.load +8
+   i32.const 33
+   i32.ne
+   local.get 4
+   i32.load +4
+   local.get 5
+   i32.eq
+   i32.and
+   if 
+    local.get 3
+    global.get 1
+    i32.lt_u
+    if 
+     global.get 1
+     i32.const 1
+     i32.sub
+     global.set 1
+     local.get 4
+     global.get 2
+     global.get 1
+     i32.const 12
+     i32.mul
+     i32.add
+     local.tee 4
+     i32.const 12
+     memory.copy
+    end
+    global.get 0
+    i32.const 1
+    i32.sub
+    global.set 0
+    local.get 4
+    global.get 2
+    global.get 0
+    i32.const 12
+    i32.mul
+    i32.add
+    i32.const 12
+    memory.copy
+   else
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.set 6
+    br 2
+   end
+  end
+ end
+end
+local.get 5
+call $164 ;rive_gpu_v1.pass_finish
+local.get 5
+call $12 ;rive_gpu_v1.pass_release
+local.get 8
+i32.const 0
+i32.store
+local.get 0
+i32.load +216
+i32.const -4
+i32.eq
+if 
+ return
+end
+local.get 29
+if 
+ return
+end
+local.get 24
+i32.eqz
+local.get 0
+i32.load +216
+i32.const -3
+i32.ne
+i32.and
+if i32
+ local.get 0
+ i32.load8_u +32
+else
+ i32.const 1
+end
+if i32
+ i32.const 0
+else
+ local.get 27
+ if i32
+  local.get 0
+  call $324
+ else
+  i32.const 1
+ end
+end
+if i32
+ local.get 0
+ i32.load +88
+ local.get 0
+ i32.load
+ local.get 0
+ i32.load +80
+ i32.load +12
+ i32.const 1
+ i32.sub
+ local.get 0
+ i32.load +216
+ i32.const -3
+ i32.eq
+ local.get 0
+ i32.load +152
+ call $459
+else
+ i32.const 0
+end
+if 
+ local.get 0
+ local.get 20
+ i32.const 1
+ i32.const 0
+ i32.const 0
+ call $327
+ local.get 20
+ local.get 0
+ i32.load +92
+ i32.load +44
+ i32.const 0
+ call $246
+ local.tee 5
+ local.set 7
+ local.get 0
+ i32.load +92
+ local.tee 4
+ i32.load +108
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load
+ local.get 3
+ i32.load
+ call $166 ;rive_gpu_v1.pass_set_pipeline
+ local.get 4
+ i32.load +88
+ local.tee 3
+ i32.eqz
+ if 
+  unreachable
+ end
+ local.get 7
+ i32.load
+ i32.const 0
+ local.get 3
+ call $690
+ local.get 7
+ i32.load
+ i32.const 3
+ i32.const 1
+ i32.const 0
+ i32.const 0
+ call $162 ;rive_gpu_v1.pass_draw
+ local.get 5
+ i32.load
+ local.tee 6
+ if 
+  global.get 0
+  local.set 5
+  loop 
+   local.get 5
+   if 
+    global.get 2
+    local.get 5
+    i32.const 1
+    i32.sub
+    local.tee 4
+    i32.const 12
+    i32.mul
+    i32.add
+    local.tee 3
+    i32.load +8
+    i32.const 33
+    i32.ne
+    local.get 3
+    i32.load +4
+    local.get 6
+    i32.eq
+    i32.and
+    if 
+     local.get 4
+     global.get 1
+     i32.lt_u
+     if 
+      global.get 1
+      i32.const 1
+      i32.sub
+      global.set 1
+      local.get 3
+      global.get 2
+      global.get 1
+      i32.const 12
+      i32.mul
+      i32.add
+      local.tee 3
+      i32.const 12
+      memory.copy
+     end
+     global.get 0
+     i32.const 1
+     i32.sub
+     global.set 0
+     local.get 3
+     global.get 2
+     global.get 0
+     i32.const 12
+     i32.mul
+     i32.add
+     i32.const 12
+     memory.copy
+    else
+     local.get 5
+     i32.const 1
+     i32.sub
+     local.set 5
+     br 2
+    end
+   end
+  end
+ end
+ local.get 6
+ call $164 ;rive_gpu_v1.pass_finish
+ local.get 6
+ call $12 ;rive_gpu_v1.pass_release
+ local.get 7
+ i32.const 0
+ i32.store
+end
+local.get 1
+i32.load
+i32.load
+call $155 ;rive_renderer_v1.save
+local.get 1
+i32.load
+i32.load
+local.get 0
+f64.load +232
+f32.demote_f64
+local.get 25
+f32.convert_i32_u
+f32.div
+f32.const 0
+f32.const 0
+local.get 0
+f64.load +240
+f32.demote_f64
+local.get 26
+f32.convert_i32_u
+f32.div
+f32.const 0
+f32.const 0
+call $154 ;rive_renderer_v1.transform
+local.get 20
+i32.load +24
+i32.load
+i32.load
+i32.eqz
+if 
+ local.get 20
+ i32.load +4
+ call $108 ;rive_gpu_v1.canvas_image
+ local.tee 3
+ if 
+  local.get 20
+  i32.load +24
+  i32.load
+  local.tee 0
+  local.get 3
+  i32.store
+  local.get 3
+  i32.const 9
+  local.get 0
+  call $685
+ end
+end
+local.get 1
+i32.load
+i32.load
+local.get 20
+i32.load +24
+i32.load
+i32.load
+i32.const 0
+i32.const 3
+f32.const 1
+call $159 ;rive_renderer_v1.draw_image
+local.get 1
+i32.load
+i32.load
+call $152 ;rive_renderer_v1.restore
+end

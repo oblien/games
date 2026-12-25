@@ -1,0 +1,6 @@
+
+import fs from 'node:fs'; const f = fs.readdirSync('prof').filter(x => x.endsWith('.cpuprofile')).sort().pop(); const P = JSON.parse(fs.readFileSync('prof/' + f)); const by = new Map(P.nodes.map(n => [n.id, n])); for (const n of P.nodes) for (const c of n.children || []) by.get(c).parent = n;
+const self = new Map(); P.samples.forEach((id, i) => self.set(id, (self.get(id) || 0) + P.timeDeltas[i]));
+const nm = n => n.callFrame.functionName || '(anon:' + n.callFrame.lineNumber + ')'; const inUpdate = n => { for (let p = n; p; p = p.parent) if (nm(p) === 'update' && p.parent && /warnode/.test(p.parent.callFrame.url)) return true; return false; };
+let total = 0; const S = new Map(), I = new Map(); for (const n of P.nodes) { const t = self.get(n.id) || 0; if (!t || !inUpdate(n)) continue; total += t; S.set(nm(n), (S.get(nm(n)) || 0) + t); const seen = new Set(); for (let p = n; p; p = p.parent) { const k = nm(p); if (!seen.has(k)) { seen.add(k); I.set(k, (I.get(k) || 0) + t); } if (k === 'update' && /warnode/.test(p.parent?.callFrame.url || '')) break; } }
+const top = M => [...M].sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, t]) => k + ' ' + (100 * t / total).toFixed(0) + '%').join(', '); console.log('war.update total ms', (total / 1000).toFixed(0)); console.log('inclusive:', top(I)); console.log('self:', top(S));

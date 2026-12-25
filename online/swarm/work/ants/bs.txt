@@ -1,0 +1,30 @@
+game                                           4 nests, skills 2111
+length                                         240.033
+first contact s, median / 95%                  7.97 / 19.67
+first tug s, median / 95%                      9.43 / 28.2
+contacts per queen per min                     14.74
+longest quiet spell s, median / 90%            25.9 / 42.3
+tugs per round                                 11.55
+tug s, 10% / median / 90%                      0.87 / 4.77 / 6.37
+ends: slip tear trick slice                    7.2 / 1.57 / 2.27 / 4.28
+charges per queen per min / share that hit     2.86 / 1.04
+tugs per queen per min / time tugging %        6.07 / 23.63
+ants tossed / rescued per queen                87.46 / 15.69
+swarm at 1:00 2:00 3:00                        19 / 28.68 / 33.91
+knock-outs per queen                           3.894
+ants stolen per queen                          29.756
+raids / bounties / crown moves                 6.15 / 4.67 / 12.55
+waiting s per queen / longest                  16.15 / 3.8
+aimless s per queen                            10.591
+deliveries per queen per min                   4.951
+points: total / crumbs % / fought over %       445 / 19.1 / 31.72
+final points best / last                       99.63 / 66.47
+ants at the end                                36.356
+level at the end                               2.744
+lead changes                                   16.125
+leader at 2:00 wins %                          37.5
+last at 2:00 wins %                            20
+cake changes the winner %                      60
+gap first to second %                          9.572
+wins by seat %                                 33 / 28 / 20 / 20
+ms per step                                    0.498

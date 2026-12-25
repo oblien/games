@@ -1,0 +1,13 @@
+import { match, play } from '/home/games/online/games/claudecraft-arena/test/helpers/duel.mjs';
+const t0 = performance.now();
+const g = match([['warrior', 'mage'], ['paladin', 'rogue']], { seed: +process.argv[2] || 7 });
+g.S.meter = {};
+const s = play(g);
+console.log('seconds', s, 'ms', performance.now() - t0, g.S.m.score, g.S.m.round, g.S.m.phase);
+const count = {};
+for (const e of g.events) count[e.name + (e.kind ? ':' + e.kind : e.how ? ':' + e.how : '')] = (count[e.name + (e.kind ? ':' + e.kind : e.how ? ':' + e.how : '')] ?? 0) + 1;
+console.log(count);
+console.log(g.S.meter);
+console.log(g.events.filter((e) => e.name === 'round').map((e) => ((e.at - 1000) / 1000).toFixed(1) + ' ' + e.kind + ' ' + e.winner).join(' | '));
+console.log(g.S.slots.map((u) => [u.cls, u.team, u.boons.join(','), JSON.stringify(Object.fromEntries(Object.entries(u.stats).map(([k, v]) => [k, Math.round(v)])))].join(' ')).join('\n'));
+console.log(JSON.stringify(g.sim.results(g.S)).length, g.sim.results(g.S).awards);

@@ -1,0 +1,300 @@
+sections 1 1217 | 2 5444 | 3 722 | 4 4 | 5 memory min=2 max=undefined 3 | 6 1299 | 7 2051 | 8 2 | 9 152 | 12 2 | 10 829086 | 11 65857 | custom:rive.audio 78156 | custom:rive.audio.names 74
+imports 203 funcs 713
+rive_rt_v1 . release_pages . func (i32,i32)->
+rive_gpu_v1 . buffer_release . func (i32)->
+rive_gpu_v1 . texture_release . func (i32)->
+rive_gpu_v1 . sampler_release . func (i32)->
+rive_gpu_v1 . shader_module_release . func (i32)->
+rive_gpu_v1 . bind_group_layout_release . func (i32)->
+rive_gpu_v1 . bind_group_release . func (i32)->
+rive_gpu_v1 . pipeline_release . func (i32)->
+rive_gpu_v1 . canvas_release . func (i32)->
+rive_canvas_v1 . release . func (i32)->
+rive_gpu_v1 . texture_view_release . func (i32)->
+rive_image_v1 . release . func (i32)->
+rive_gpu_v1 . pass_release . func (i32)->
+rive_path_v1 . release . func (i32)->
+rive_paint_v1 . release . func (i32)->
+rive_shader_v1 . release . func (i32)->
+rive_buffer_v1 . release . func (i32)->
+rive_mesh_instances_v1 . release . func (i32)->
+rive_data_v1 . font_release . func (i32)->
+rive_data_v1 . vmi_release . func (i32)->
+rive_data_v1 . prop_release . func (i32)->
+rive_data_v1 . context_release . func (i32)->
+rive_artboard_v1 . release . func (i32)->
+rive_artboard_v1 . animation_release . func (i32)->
+rive_artboard_v1 . node_release . func (i32)->
+rive_measure_v1 . release . func (i32)->
+rive_audio_v1 . source_release . func (i32)->
+rive_audio_v1 . sound_release . func (i32)->
+rive_audio_v1 . stream_release . func (i32)->
+rive_text_v1 . release . func (i32)->
+rive_file_v1 . release . func (i32)->
+rive_file_v1 . bindable_release . func (i32)->
+rive_lanes_v1 . release . func (i32)->
+rive_shared_v1 . release . func (i32)->
+rive_net_v1 . body_cancel . func (i32)->
+rive_path_v1 . points . func (i32,i32,i32)->i32
+rive_path_v1 . verbs . func (i32,i32,i32)->i32
+rive_paint_v1 . feather . func (i32,f32)->
+rive_paint_v1 . thickness . func (i32,f32)->
+rive_paint_v1 . color . func (i32,i32)->
+rive_paint_v1 . blend_mode . func (i32,i32)->
+rive_paint_v1 . cap . func (i32,i32)->
+rive_paint_v1 . join . func (i32,i32)->
+rive_paint_v1 . style . func (i32,i32)->
+rive_paint_v1 . shader . func (i32,i32)->
+rive_shader_v1 . linear . func (f32,f32,f32,f32,i32,i32,i32)->i32
+rive_artboard_v1 . node_bounds . func (i32,i32,i32,i32)->
+rive_artboard_v1 . node . func (i32,i32,i32)->i32
+rive_artboard_v1 . advance . func (i32,f32)->i32
+rive_artboard_v1 . animation_set_time . func (i32,f32,i32)->
+rive_artboard_v1 . set_height . func (i32,f32)->
+rive_artboard_v1 . set_width . func (i32,f32)->
+rive_shader_v1 . radial . func (f32,f32,f32,i32,i32,i32)->i32
+rive_image_v1 . from_asset . func (i32,i32,i32)->i32
+rive_shared_v1 . blob_read . func (i32,i32,i32,i32)->i32
+rive_shared_v1 . blob_size . func (i32)->i32
+rive_net_v1 . body_unwait . func (i32)->
+rive_net_v1 . body_blob . func (i32)->i32
+rive_net_v1 . fetch_cancel . func (i32)->
+rive_net_v1 . fetch . func (i32,i32,i32)->i32
+rive_lanes_v1 . cancel_wait . func (i32)->
+rive_lanes_v1 . wait . func (i32,f64,f64)->i32
+rive_socket_v1 . close . func (i32,i32)->
+rive_datagram_v1 . close . func (i32)->
+rive_data_v1 . list_remove_all_of . func (i32,i32)->
+rive_data_v1 . watch . func (i32,i32)->
+rive_data_v1 . string_get . func (i32,i32,i32)->i32
+rive_data_v1 . blob_name . func (i32,i32,i32)->i32
+rive_data_v1 . enum_values . func (i32,i32,i32)->i32
+rive_data_v1 . enum_get . func (i32,i32,i32)->i32
+rive_data_v1 . color_get . func (i32)->i32
+rive_data_v1 . boolean_get . func (i32)->i32
+rive_data_v1 . number_get . func (i32)->f32
+rive_data_v1 . vmi_equal . func (i32,i32)->i32
+rive_data_v1 . vmi_enum . func (i32,i32,i32)->i32
+rive_data_v1 . vmi_color . func (i32,i32,i32)->i32
+rive_data_v1 . vmi_number . func (i32,i32,i32)->i32
+rive_data_v1 . number_set . func (i32,f32)->
+rive_rt_v1 . now . func ()->f64
+rive_socket_v1 . hold . func (i32)->
+rive_socket_v1 . send . func (i32,i32,i32)->
+env . console.caller . func (i32,i32)->
+env . console.warn . func (i32)->
+rive_data_v1 . list_clear . func (i32)->
+env . console.log . func (i32)->
+rive_audio_v1 . sound_set_volume . func (i32,f32)->
+rive_audio_v1 . play . func (i32)->i32
+rive_audio_v1 . play_in_time . func (i32,f32)->i32
+rive_audio_v1 . sound_stop . func (i32,i32)->
+rive_audio_v1 . sound_completed . func (i32)->i32
+rive_audio_v1 . source . func (i32,i32,i32)->i32
+rive_lanes_v1 . start . func (i32,i32,i32,i32,i32,i32)->i32
+rive_audio_v1 . processor_sample_rate . func ()->i32
+rive_shared_v1 . ring_create . func (i32)->i32
+rive_blob_v1 . asset_read . func (i32,i32,i32,i32,i32,i32)->i32
+rive_blob_v1 . asset_bytes . func (i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . sampler_new . func (i32,i32)->i32
+rive_gpu_v1 . buffer_new . func (i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . pipeline_new . func (i32,i32,i32,i32)->i32
+rive_gpu_v1 . bind_group_layout_from_entries . func (i32,i32,i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . features . func (i32,i32)->i32
+rive_gpu_v1 . bind_group_layout_from_shader . func (i32,i32,i32,i32)->i32
+rive_gpu_v1 . shader_target . func ()->i32
+rive_gpu_v1 . shader_module_from_asset . func (i32,i32,i32,i32)->i32
+rive_gpu_v1 . shader_asset_id . func (i32,i32,i32)->i32
+rive_gpu_v1 . shader_asset_bytes . func (i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . canvas_new . func (i32,i32)->i32
+rive_gpu_v1 . canvas_color_view . func (i32,i32,i32)->i32
+rive_gpu_v1 . canvas_image . func (i32)->i32
+rive_gpu_v1 . buffer_update . func (i32,i32,i32,i32)->
+rive_gpu_v1 . bind_group_new . func (i32,i32,i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . texture_view_new . func (i32,i32,i32)->i32
+rive_gpu_v1 . texture_new . func (i32,i32)->i32
+rive_rt_v1 . random . func ()->i32
+rive_rt_v1 . arg . func (i32,i32,i32,i32)->i32
+rive_artboard_v1 . animation . func (i32,i32,i32)->i32
+rive_artboard_v1 . instance . func (i32,i32)->i32
+rive_path_v1 . add . func (i32,i32,f32,f32,f32,f32,f32,f32)->
+rive_path_v1 . update . func (i32,i32,i32,i32,i32,i32)->
+rive_path_v1 . new . func ()->i32
+rive_data_v1 . vmi_trigger . func (i32,i32,i32)->i32
+rive_data_v1 . vmi_boolean . func (i32,i32,i32)->i32
+rive_data_v1 . vmi_string . func (i32,i32,i32)->i32
+rive_data_v1 . view_model . func (i32)->i32
+rive_font_v1 . metrics . func (i32,i32,i32)->
+rive_font_v1 . with_options . func (i32,i32,i32,i32,i32)->i32
+rive_font_v1 . from_asset . func (i32,i32,i32)->i32
+rive_shared_v1 . ring_write . func (i32,i32,i32,i32,i32)->i32
+rive_lanes_v1 . state . func (i32)->i32
+rive_audio_v1 . sample_rate . func ()->i32
+rive_font_v1 . glyph_points . func (i32,i32,i32,i32)->i32
+rive_font_v1 . glyph_verbs . func (i32,i32,i32,i32)->i32
+rive_text_v1 . glyphs . func (i32,i32,i32)->i32
+rive_text_v1 . runs . func (i32,i32,i32)->i32
+rive_text_v1 . layout . func (i32,i32,i32)->
+rive_text_v1 . lines . func (i32,i32,i32)->i32
+rive_text_v1 . append . func (i32,i32,i32,i32,i32,f32,f32,f32,i32)->
+rive_text_v1 . set_marks . func (i32,i32,i32,i32)->
+rive_paint_v1 . new . func ()->i32
+rive_text_v1 . new . func ()->i32
+rive_artboard_v1 . node_transform . func (i32,i32,i32)->
+rive_audio_v1 . source_duration . func (i32)->f32
+rive_audio_v1 . play_at_time . func (i32,f32)->i32
+rive_audio_v1 . time . func ()->f32
+rive_artboard_v1 . node_set . func (i32,i32,f32,f32)->
+rive_data_v1 . trigger_fire . func (i32)->
+rive_data_v1 . boolean_set . func (i32,i32)->
+rive_artboard_v1 . node_live . func (i32)->i32
+rive_artboard_v1 . node_ref . func (i32,i32,i32)->i32
+rive_data_v1 . blob_seen . func (i32)->
+rive_data_v1 . blob_changed . func (i32)->i32
+rive_data_v1 . unwatch . func (i32)->
+rive_renderer_v1 . restore . func (i32)->
+rive_renderer_v1 . draw_path . func (i32,i32,i32)->
+rive_renderer_v1 . transform . func (i32,f32,f32,f32,f32,f32,f32)->
+rive_renderer_v1 . save . func (i32)->
+rive_renderer_v1 . clip_path . func (i32,i32)->
+rive_renderer_v1 . modulate_opacity . func (i32,f32)->
+rive_artboard_v1 . draw . func (i32,i32)->
+rive_renderer_v1 . draw_image . func (i32,i32,i32,i32,f32)->
+rive_gpu_v1 . pass_draw_indexed . func (i32,i32,i32,i32,i32,i32)->
+rive_gpu_v1 . pass_set_index_buffer . func (i32,i32,i32,i32)->
+rive_gpu_v1 . pass_draw . func (i32,i32,i32,i32,i32)->
+rive_gpu_v1 . pass_set_vertex_buffer . func (i32,i32,i32,i32)->
+rive_gpu_v1 . pass_finish . func (i32)->
+rive_gpu_v1 . pass_set_bind_group . func (i32,i32,i32,i32,i32)->
+rive_gpu_v1 . pass_set_pipeline . func (i32,i32)->
+rive_gpu_v1 . pass_begin . func (i32,i32,i32,i32)->i32
+rive_gpu_v1 . canvas_resize . func (i32,i32,i32,i32,i32)->i32
+rive_gpu_v1 . image_view . func (i32,i32,i32)->i32
+rive_image_v1 . height . func (i32)->i32
+rive_image_v1 . from_pixels . func (i32,i32,i32,i32)->i32
+rive_image_v1 . width . func (i32)->i32
+rive_net_v1 . body_take . func (i32,i32,i32)->i32
+rive_net_v1 . body_read . func (i32)->i32
+rive_gpu_v1 . target_view . func (i32,i32,i32)->i32
+rive_data_v1 . enum_set . func (i32,i32,i32)->
+rive_data_v1 . string_set . func (i32,i32,i32)->
+rive_datagram_v1 . close_code . func (i32)->i32
+rive_datagram_v1 . signal . func (i32,i32,i32)->
+rive_datagram_v1 . take . func (i32,i32,i32)->i32
+rive_datagram_v1 . next_length . func (i32)->i32
+rive_datagram_v1 . take_signal . func (i32,i32,i32)->i32
+rive_datagram_v1 . next_signal_length . func (i32)->i32
+rive_datagram_v1 . state . func (i32)->i32
+rive_socket_v1 . state . func (i32)->i32
+rive_datagram_v1 . open . func (i32,i32,i32,i32)->i32
+rive_datagram_v1 . send . func (i32,i32,i32)->
+rive_socket_v1 . buffered . func (i32)->i32
+rive_socket_v1 . close_code . func (i32)->i32
+rive_socket_v1 . take . func (i32,i32,i32)->i32
+rive_socket_v1 . next_length . func (i32)->i32
+rive_datagram_v1 . has . func (i32,i32)->i32
+rive_socket_v1 . open . func (i32,i32)->i32
+rive_data_v1 . string_changed . func (i32)->i32
+rive_data_v1 . color_set . func (i32,i32)->
+rive_data_v1 . list_insert . func (i32,i32,i32)->
+rive_data_v1 . list_remove_at . func (i32,i32)->
+rive_data_v1 . list_get . func (i32,i32)->i32
+rive_data_v1 . list_length . func (i32)->i32
+rive_data_v1 . view_model_get . func (i32)->i32
+rive_data_v1 . vmi_view_model . func (i32,i32,i32)->i32
+rive_data_v1 . vmi_instance . func (i32,i32,i32)->i32
+EXPORTS
+__riveCollected [func 602] ()->i32
+__riveCollect [func 603] ()->
+__riveFrameMinor [func 604] ()->i32
+__riveFrameVerify [func 605] ()->
+__riveFrameMajors [func 606] ()->i32
+__riveFrameLive [func 607] ()->i32
+__riveSetMajorBudget [func 608] (i32)->
+__riveSetCollectMode [func 609] (i32)->
+__riveFrameTrim [func 610] (i32)->i32
+host_set_timeout [func 611] (i32,i32)->
+__riveFuelShift [func 612] (i32)->
+__riveFuelBegin [func 613] ()->
+__riveFuelEnd [func 613] ()->
+installNetSink [func 614] (i32)->
+installAdvanceHook [func 616] (i32)->
+__riveUtf16Strings [func 613] ()->
+__riveUtf16HostStrings [func 613] ()->
+riveRegister [func 618] (i32,i32)->
+scriptInstance [func 619] (i32)->i32
+__riveReadHostText [func 620] (i32,i32)->i32
+__riveGuestString [func 622] (i32)->i32
+malloc [func 623] (i32)->i32
+free [func 624] (i32)->
+__riveRawAlloc [func 625] (i32)->i32
+host_newstate [func 626] ()->i32
+host_install_require [func 627] (i32)->i32
+host_install_rive_math [func 627] (i32)->i32
+host_install_rive_renderer [func 627] (i32)->i32
+host_install_rive_data [func 627] (i32)->i32
+host_install_rive_gpu [func 627] (i32)->i32
+host_seal_env [func 627] (i32)->i32
+host_register_embedded [func 628] (i32)->i32
+host_require [func 629] (i32,i32)->i32
+host_ref [func 630] (i32)->i32
+host_unref [func 631] (i32,i32)->i32
+host_settop [func 632] (i32,i32)->i32
+host_tostring [func 633] (i32,i32)->i32
+host_obj_instantiate [func 634] (i32,i32,i32)->i32
+host_obj_context [func 635] (i32)->i32
+host_obj_user_init [func 636] (i32,i32,i32)->i32
+host_obj_advance [func 637] (i32,i32,f64)->i32
+host_obj_layout_resize_v2 [func 638] (i32,i32,f64,f64,f64)->
+host_obj_update [func 639] (i32,i32)->
+__riveInputSlotOf [func 640] (i32,i32)->i32
+host_obj_input_slot [func 641] (i32,i32,i32)->i32
+host_obj_trigger [func 642] (i32,i32,i32)->
+host_obj_set_number [func 643] (i32,i32,i32,f64)->
+host_obj_set_vector [func 644] (i32,i32,i32,f64,f64,f64)->
+host_obj_set_boolean [func 645] (i32,i32,i32,i32)->
+host_obj_set_color [func 645] (i32,i32,i32,i32)->
+host_obj_set_string [func 646] (i32,i32,i32,i32)->
+host_obj_set_bytes [func 647] (i32,i32,i32,i32,i32)->
+host_obj_set_artboard [func 648] (i32,i32,i32,i32)->
+host_obj_set_view_model [func 649] (i32,i32,i32,i32)->
+host_obj_set_node_ref [func 650] (i32,i32,i32,i32,i32)->
+host_obj_data_convert [func 651] (i32,i32,i32,i32)->i32
+__rivePointerSerial [func 652] ()->i32
+__rivePointerAt [func 653] ()->f32,f32,f32
+host_obj_pointer_event_v3 [func 654] (i32,i32,i32,i32,f64,f64,i32,f64,i32,i32)->i32
+host_obj_pointer_event_v2 [func 655] (i32,i32,i32,i32,f64,f64,i32,f64)->i32
+host_obj_pointer_event [func 656] (i32,i32,i32,i32,f64,f64)->i32
+host_obj_scroll_event [func 657] (i32,i32,i32,f64,f64,f64,f64,i32,i32,f64)->i32
+host_obj_gamepad_event [func 658] (i32,i32,i32,i32,i32)->i32
+host_obj_keyboard_event [func 659] (i32,i32,i32,i32,i32,i32)->i32
+host_obj_text_event [func 660] (i32,i32,i32,i32)->i32
+host_obj_listener_perform [func 661] (i32,i32,i32,i32)->i32
+host_obj_path_effect_v2 [func 662] (i32,i32,i32,i32,i32,i32,i32,i32)->i32
+host_obj_path_effect [func 663] (i32,i32,i32,i32,i32,i32,i32)->i32
+host_obj_layout_measure [func 664] (i32,i32,i32)->i32
+host_obj_dispose [func 665] (i32,i32)->i32
+host_obj_draw [func 666] (i32,i32,i32)->
+host_obj_transition_manages_to [func 667] (i32,i32)->i32
+host_obj_transition_changed [func 668] (i32,i32,i32,i32,i32)->
+host_obj_transition_draw [func 669] (i32,i32,i32,i32,i32)->
+host_obj_number_method [func 670] (i32,i32,i32,i32,i32,i32)->i32
+host_obj_boolean_method [func 671] (i32,i32,i32)->i32
+host_draw_visit [func 672] (i32,i32)->i32
+host_data_value_changed [func 673] (i32,i32)->
+host_image_buffer [func 674] (i32,i32)->i32
+host_image_decoded [func 675] (i32,i32,i32,i32,i32,i32)->
+host_image_decode_failed [func 676] (i32,i32,i32)->
+host_lane_wake [func 677] (i32,i32,f64)->
+__riveFetchBlobBody [func 613] ()->
+__riveFetchStreamBody [func 613] ()->
+host_fetch_body [func 678] (i32,i32,i32,i32,i32)->
+host_fetch_resolved [func 679] (i32,i32,i32,i32)->
+host_fetch_failed [func 680] (i32,i32,i32,i32)->
+__riveOwnerCount [func 683] ()->i32
+__riveFrameRelease [func 684] ()->i32
+memory [mem 0] 
+__riveCallSpill [global 4] 
+__riveCallSettle [global 25] 
+__riveCallOwner [global 6] 
+__riveCallRooms [global 209] 

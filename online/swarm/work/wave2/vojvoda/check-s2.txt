@@ -1,0 +1,4 @@
+S2. fresh rounds 160 | ambush 1 | wins: thieves 40 25% (blind 25%), victims 27 17% (25%), loyal 93 58% (50%)
+S2. fresh rounds 160 | ambush 1.7 | wins: thieves 38 24% (blind 25%), victims 26 16% (25%), loyal 96 60% (50%)
+cpu seconds 9.3
+exit 0

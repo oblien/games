@@ -1,0 +1,19 @@
+const G = '/home/games/online/games/mosslight/mosslight/';
+const I = await import(G + 'island.js'); const C = await import(G + 'county.js'); const S = await import(G + 'sky.js');
+const { floor, blocked, spawn, step, empty, base, deck } = I; const { hypot, sin, cos, PI, max, min, abs } = Math; const d = empty();
+const open = (x, z, r) => { let R = 0; for (R = 0.5; R < 26; R += 0.5) for (let k = 0; k < 32; k++) if (floor(x + sin(k * PI / 16) * R, z + cos(k * PI / 16) * R) > -0.4) return R - 0.5; return R; };
+const shore = (x, z, a, b) => { let dry = 0, n = 0, top = 0; for (let k = 0; k < 72; k++) for (let R = a; R <= b; R += 3) { const h = floor(x + sin(k * PI / 36) * R, z + cos(k * PI / 36) * R); n++; if (h > 0.05) { dry++; top = max(top, h); } } return (dry / n).toFixed(2) + ' dry, highest ' + top.toFixed(1); };
+for (const [n, x, z] of [['stage NW', -53, 31], ['boss W', -57, -19], ['boss W2', -58, -16], ['stage SW', -32, 55], ['boss N', -10, -57], ['boss E', 60, 8], ['boss SE', 30, 54]]) console.log(n, x, z, 'open water r', open(x, z), '| shore 13-28 m:', shore(x, z, 13, 28), '| isle above', S.isles.filter((i) => hypot(i.x - x, i.z - z) < i.r + 12).map((i) => i.name).join() || '-');
+// walkable spots: nudge to nearest clear, gentle, dry ground
+const good = (x, z, r) => { if (floor(x, z) < 0.5) return false; for (let k = 0; k < 12; k++) { const u = x + sin(k * PI / 6) * r, v = z + cos(k * PI / 6) * r; if (floor(u, v) < 0.3 || abs(floor(u, v) - floor(x, z)) > 0.9 || blocked(u, v, floor(u, v) + 0.2, 0.3, null, d)) return false; } return !blocked(x, z, floor(x, z) + 0.2, 0.5, null, d); };
+const near = (x, z, r) => { let best, D = 1e9; for (let a = -9; a <= 9; a += 0.5) for (let b = -9; b <= 9; b += 0.5) { const e = hypot(a, b); if (e < D && good(x + a, z + b, r)) { best = [x + a, z + b]; D = e; } } return best && [...best, +floor(...best).toFixed(2)]; };
+for (const [n, x, z] of [['fountain mill', -5, 1], ['fountain creek', 7.9, 5], ['fountain boathouse', 19, 3], ['fountain south', -2, 26], ['base west', -13, 5], ['base east', 25, 5], ['heist cart W', -10, 6], ['heist cart E', 18, 6], ['heist cart N', -1, -12], ['heist cart S', -2, 22], ['heist NE', 15, -12], ['heist SW', -12, 20], ['heist SE', 14, 20], ['heist NW', -14, -3], ['bell', -2, 13], ['boss beach', -46, -12], ['boss slope', -40, -22]]) console.log(n, JSON.stringify(near(x, z, 1.6)), 'r2.6', JSON.stringify(near(x, z, 2.6)));
+// can a walker with jump get from A to B? greedy with jump spam
+function walk(a, b) { const p = spawn(); p.x = a[0]; p.z = a[1]; p.y = floor(p.x, p.z); let t = 0; while (t < 30 && hypot(b[0] - p.x, b[1] - p.z) > 1.5) { const l = hypot(b[0] - p.x, b[1] - p.z); step(p, (b[0] - p.x) / l, (b[1] - p.z) / l, 1 / 60, p.grounded, false, d); t += 1 / 60; } return t.toFixed(1) + 's' + (t >= 30 ? ' STUCK at ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) : ''); }
+const A = near(-13, 5, 1.6), B = near(25, 5, 1.6), M = near(-5, 1, 1.6), H = near(19, 3, 1.6);
+console.log('west base->mill', walk(A, M), '| mill->bridge', walk(M, [7.9, 5]), '| bridge->boathouse', walk([7.9, 5], H), '| boathouse->east base', walk(H, B), '| straight west->east', walk(A, B));
+// grid for the rally and distances from meadow
+const grid = Array.from({ length: 8 }, (_, i) => { const a = 0.075 - Math.floor(i / 2) * 0.055, q = C.route(a, i % 2 ? -2.1 : 2); return [q.x.toFixed(1), q.z.toFixed(1), floor(q.x, q.z).toFixed(2)].join('/'); }); console.log('rally grid', grid.join('  '));
+for (const [n, x, z] of [['plaza', 101, 38], ['stage', -53, 31], ['sunspire', 51, -7], ['rally grid', 10, 145], ['roost', 0, -249], ['boss beach', -46, -12]]) console.log('from spawn to', n, hypot(x + 2, z - 16).toFixed(0), 'm');
+// moon jump and shove sanity
+const g = (v, grav) => [(v * v / 2 / grav).toFixed(2), (2 * v / grav).toFixed(2)]; console.log('jump apex/air at gravity 21, 9.5:', g(8.6, 21), g(8.6, 9.5));

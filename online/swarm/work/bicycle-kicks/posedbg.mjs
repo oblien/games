@@ -1,0 +1,5 @@
+import { posekit, joint } from './posekit.mjs';
+const k = await posekit(); const hips = (rig) => Array.from({ length: 8 }, (_, a) => { const m = joint(rig, a, 0); return `${a}(${m[12].toFixed(1)},${m[13].toFixed(1)},${m[14].toFixed(1)})`; }).join(' ');
+const show = (t, r) => console.log(t.padEnd(34), hips(r)); const std = { 1: { x: -4, z: -6 }, 2: { x: -22, z: 0 }, 3: { x: 8, z: 3, face: -1 }, 4: { x: 9, z: -5, face: -1 }, 5: { x: 22, z: 0, face: -1 }, 6: { x: -9, z: 6 }, 7: { x: 12, z: 6, face: -1 } };
+for (const [n, parked] of [['others parked at x=80', {}], ['others at sane places', std]]) { console.log('##', n); for (const i of [0, 1, 5, 30, 60]) { let r; for (let q = 0; q < (i === 0 ? 1 : i); q++) r = k.frame({ a: { ...parked, 0: { x: 0, z: 0 } }, ball: [12, 0, 0.112] }); show('idle at origin, +' + i + ' frames', r); }
+  for (let i = 0; i <= 60; i++) { const t = i / 60; const r = k.frame({ a: { ...parked, 0: { x: 6.2 * t, z: 0, vx: 6.2, phase: t * 2.5 } }, ball: [6.2 * t + 12, 0, 0.112] }); if (i % 20 === 0) show(`run, wrote x=${(6.2 * t).toFixed(1)}`, r); } }

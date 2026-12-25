@@ -1,0 +1,6 @@
+import { game } from './probe_play.mjs';
+const g = await game('practice'); const { i32, f64, M, G } = g; const K = { right: 262, left: 263, down: 264, up: 265, space: 32, enter: 257, lshift: 340, S: 83, D: 68, A: 65, W: 87, X: 88, C: 67, F: 70, E: 69, Q: 81, Z: 90, J: 74, K: 75, L: 76 };
+g.adv(20); for (const k of ['enter', 'space', 'enter']) { g.tap(K[k]); g.adv(40); }
+const names = { 124: 'mode' }; console.log('mode', i32(G() + 124), 'n', i32(M()));
+const T = () => g.teams()[0]; const diff = (a, b) => Object.keys(b).filter(k => k[0] !== 'f' && a[k] !== b[k]).map(k => `${k}:${a[k]}>${b[k]}`).join(' ');
+for (const [nm, c] of Object.entries(K)) { g.adv(100); const t0 = g.snap(T(), 104), m0 = g.snap(M(), 344), gi = g.snap(G(), 200); g.key(c, 1); const tk = i32(M() + 12); g.adv(1); const t1 = g.snap(T(), 104); const b = f64(M() + 72).toFixed(1) + ',' + f64(M() + 80).toFixed(1) + ',' + f64(M() + 88).toFixed(1); g.adv(14); const t2 = g.snap(T(), 104); g.key(c, 0); g.adv(3); const v = Math.hypot(f64(M() + 72), f64(M() + 80)).toFixed(1); console.log(nm.padEnd(7), 'TEAM@1', diff(t0, t1) || '-', '| TEAM@15', diff(t1, t2) || '-', '| ball v', b, '->', v, 'vy', f64(M() + 88).toFixed(1), 'owner', i32(M() + 96), 'act', i32(M() + 116), i32(M() + 120), 'mode', i32(G() + 124)); }

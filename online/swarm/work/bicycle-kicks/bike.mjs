@@ -1,0 +1,8 @@
+// Scripted: drop a lofted ball next to the controlled player and press back + shoot. Prints what the sim does.
+import { game } from './probe_play.mjs';
+const g = await game('solo'); const { i32, f64, M, ex } = g; const dv = () => new DataView(ex.memory.buffer); const wf = (p, v) => dv().setFloat64(p, v, true), wi = (p, v) => dv().setInt32(p, v, true);
+g.adv(20); g.tap(257); g.adv(30); g.tap(32); g.adv(40); console.log('tick', i32(M() + 12));
+const st = () => { const m = M(), a = g.ath()[i32(g.teams()[0])]; return `t${i32(m + 12)} ball(${f64(m + 48).toFixed(2)},${f64(m + 56).toFixed(2)},y${f64(m + 64).toFixed(2)}) v(${f64(m + 72).toFixed(1)},${f64(m + 80).toFixed(1)},${f64(m + 88).toFixed(1)}) own${i32(m + 96)} last${i32(m + 100)} kick${i32(m + 116)}/${i32(m + 120)} evt${i32(m + 128)}@${i32(m + 156)} | p x${f64(a).toFixed(2)} v${f64(a + 16).toFixed(1)} t64=${i32(a + 64)} t84=${i32(a + 84)} t108=${i32(a + 108)} q=${i32(g.teams()[0] + 16)}`; };
+for (const [dx, y, vy, held, label] of [[0.3, 2.6, 0, 32, 'shoot only'], [0.3, 2.6, 0, 33, 'back+shoot'], [-0.4, 2.8, 0.5, 33, 'back+shoot, ball behind'], [0.0, 1.0, 0, 32, 'low ball shoot']]) {
+  const m = M(), t = g.teams()[0], who = i32(t), a = g.ath()[who]; wf(a, 14); wf(a + 8, 0.5); wf(a + 16, 0); wf(a + 24, 0); wi(a + 108, 0); wi(a + 64, 0); wi(a + 72, 0); wi(m + 96, -1); wi(m + 100, who); wi(m + 104, who); wi(m + 108, 20); wi(m + 112, 0); wf(m + 48, 14 + dx); wf(m + 56, 0.5); wf(m + 64, y); wf(m + 72, 0); wf(m + 80, 0); wf(m + 88, vy);
+  console.log('## ' + label); if (held & 1) g.key(263, 1); g.key(68, 1); for (let i = 0; i < 34; i++) { g.adv(1); if (i === 3) g.key(68, 0); if (i % 3 === 0 || i32(g.ath()[i32(g.teams()[0])] + 108) === 52) console.log('  ', st()); } g.key(263, 0); g.adv(140); }

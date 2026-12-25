@@ -1,0 +1,15 @@
+12 matches 1v1 pro league, 22 s
+  points per match                             4.8   target 5 to 9
+  share of points from Flux goals %            7.0   target 35 to 60
+  overcharges per minute                       0.3   target 2 to 4
+  Overloads per match                          0.0   target 1 to 3
+  possession changes per minute               11.6   target 8 to 14
+  out of control %                             1.5   target under 12
+  blue share of points %                      36.8   target 45 to 55
+  golden goal %                                8.3   target under 25
+  ball stuck, seconds per match                0.5   target under 1
+  own goals per match                          0.0   target under 0.3
+  ultimates per hero and match                 1.8   target 1 to 2
+  comebacks after trailing at half-time %     16.7   target 15 to 25
+  shots 18.8 from 11.1 m, goals per shot 24 %, by charge 1.0/6.8  2.3/7.9  1.2/3.2  0.2/0.9
+  per match: ankle 3.3, block 4.7, blueWins 0.5, clash 0.3, combo 0.2, goals 4.6, goals_c0 1.0, goals_c1 2.3, goals_c2 1.2, goals_c3 0.2, goldenSeconds 0.7, help 0.1, kick_header 1.2, kick_lob 1.0, kick_pass 16.3, kick_punt 1.4, kick_shot 17.6, kick_throw 8.5, passes 8.3, plus_crowd 0.4, plus_pass 8.3, plus_wall 1.8, poke 11.3, post 2.3, redWins 0.5, save 9.8, say 17.8, shotDist 207.5, shots 18.8, shots_c0 6.8, shots_c1 7.9, shots_c2 3.2, shots_c3 0.9, skill 20.2, slide 12.2, steal 20.3, steal_poke 5.2, steal_power 6.0, steal_shoulder 4.5, steal_slide 4.7

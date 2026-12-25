@@ -1,0 +1,9 @@
+demo-script 31.6s live {"server":12.229,"host":17.096,"room":20.868,"guests":29.463}
+demo-script 36.2s guest movement seen by the other guest
+demo-script 49.6s round started with a bot, taps counted
+ stats {"steps":918,"dropped":0,"snapshotBytes":75.31914905534632,"snapshotMax":99,"snapshots":283,"inputs":0,"events":14,"retries":0,"checkpointBytes":763,"stepMs":0.17300343702901155,"warnings":[]} rtt [ 2434, 280 ]
+demo-script 52.1s guest reconnected
+demo-script 63.3s host changed
+demo-script 70.9s old host left, new host left, guest sees host-away
+demo-script 71.0s PASS
+exit 0

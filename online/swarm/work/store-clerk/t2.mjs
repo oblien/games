@@ -1,0 +1,11 @@
+import { makeRoom } from '/home/games/online/games/store-clerk/test/life-kit.mjs';
+import { spawnShopper, laugh } from '/home/games/online/games/store-clerk/src/life/shoppers.js';
+const R = makeRoom({ seed: 1, humans: 2, drive: true, opts: { store: 'corner-shop', length: 'day', helpers: 'none' } });
+R.open();
+const S = R.S;
+S.life.dir.arrive = 1e9; S.life.dir.i = 99; S.life.dir.van = 0; S.life.dir.spill = S.life.dir.shelf = 1e12; S.life.noForget = true; S.round.closesAt += 600000; R.record = true;
+const n = spawnShopper(S);
+R.step(60);
+console.log(S.t, n.st, n.x, n.z, JSON.stringify(n.b));
+n.b.pat = 3;
+console.log(laugh(S, n.x, n.z), n.b.pat, n.b.laugh);

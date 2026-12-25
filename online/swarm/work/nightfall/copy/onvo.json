@@ -1,0 +1,20 @@
+{
+  "game": "nightfall",
+  "title": "Undertow",
+  "category": "party",
+  "description": "There’s a killer in the reef lab. Finish your tasks, report bodies and vote them out. Play with 4–8 friends or try a quick hunt with 2–3.",
+  "online": true,
+  "guests": true,
+  "capacity": 8,
+  "pointer_lock": false,
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "fresh"
+  },
+  "min_players": 2,
+  "default_locale": "en",
+  "languages": [
+    "en"
+  ]
+}

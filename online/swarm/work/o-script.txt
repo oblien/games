@@ -1,0 +1,8 @@
+netdemo-script 26.3s live {"server":18.388,"host":21.2,"room":22.463,"guests":25.829}
+netdemo-script 28.4s guest movement seen by the other guest
+netdemo-script 33.7s round started with a bot, taps counted
+ stats {"steps":362,"dropped":0,"snapshotBytes":74.44438691295905,"snapshotMax":89,"snapshots":129,"inputs":0,"events":13,"retries":1,"checkpointBytes":732,"stepMs":0.2654167986904465,"warnings":[]} rtt [ 811, 280 ]
+netdemo-script 35.6s guest reconnected
+netdemo-script 38.0s host changed
+netdemo-script 40.5s old host left, new host left, guest sees host-away
+netdemo-script 40.5s PASS

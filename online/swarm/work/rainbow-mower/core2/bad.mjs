@@ -1,0 +1,18 @@
+import { play } from '/home/games/online/games/rainbow-mower/test/kit.mjs';
+import { writeSync } from 'node:fs';
+const T0 = Date.now(), log = (...a) => writeSync(1, ((Date.now() - T0) / 1000).toFixed(1) + ' ' + a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n');
+const g = await play({ seats: 2, latency: 20 });
+const c = g.clients[1], bad = async (name, data) => { const t = g.room.now; let r; try { r = 'OK ' + JSON.stringify(await g.ask(c.act(name, data))); } catch (e) { r = 'refused: ' + e.message; } log(name, JSON.stringify(data) ?? '', r, 'after', g.room.now - t); };
+await g.room.until(() => c.net.phase === 'live');
+for (const [n, d] of [['start'], ['option', { key: 'mode', value: 'feud' }], ['nope'], ['__proto__'], ['constructor', {}], ['vote', { arena: 7 }], ['card', { n: 0 }], ['toLobby'], ['tip', { slot: 0 }], ['draft', { card: 'arms' }], ['buy', { id: 'power' }]]) await bad(n, d);
+await g.start({ bots: 4 }); log('started');
+await g.run(5000);
+for (const [n, d] of [['team', { team: 1 }], ['ready', { ready: true }], ['rematch'], ['card', { n: 1 }]]) await bad(n, d);
+for (const junk of [null, 'x', [], [1, 2, 3], { x: 1 }, [1e300, 0, 0, 0, 0, 0, 0], ['a', 0, 0, 0, 0, 0, 0]]) c.net.sendInput(junk), await g.room.advance(80);
+for (const name of ['boost', 'item', 'honk', 'emote', 'kick']) for (const data of [null, {}, 'x', 1e9, [[]]]) c.net.press(name, data);
+await g.run(1000); log('junk done');
+await g.ask(c.act('look', { look: 'x' })).catch((e) => log(e.message)); log('look done');
+let refused = 0, ok = 0;
+const flood = Array.from({ length: 80 }, () => c.act('emote', { id: 1 }).then(() => ok++, (e) => (refused += /fast/i.test(e.message), log(e.message))));
+await g.run(4000); log('flood', ok, refused);
+g.close();

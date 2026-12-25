@@ -1,0 +1,6 @@
+TUE crew 4 regular  stars 0/2/0/0  cash 1551 1858 of 1400,1900,2350  shut 0
+   served 36.5  slips 0.5  storm 1  rage 0.5  calm 0.5  wait 1.2  npcs 6.2  idle 0.1  stuck 7  down 2.5  shelf 5  spill 2.5  blame 2.5  catch 2  thieves 2  caught 1.5  help 7  van 3  vanDone 1  throws 9  swish 4  burst 0.5  big 1  bigDone 1  animal 1  out 3  laugh 2  torn 0.5  say 23.5  bump 7.5  five 0
+57 s
+WED crew 4 regular  stars 1/0/0/0  cash 1268 of 1500,2000,2500  shut 1
+   served 29  slips 6  storm 5  rage 1  calm 1  wait 2.7  npcs 7.3  idle 0.1  stuck 7  down 1  shelf 3  spill 3  blame 5  catch 1  thieves 2  caught 3  help 10  van 3  vanDone 0  throws 6  swish 2  burst 2  big 1  bigDone 0  animal 0  out 0  laugh 0  torn 0  say 21  bump 17  five 0
+22 s

@@ -1,0 +1,40 @@
+game                                           4 nests, skills 2000
+length                                         240.033
+first contact s, median / 95%                  10.6 / 24.7
+first tug s, median / 95%                      18.27 / 64.87
+contacts per queen per min                     11.112
+longest quiet spell s, median / 90%            35.07 / 55.17
+tugs per round                                 13.017
+tug s, 10% / median / 90%                      0.63 / 4.2 / 6.23
+ends: slip tear trick slice                    7.45 / 1.45 / 0.75 / 5.07
+charges per queen per min / share that hit     1.72 / 1.04
+tugs per queen per min / time tugging %        5.81 / 20.32
+ants tossed / rescued per queen                55.93 / 11.5
+swarm at 1:00 2:00 3:00                        18.77 / 27.38 / 33.8
+knock-outs per queen                           2.529
+ants stolen per queen                          19.767
+raids / bounties / crown moves                 3.6 / 2.05 / 7.37
+waiting s per queen / longest                  11.79 / 3.83
+aimless s per queen                            13.937
+deliveries per queen per min                   4.655
+points: total / crumbs % / fought over %       400.08 / 22.4 / 31.44
+final points best / last                       110.95 / 62.23
+ants at the end                                36.617
+level at the end                               2.712
+lead changes                                   9.917
+leader at 2:00 wins %                          55
+last at 2:00 wins %                            8.333
+cake changes the winner %                      41.667
+gap first to second %                          14.986
+per seat: points                               139.65 / 84.52 / 96.82 / 79.1
+  tugs won / lost                              0.95 / 0.32 / 0.43 / 0.34
+  robbed of                                    35.62 / 6.37 / 7.77 / 5.02
+  charges                                      11.17 / 5.72 / 5.05 / 5.67
+  knocked out                                  1.58 / 3.03 / 1.88 / 3.62
+  waiting s                                    6.79 / 14.06 / 10.91 / 15.41
+  crumbs                                       23.27 / 21.07 / 23.13 / 21.3
+  big foods                                    12.25 / 7.92 / 9.6 / 7.33
+  raids                                        0.37 / 1.27 / 0.58 / 1.38
+  place                                        1.65 / 2.88 / 2.38 / 3.08
+wins by seat %                                 60 / 13 / 20 / 7
+ms per step                                    0.362

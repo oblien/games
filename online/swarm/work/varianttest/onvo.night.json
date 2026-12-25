@@ -1,0 +1,1 @@
+{ "game": "example-night", "title": "Coin Rush Night", "category": "party", "description": "Grab the coins before your friends do.", "online": true, "guests": true, "capacity": 8, "min_players": 1, "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" } }

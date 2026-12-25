@@ -1,0 +1,12 @@
+import { Expedition, levels, DT, dist } from './sim-det.mjs';
+import { BattleView, world, stageCanvas } from './view.mjs';
+const root=document.querySelector('#game'); root.innerHTML='<div class="map" style="position:absolute;inset:0;overflow:hidden"><canvas class="terrain" style="position:absolute;inset:0;width:100%;height:100%"></canvas><canvas class="action" style="position:absolute;inset:0;width:100%;height:100%;z-index:2"></canvas></div>';
+stageCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1'; const map=root.firstChild;
+const sim=new Expedition({id:29,hero:1,school:0,perks:{coins:3,stone:3,hearts:3,time:3},mode:'story',week:0},(k,p,v)=>view&&view.event(k,p,v,sim.time)); let view=null;
+const t0=performance.now(); view=new BattleView(map,false); const size=()=>view.resize(innerWidth,innerHeight,{top:70,bottom:70,left:0,right:0,world:sim.field.size},sim,sim.field.terrain,1876+sim.field.id); size(); const build=performance.now()-t0;
+sim.cash=1e6; for(let i=0;i<sim.bases.length;i++){sim.act('place',i,i%8===7&&sim.bases.some(b=>b?.variant===7)?0:i%8);sim.act('raise',i,0);sim.act('raise',i,i%2);} // three extra heroes: untouched step() drives them
+for(let s=1;s<4;s++){const p=sim.field.roads[s%3].at(330+120*s);sim.addFriend('hero',p,p,0,null);}
+sim.act('send'); for(let i=0;i<60*9;i++){ if(sim.enemies.length<30){sim.spawn({time:sim.time,road:i%3,kind:['line','horse','guard','standard','scout'][i%5],wave:4});const e=sim.enemies.at(-1);e.d=120+(i*61)%1000;} for(const e of sim.enemies)e.hp=Math.max(e.hp,e.max*.6); sim.hp=20; view.beforeStep(); sim.step(); }
+view.fraction=1; const w=world(); w.budget.observe=()=>false; w.budget.area=5.2e5; w.resize(w.w,w.h); w.dirty=true; w.gl.info.autoReset=false; w.gl.info.reset();
+window.__real=true; const t1=performance.now(); view.paint(sim,{site:-1,order:null,aim:null,preview:null}); window.__real=false; const url=stageCanvas.toDataURL('image/jpeg',.92);
+const im=new Image(); im.src=url; im.style.cssText=stageCanvas.style.cssText; im.decode().then(()=>{stageCanvas.style.display='none'; stageCanvas.after(im); parent.postMessage({done:1,build:Math.round(build),frame:Math.round(performance.now()-t1),calls:w.gl.info.render.calls,ktris:Math.round(w.gl.info.render.triangles/1000),enemies:sim.enemies.length,friends:sim.friends.length,heroes:sim.friends.filter(f=>f.role==='hero').length,origin:location.origin,batches:w.batches.size},'*');});

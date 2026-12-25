@@ -1,0 +1,11 @@
+✔ one person and eleven bots: a whole match and the next one (117485.017977ms)
+✔ twelve people: everything fits into a free room, all see the same (56526.486584ms)
+✔ every kind of break during every phase leaves a state that can be saved and restored (0.421469ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 178383.740858

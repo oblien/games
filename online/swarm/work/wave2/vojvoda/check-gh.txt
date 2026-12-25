@@ -1,0 +1,7 @@
+G. theft of 12+ gold from 60 s on. Wins: thieves 17% (blind 25%), victims 19% (25%), loyal 65% (50%) | big thefts per round 1.5
+G. theft of 12+ gold from 150 s on. Wins: thieves 17% (blind 25%), victims 17% (25%), loyal 67% (50%) | big thefts per round 0.5
+G. theft of 12+ gold from 185 s on. Wins: thieves 19% (blind 25%), victims 19% (25%), loyal 63% (50%) | big thefts per round 0.3
+H. checkpoint with 6 players: plain JSON up to 7901 characters, arrays with one decimal up to 1768 | most units at once 34 | limit about 7900
+H. checkpoint with 12 players: plain JSON up to 15373 characters, arrays with one decimal up to 3477 | most units at once 66 | limit about 7900
+cpu seconds 5.3
+exit 0

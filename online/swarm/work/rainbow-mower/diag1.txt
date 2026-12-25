@@ -1,0 +1,5 @@
+time by goal mow 51%, item 3%, loop 20%, pass 2%, sell 15%, hunt 2%, gold 4%, hay 3%, turn 0%
+ring tries {"lou":84,"zippy":42,"oops":42,"nigel":6,"dot":1} claims over 60 cells {"nigel":20,"lou":38,"zippy":30,"oops":33,"betty":13,"dot":6,"gus":10} ends {"finished":164,"cut:pass":11}
+claim sizes 10.0 10.0 10.0 10.0 10.0 6.7 5.9 5.9 5.4 4.9 4.4 4.2 4.1 4.1 4.0 4.0 4.0 3.8 3.7 3.7 n 150
+rams by how {"0":93,"1":21,"2":14,"3":3,"4":12,"6":20}
+stuck moat nigel gold -8.8 -16.0 40 | moat dot hay 20.2 14.3 127 | greens betty hunt -15.3 3.3 40 | greens betty hay 13.4 -8.1 99 | greens oops item -13.9 0.4 106 | greens dot gold 8.7 10.5 125 | glacier betty hunt -21.1 0.4 158

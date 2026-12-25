@@ -1,0 +1,14 @@
+sharedcheck script: 1 files, 1.91 MB, largest game.js 1.91 MB
+  note: No cover yet (art/cover.jpg, 1600x900 JPEG of real gameplay)
+ok   storage shim (352 ms) {"persisted":true}
+ok   embedded json (0 ms) 
+ok   url falls back to data (6 ms) data:image/png
+ok   texture flag.png (901 ms) ImageBitmap
+ok   texture flag.webp (456 ms) ImageBitmap
+ok   texture flag.svg (573 ms) HTMLImageElement
+ok   glb with textures (972 ms) {"meshes":1,"vertices":3807,"skinned":0,"textures":3,"empty":0}
+ok   meshopt explains itself (6 ms) "traer.glb" uses meshopt compression, which needs WebAssembly. The single-file script format refuses it: use the html format or an uncompressed GLB.
+ok   gfx world in the script format (9416 ms) {"frames":3,"calls":15,"level":"medium","triangles":2466}
+result: all passed
+picture taken
+finished

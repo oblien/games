@@ -1,0 +1,15 @@
+                       6 seats
+rounds                      24
+patrol wins                13%
+first catch s      53.0 / 42.3
+no catch                    0%
+survival                   70%
+hits escaped               24%
+backfires                 12.9
+soaked                     1.2
+last tail                  46%
+escape                      8%
+ghost backfires             2%
+points H / P           81 / 38
+round s           134.0 of 150
+step ms                  0.111

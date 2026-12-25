@@ -1,0 +1,73 @@
+netdemo-html 32.0s live {"server":16.314,"host":20.698,"room":23.365,"guests":30.002}
+/tmp/claude-0/s/473610495019/scratchpad/work/netdemo/../netdemo-html FAIL Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+    1,
++   0
+-   2
+  ]
+
+0 [
+  'live',
+  true,
+  {
+    lobby: {
+      phase: 'lobby',
+      opts: {},
+      seats: [Object],
+      startsAt: 0,
+      endsAt: 0,
+      round: 0,
+      votes: {},
+      results: null
+    },
+    taps: {
+      '5a0eda76686e9fb85b5f': 0,
+      '1b4e1c7adc49c73fd399': 0,
+      '5d6a23a4dcc1f8d151ca': 0
+    }
+  },
+  []
+] []
+1 [
+  'live',
+  false,
+  {
+    lobby: {
+      phase: 'lobby',
+      opts: {},
+      seats: [Object],
+      startsAt: 0,
+      endsAt: 0,
+      round: 0,
+      votes: {},
+      results: null
+    },
+    taps: {
+      '5a0eda76686e9fb85b5f': 0,
+      '1b4e1c7adc49c73fd399': 0,
+      '5d6a23a4dcc1f8d151ca': 0
+    }
+  },
+  []
+] []
+2 [
+  'solo',
+  true,
+  {
+    lobby: {
+      phase: 'lobby',
+      opts: {},
+      seats: [Object],
+      startsAt: 0,
+      endsAt: 0,
+      round: 0,
+      votes: {},
+      results: null
+    },
+    taps: { '1ea7864b-537e-4298-bd7f-8944d9b4b2ac': 0 }
+  },
+  []
+] [ 'console: WebSocket is already in CLOSING or CLOSED state.' ]

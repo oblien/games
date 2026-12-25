@@ -1,0 +1,1 @@
+[["gate","__demo.view('gate')"],["middle","__demo.view('middle')"],["barricade","__demo.view('barricade')"],["crowd","__demo.view('crowd')"],["pillar","__demo.view('pillar')"],["lion-gate","await __demo.arena('lion'); __demo.view('gate')"],["lion-middle","__demo.view('middle')"],["lion-statue","__demo.view('statue')"]]

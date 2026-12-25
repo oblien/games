@@ -1,0 +1,10 @@
+import { boot } from './boot.mjs';
+const b = await boot(); const G = globalThis.window.__game, g = G.game; b.step(); g.day = 3; G.startRun();
+const run = (s) => { for (let i = 0; i < s * 60; i++) b.step(); };
+run(0.5); console.log('state', g.state, 'tut', !!g.tut, 'time', g.time.toFixed(1), 'sauce', G.items.filter(i => i.type === 'sauce').length, 'with home', G.items.filter(i => i.home).length, 'in slots', G.items.filter(i => i.home && (g.slots[i.type] || []).includes(i.home)).length);
+for (let i = 0; i < 12; i++) G.addSpill('jam', -6 + i, 11.4, 0.6);
+run(3); console.log('time', g.time.toFixed(1), 'spills', G.spills.length, 'clean tasks', g.tasks.filter(t => t.kind === 'clean').length, 'score', g.score);
+const s0 = G.spills[0], ft = s0.task, st = JSON.stringify(g.stats), sc = g.score; G.addSpill('jam', 7, 11.4, 0.6); run(0.2);
+console.log('untouched spill evicted: task existed', !!ft, 'still open', g.tasks.includes(ft), 'score', sc, '->', g.score, 'stats', st, '->', JSON.stringify(g.stats));
+const s1 = G.spills[0], f1 = s1.task; s1.mopBy = b.S.player; const sc1 = g.score, d1 = g.stats.done; G.addSpill('jam', 8, 11.4, 0.6); run(0.2);
+console.log('half-mopped spill evicted: task existed', !!f1, 'still open', g.tasks.includes(f1), 'score', sc1, '->', g.score, 'done', d1, '->', g.stats.done);

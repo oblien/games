@@ -1,0 +1,4 @@
+import { Battle } from '/home/games/online/games/odbrana-3d/src/sim/battle.js'; import { keyframe } from '/home/games/online/games/odbrana-3d/src/sim/codec.js'; import { demoConfig } from '/home/games/online/games/odbrana-3d/src/net/demo.js';
+const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
+for (const [mode, map, side, seed] of [['feud', 0, 4, 2], ['feud', 3, 4, 3]]) { const b = new Battle(demoConfig({ mode, map, side, seed })); let max = 0, straw = 0, wait = 0, worst = 0; const t0 = cpu(); while (!b.over && b.tick < 60 * 600) { b.step(); b.take(); straw = Math.max(straw, b.enemies.length); wait = Math.max(wait, b.waiting(0)); if (b.tick % 600 === 0) max = Math.max(max, keyframe(b).length); }
+ console.log(mode, map, side + 'v', 'end', Math.round(b.time) + 's', JSON.stringify(b.result), 'keyframe max', max, 'peak straw', straw, 'yard', wait, 'cpu ms per step', ((cpu() - t0) / b.tick).toFixed(3)); }

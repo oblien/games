@@ -1,0 +1,11 @@
+[["fire20","__demo.view('gate'); __demo.fire(20); __demo.go(3)"],
+["fire9","__demo.view('middle'); __demo.fire(9); __demo.go(1)"],
+["ringblue","__demo.fire(99); __demo.go(2); __demo.ring('blue'); __demo.view('ring'); __demo.go(2)"],
+["ringfight","__demo.ring('fight'); __demo.heat(1); __demo.go(2)"],
+["ringmove","__demo.ring('move'); __demo.view('high'); __demo.go(2)"],
+["things","__demo.ring('off'); __demo.heat(0.2); __demo.things(true); __demo.view('middle'); __demo.go(1)"],
+["dim","__demo.dim(0.9); __demo.go(1)"],
+["intro","__demo.dim(0); __demo.things(false); __demo.go(2); __demo.gates('intro'); __demo.view('north'); __demo.go(3.2)"],
+["lion-face","await __demo.arena('lion'); __demo.gates('shut'); __demo.look([9,7.4,-16],[9,6.6,-7],40); __demo.go(1)"],
+["knight-face","__demo.look([-9,8.4,14],[-9,7.6,7],40)"],
+["lion-high","__demo.look([0,46,34],[0,0,2],55)"]]

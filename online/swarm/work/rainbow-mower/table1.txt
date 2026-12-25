@@ -1,0 +1,16 @@
+proper  crew 1 seed 1 WON  left  45 of 360 bought 24 levels 96423 till 970 done 100 100 100 100 100 100 99 rope 28% moles 17 weeds 16 step ms 0.63 worst 154
+proper  crew 1 seed 2 WON  left   4 of 360 bought 24 levels 96423 till 650 done 100 100 100 100 100 100 99 rope 33% moles 18 weeds 17 step ms 0.50 worst 224
+proper  crew 2 seed 1 WON  left  13 of 360 bought 22 levels 76423 till 2720 done 100 100 100 100 100 100 99 rope 7% moles 28 weeds 15 step ms 0.71 worst 139
+proper  crew 2 seed 2 WON  left   8 of 360 bought 20 levels 65423 till 6650 done 100 100 100 100 100 100 99 rope 7% moles 18 weeds 17 step ms 0.33 worst 114
+proper  crew 3 seed 1 WON  left  23 of 360 bought 19 levels 64423 till 1310 done 100 100 100 100 100 100 99 rope 8% moles 26 weeds 34 step ms 0.44 worst 144
+proper  crew 3 seed 2 WON  left   8 of 360 bought 19 levels 64423 till 8660 done 100 100 100 100 100 100 99 rope 10% moles 27 weeds 36 step ms 0.44 worst 112
+proper  crew 4 seed 1 WON  left  21 of 360 bought 19 levels 64423 till 14080 done 100 100 100 100 100 100 99 rope 13% moles 33 weeds 33 step ms 0.44 worst 77
+proper  crew 4 seed 2 WON  left  17 of 360 bought 18 levels 64422 till 3550 done 100 100 100 100 100 100 99 rope 11% moles 31 weeds 35 step ms 0.50 worst 88
+proper  crew 5 seed 1 WON  left  19 of 360 bought 18 levels 64422 till 2940 done 100 100 100 100 100 100 99 rope 7% moles 22 weeds 32 step ms 0.72 worst 120
+proper  crew 5 seed 2 WON  left  11 of 360 bought 19 levels 64423 till 7260 done 100 100 100 100 100 100 99 rope 9% moles 30 weeds 29 step ms 0.54 worst 92
+proper  crew 6 seed 1 WON  left  37 of 360 bought 16 levels 63421 till 5550 done 100 100 100 100 100 100 99 rope 10% moles 28 weeds 52 step ms 0.87 worst 133
+proper  crew 6 seed 2 WON  left  55 of 360 bought 18 levels 64422 till 4670 done 100 100 100 100 100 100 99 rope 11% moles 29 weeds 48 step ms 0.58 worst 122
+proper  crew 7 seed 1 WON  left  32 of 360 bought 19 levels 64423 till 9440 done 100 100 100 100 100 100 99 rope 10% moles 32 weeds 52 step ms 1.25 worst 233
+proper  crew 7 seed 2 WON  left  35 of 360 bought 18 levels 64422 till 5310 done 100 100 100 100 100 100 99 rope 11% moles 22 weeds 49 step ms 0.81 worst 147
+proper  crew 8 seed 1 WON  left  54 of 360 bought 19 levels 64423 till 5650 done 100 100 100 100 100 100 99 rope 10% moles 18 weeds 47 step ms 1.56 worst 199
+proper  crew 8 seed 2 WON  left  42 of 360 bought 18 levels 64422 till 4410 done 100 100 100 100 100 100 99 rope 10% moles 23 weeds 50 step ms 2.22 worst 282

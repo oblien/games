@@ -1,0 +1,8 @@
+33.4s lobby {"server":16.036,"host":19.194,"room":21.822,"guests":32.382}
+39.9s guest is ready
+47.7s playing
+53.7s touch stick moved the guest on the host from 32.0 to 98.0
+65.3s results
+70.7s rematch runs
+warnings []
+exit 0

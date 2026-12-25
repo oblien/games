@@ -1,0 +1,4 @@
+6 riders 45 rides, 109 s, passes/string 3.0, oles/ride 4.8, home 4/45, last 11.9 s
+weak pts 3.94 most 23% first 21% lastRider 9% home 1/8 | receives 2.50 holds 3.4s eaten 0.91 | ole 0.36 fooled 0.93 crash 1.10 bitten 3.10
+mid  pts 3.89 most 14% first 23% lastRider 17% home 1/15 | receives 2.64 holds 3.1s eaten 0.83 | ole 0.77 fooled 0.80 crash 1.29 bitten 3.64
+good pts 4.46 most 32% first 6% lastRider 24% home 2/22 | receives 2.36 holds 3.1s eaten 0.76 | ole 1.26 fooled 0.64 crash 1.49 bitten 4.53

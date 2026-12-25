@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"fca4b0b04211f7e7498ff4a3e086186b49c54a32da04147e1a0a6be1ee24a694"}
+{"type":"started","key":"v2:1c68bff2347b974a82fa5192b60d60b1ce3f8e0fee3d104f4243be02b32142f3","agentId":"adfb992d800504531","label":"posljednji-junak-3d:core","phase":"Build"}
+{"type":"started","key":"v2:b3b4ee502f47c1b184ae28111c31c8c1d4da6363dd76ec0ece87ca610723652b","agentId":"a9b003d35ec060eb8","label":"posljednji-junak-3d:modes","phase":"Build"}
+{"type":"started","key":"v2:8be5592231f8d7b7c275eb7684058637ee537d767ffefbfb0c3611ab7c6cd090","agentId":"ad302e4b447b3a532","label":"posljednji-junak-3d:world","phase":"Build"}
+{"type":"started","key":"v2:34963ce3dcd3ceb62bca379bde79959ee3339f95274f3cc5fb91ed2c5db89cd3","agentId":"a8dcb638984705690","label":"posljednji-junak-3d:actors","phase":"Build"}
+{"type":"started","key":"v2:dec9840b158c74f50197ab36fa865f3a742415ed58ad42569987cd953d19a6f0","agentId":"a236651073e42566e","label":"posljednji-junak-3d:ui","phase":"Build"}

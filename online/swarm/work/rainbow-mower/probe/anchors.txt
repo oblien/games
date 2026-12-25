@@ -1,0 +1,119 @@
+new Im(Rm, zm).start();
+Im = class e {
+static current = null;
+    frame(e) {
+    simulate(e) {
+    idle(e) {
+    collect(e, t) {
+    updateCombo(e) {
+    tryUnload(e) {
+    grabBoosters(e, t) {
+    trigger(e, t, n) {
+    upgrade(e) {
+    beginLevel(e, t) {
+    completeLevel() {
+    applyLook(e) {
+    spawnDebris(e) {
+    feel() {
+    placeHero() {
+    frameCamera(e) {
+    guide() {
+    onHide = () => {
+    onBlur = () => {
+    debug(e) {
+var Qp = class {
+  Xp = class {
+  Yp = class {
+    loadLayout(e, t) {
+    fill(e, t, n, r) {
+    applySaw(e, t, n, r, i, a, o, s) {
+    applyBlast(e, t, n, r, i, a) {
+    damageCell(e, t, n, r, i) {
+    cutCell(e, t, n) {
+    touchesGrass(e, t, n, r, i) {
+    nearestStanding(e, t) {
+    setTuftDetail(e, t) {
+    setGround(e, t, n = !1) {
+    useTuft(e) {
+allowRegrow = !0;
+function Fp(e, t, n = 11) {
+function jp(e, t, n) {
+name: `GrassMaterial`,
+name: `GroundMaterial`,
+attribute vec4 aDyn;
+vec3 stub = uStubble[type]
+uniform vec4 uHero;
+function Sp() {
+  Hd = class {
+    setBales(e) {
+var Jd = class e {
+    setLevels(e, t, n) {
+    setWidthMult(e) {
+  Yd = class e {
+var Qd = class {
+  Pf = class extends kf {
+  Ff = class extends kf {
+  If = class {
+  Lf = class {
+    pad(e) {
+    fence(e) {
+  rp = class {
+  np = class {
+    put(e, t, n, r, i, a, o = 1, s) {
+  Qf = class {
+  $f = {
+  Ef = class {
+    place(e, t) {
+  nd = class {
+  Uu = [
+    cut(e, t) {
+  rd = [
+  ad = {
+  sd = {
+  cd = {
+  ld = {
+  kd = {
+  Od = {
+var wd = [
+var nf = {
+  rf = [
+  af = [
+function gf(e) {
+function uf(e, t, n, r = 0) {
+function bf(e, t, n) {
+function yf(e, t, n) {
+function df(e) {
+function pf(e, t) {
+function ff(e, t, n, r, i) {
+function hf(e, t, n) {
+function ud(e) {
+function dd(e) {
+function pd(e) {
+function md(e) {
+function hd(e) {
+function vd(e) {
+function yd(e) {
+function bd(e) {
+function Cd(e) {
+function Td(e) {
+var km = class {
+    setUpgrades(e, t, n, r, i, a, o) {
+    flyCoins(e, t, n) {
+    popup(e, t, n, r) {
+    banner(e, t) {
+    setBuffs(e) {
+hm = {
+  fp = class {
+  up = {
+  dp = {
+function vp() {
+var yp = class {
+function hp() {
+function offlinePlatform() {
+function Cf(e) {
+function Kf() {
+function qf() {
+function Md(e, t = `#000000`, n = 0) {
+function Pd(e) {
+document.fonts?.load(
+WebGLRenderer

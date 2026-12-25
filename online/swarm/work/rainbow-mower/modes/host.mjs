@@ -1,0 +1,11 @@
+import { play } from '/home/games/online/games/rainbow-mower/test/kit.mjs';
+const g = await play({ seats: 2, latency: 30 });
+await g.start({ mode: 'garden', bots: 4 });
+await g.run(6000);
+let w = g.world();
+console.log('before', w.movers.map((o) => o.kind + o.state), 'mowers', w.mowers.filter(Boolean).map((m) => m.look[1]));
+g.room.transfer(1);
+await g.run(6000);
+w = g.world();
+console.log('after host change', w.movers.map((o) => o.kind + o.state), 'rule still has him:', w.m.pests.bramble.kind, w.m.pests.bramble.hp);
+g.close();

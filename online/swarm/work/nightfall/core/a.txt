@@ -1,0 +1,2 @@
+size 4 any  CREW 69%  1.9 min  2255 ms/round  {"l alarm":1,"c launch":10,"l caught":4,"c out":1}
+   tide 1.3  kills 1.5 (first 45 s)  meetings 0.8 (reports 0.6 button 0.0)  out: bad 0.06 good 0.06 clown 0.00  charge 89%  jobs 7 duo 0.5 spoiled 0.0  alarms 1.0  burps 0.0 shields 0.1 hatches 0.3  claims 5

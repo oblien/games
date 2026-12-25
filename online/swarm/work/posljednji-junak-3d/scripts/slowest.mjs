@@ -1,0 +1,5 @@
+// Which builders are behind the longest map slices?
+import { load } from './load.mjs'; import { fakes } from './fakedom.mjs';
+const { g, el } = fakes(); const X = load(['wc','Bl','n2','Sx','ec','Vo','i1','Ug'], g); X.wc(); X.Bl = true; X.n2(); X.Vo(); const book = X.Ug(); book.stars.fill(3); book.joined = true;
+const v = X.ec(), fixed0 = Object.getPrototypeOf(v).fixed; const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
+for (const id of [1, 0]) { const t = X.i1(book, 'campaign', id, false, 77); const hud = el('canvas'); hud.parentElement = el('div'); delete v.fixed; const q = []; v.fixed = fn => q.push(fn); new X.Sx(hud, 1440, 900, t); delete v.fixed; const r = q.map((fn, i) => { const s = cpu(); fixed0.call(v, fn); return { i, ms: Math.round(cpu() - s), tris: Math.round((v.decoration.at(-1)?.geometry.index.count ?? 0) / 3), code: String(fn).replace(/\s+/g, ' ').slice(0, 150) }; }).sort((a, b) => b.ms - a.ms); console.log('map', id + 1, 'slices', r.length); for (const x of r.slice(0, 4)) console.log('  ', x.ms + ' ms', 'slice ' + x.i, x.code); }

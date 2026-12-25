@@ -1,0 +1,1 @@
+{ "game": "sharedcheck", "title": "Shared check", "category": "arcade", "description": "Checks of the shared modules.", "online": true, "guests": true, "capacity": 2, "min_players": 1, "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" } }

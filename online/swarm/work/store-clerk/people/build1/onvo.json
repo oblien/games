@@ -1,0 +1,18 @@
+{
+  "game": "store-clerk",
+  "title": "Store Clerk",
+  "category": "party",
+  "description": "Run a supermarket with your friends, where every accident is announced over the loudspeaker and the Boss blames whoever is standing closest. Throw milk, cheese and each other, survive six days of rush hours, thieves, goats and falling shelves, or open a rival store across the street.",
+  "online": true,
+  "guests": true,
+  "pointer_lock": false,
+  "capacity": 8,
+  "player": {
+    "layout": "immersive",
+    "orientation": "any",
+    "room_start": "fresh"
+  },
+  "min_players": 1,
+  "default_locale": "en",
+  "languages": ["en"]
+}

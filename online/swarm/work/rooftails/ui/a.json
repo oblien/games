@@ -1,0 +1,11 @@
+[
+ {"size":"phone","start":{"world":"market"},"shots":[
+   {"out":"p-title","wait":900},
+   {"out":"p-dock","debug":{"screen":"dock"},"wait":500},
+   {"out":"p-hider","debug":{"screen":"","touch":true},"set":{"role":"hider","phase":"hunt","script":false},"wait":500},
+   {"out":"p-prop","set":{"kind":"barrel"},"wait":600},
+   {"out":"p-locked","set":{"locked":true},"patch":{"me":{"watched":0.9,"danger":0.8,"fit":null}},"wait":500},
+   {"out":"p-patrol","patch":{},"set":{"role":"patrol","phase":"hunt","script":true},"play":[0,6,8],"wait":500},
+   {"out":"p-ghost","set":{"role":"ghost","phase":"hunt","script":false},"wait":500}
+ ]}
+]

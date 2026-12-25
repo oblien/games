@@ -1,0 +1,6 @@
+S. ambush 1 loot 1 | wins: thieves 17% (blind 25%), victims 19% (25%), loyal 65% (50%) | rounds where a victim fell to the thief within 45 s 25%
+S. ambush 1.7 loot 1 | wins: thieves 27% (blind 25%), victims 25% (25%), loyal 48% (50%) | rounds where a victim fell to the thief within 45 s 25%
+S. ambush 1 loot 2 | wins: thieves 21% (blind 25%), victims 15% (25%), loyal 65% (50%) | rounds where a victim fell to the thief within 45 s 31%
+S. ambush 1.7 loot 2 | wins: thieves 21% (blind 25%), victims 13% (25%), loyal 67% (50%) | rounds where a victim fell to the thief within 45 s 31%
+cpu seconds 6.1
+exit 0

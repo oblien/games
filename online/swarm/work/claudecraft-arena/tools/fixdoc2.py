@@ -1,0 +1,20 @@
+P='/home/games/online/games/claudecraft-arena/docs/CODEMAP.md'
+s=open(P,encoding='utf8').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90])
+    s=s.replace(a,b)
+r("5. **It cannot start in the ONVO sandbox today.** Five separate blockers, all fixable (section 7).","5. **It cannot run in the ONVO sandbox today:** no arena, character, effect or icon would load. Five blockers, all fixable (section 7). This is concluded from single checks, the package itself was not tried in the ONVO player.")
+r("| 1 | **Module crash at start**: `new URL('/assets/..', import.meta.url)` throws from `blob:` and `about:srcdoc` (n), and a top-level await needs the result |","| 1 | **No spell effects at all**: `new URL('/assets/..', import.meta.url)` throws from `blob:` and `about:srcdoc` (n) while the module is evaluated. The lazy loader (`main:13945`) catches it and the game goes on without effects |")
+r("Very good. 54-69k triangles, 54-81 joints, 3-4 textures of 2048². Geometry uncompressed. Reusable in other games through `loadCharacter` |","Warrior and shaman look very good in the captured screenshot. 54-69k triangles, 54-81 joints, 3-4 textures of 2048², geometry uncompressed. Reusable through `loadCharacter` |")
+r("| Very good. arena 503k + land 309k triangles, 4096² atlases, 8192x2048 sky |","| Very good in the captured screenshot. Arena 503k + land 309k triangles, 4096² atlases, 8192x2048 sky |")
+r("| Very good. arena 651k + land 184k triangles |","| Not seen on screen, only its textures. Arena 651k + land 184k triangles |")
+r("| Excellent, reusable |","| Ogg clips packed in banks, reusable. Not listened to |")
+r("| Excellent, Opus 69-160 kb/s |","| Opus 69-160 kb/s. Not listened to |")
+r("| `new URL(...)`, breaks | 2048² each |","| `new URL(...)`, breaks | 512² to 2048x3072 |")
+r("| Very good, one shared 42-bone rig |","| One shared 42-bone rig, 57-62 clips per class. Not seen in motion |")
+r("The character files carry the generator tag","Look, from the captured screenshot: painterly fantasy, saturated orange clay floor, turquoise sky, tusked wooden palisade, red banners, dark HUD frames with gold edges.\n\nThe character files carry the generator tag")
+r("*These four are estimates.* File count then is well below 100.","*These four are estimates.* The file count falls from 450 to about 125 (limit 256), mostly through the icon atlas.")
+r("| Keyframe for a late joiner | `emit(…, seat)` | once | encoder with an empty memory |","| Keyframe for a late joiner | `emit(…, seat)` | once | encoder with an empty memory. The 8 KB limit applies, see host change below |")
+r("- Audio was inspected by format and size only, never listened to.","- Audio was inspected by format and size only, never listened to. Animations and Lion Court were never seen on screen.\n- The captured package was not mounted in the real ONVO player. Section 7 combines a sandbox probe with code reading.")
+open(P,'w',encoding='utf8').write(s); print('ok',len(s))

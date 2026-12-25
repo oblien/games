@@ -1,0 +1,47 @@
+✖ late: into the yard, among the hiders, as a ghost, as a spectator (51343.889732ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56086.730756
+
+✖ failing tests:
+
+test at test/unit/core-room.test.mjs:84:1
+✖ late: into the yard, among the hiders, as a ghost, as a spectator (51343.889732ms)
+  AssertionError [ERR_ASSERTION]: everybody plays the next round
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      true,
+      true,
+      true,
+      true,
+  ...
+      true,
+  +   [
+  +     8,
+  +     'live',
+  +     'watch'
+  +   ]
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file:///home/games/online/games/rooftails/test/unit/core-room.test.mjs:124:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ true, true, true, true, true, true, true, [ 8, 'live', 'watch' ] ],
+    expected: [
+      true, true, true,
+      true, true, true,
+      true, true
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

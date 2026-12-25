@@ -1,0 +1,5 @@
+=== A C.warrior.strike.damage=[35,35,60];A['warrior.big'].damage=58;A['paladin.big'].self=230;C.rogue.strike.backstab=1.25
+DUELS warrior 30  shaman 47  rogue 78  mage 43  paladin 52 | median 26 longest 51 strikes 43%
+  w>s 25  w>r 8  w>m 58  w>p 29  s>r 25  s>m 54  s>p 33  r>m 83  r>p 62  m>p 67
+3v3   warrior 47  shaman 46  rogue 55  mage 45  paladin 57 | median 45 longest 64 strikes 39%
+

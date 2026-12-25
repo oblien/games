@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"3186925b9dd213b099b5c1fb50dd11c4f7fb6e67870ebeaa17b6c94d748606f6"}
+{"type":"started","key":"v2:e662457b4c5ff4b92e34f03d528d5be47b760ef04e992fcc8d15d637abb2cad9","agentId":"aaf8cbe021f6ab012","label":"store-clerk:core","phase":"Build"}
+{"type":"started","key":"v2:2eea4c77090c04eda8c43dbd574e78505393f69231c66c327859d9ad0f9a2215","agentId":"ab08408aa8861b96b","label":"store-clerk:life","phase":"Build"}
+{"type":"started","key":"v2:649ebf9964738e85cdd40e7b7c9cfd7bf3b95bfdb91f7620a0011875993b2e03","agentId":"a0bcd67715b5acac2","label":"store-clerk:world","phase":"Build"}
+{"type":"started","key":"v2:754e7694859afccc710ab1760f0028c58e344c6eb76a280602ce767b990d87af","agentId":"a6a6b6082c694a764","label":"store-clerk:people","phase":"Build"}
+{"type":"started","key":"v2:b5a5570e15d6d0fb2251cab3e7e6d542b4095308a541210b5e239b5081cf2ea1","agentId":"ab91c777c450836a8","label":"store-clerk:ui","phase":"Build"}

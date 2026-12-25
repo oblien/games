@@ -1,0 +1,32 @@
+hero 76 draws 20832 tris 89 obj
+hero+20 bales 136 draws 27792 tris 149 obj
+saw lv0 35 draws 4020 tris 42 obj
+saw P9 W12 width 8.0 36 draws 4290 tris 42 obj
+tuft tris 9 verts 15
+clips/sparks tris at capacity 3200 1000 floats 25600 8000
+
+lvl name | w x h shape theme | chunks mowable | field draws/tris | yard | scenery | load ms (field,scenery)
+1 First Mow | 21x18 rect yard top0 | 4 1417 | 9d 13k | 21d 41k | 33d 131k
+     in view -> 16:10: 59d/184k (dist 16m) ; phone portrait: 59d/184k (dist 23m) ; phone landscape: 59d/184k (dist 16m) ; 16:10 saw 8m: 59d/184k (dist 18m)
+2 Sunny Stripe | 28x23 rect yard top1 | 4 2467 | 9d 22k | 21d 53k | 33d 178k
+     in view -> 16:10: 63d/253k (dist 16m) ; phone portrait: 63d/253k (dist 23m) ; phone landscape: 63d/253k (dist 16m) ; 16:10 saw 8m: 63d/253k (dist 18m)
+3 Park Loop | 36x31 round park top1 | 16 2853 | 25d 26k | 17d 38k | 24d 271k
+     in view -> 16:10: 58d/334k (dist 16m) ; phone portrait: 54d/334k (dist 23m) ; phone landscape: 62d/335k (dist 16m) ; 16:10 saw 8m: 60d/335k (dist 18m)
+5 Fairway | 47x37 rect golf top2 | 16 6442 | 33d 58k | 21d 81k | 32d 224k
+     in view -> 16:10: 78d/361k (dist 16m) ; phone portrait: 70d/343k (dist 23m) ; phone landscape: 80d/361k (dist 16m) ; 16:10 saw 8m: 80d/361k (dist 18m)
+6 Water Hazard | 51x45 ring golf top2 | 16 4885 | 33d 44k | 21d 72k | 32d 265k
+     in view -> 16:10: 70d/363k (dist 16m) ; phone portrait: 65d/359k (dist 23m) ; phone landscape: 73d/367k (dist 16m) ; 16:10 saw 8m: 70d/363k (dist 18m)
+9 Snow Garden | 65x54 rect frost top4 | 24 13936 | 49d 125k | 21d 117k | 13d 90k
+     in view -> 16:10: 60d/319k (dist 16m) ; phone portrait: 51d/269k (dist 23m) ; phone landscape: 68d/319k (dist 16m) ; 16:10 saw 8m: 65d/319k (dist 18m)
+12 Cinder Acre | 72x56 rect volcano top6 | 24 15837 | 49d 143k | 17d 114k | 11d 50k
+     in view -> 16:10: 52d/276k (dist 16m) ; phone portrait: 44d/226k (dist 23m) ; phone landscape: 60d/284k (dist 16m) ; 16:10 saw 8m: 58d/280k (dist 18m)
+13 Clover Crossing | 68x54 l yard top4 | 24 11132 | 47d 100k | 21d 121k | 35d 272k
+     in view -> 16:10: 79d/480k (dist 16m) ; phone portrait: 73d/440k (dist 23m) ; phone landscape: 87d/484k (dist 16m) ; 16:10 saw 8m: 83d/481k (dist 18m)
+14 Meadow Moat | 70x56 ring park top5 | 24 7963 | 45d 72k | 17d 72k | 25d 294k
+     in view -> 16:10: 62d/400k (dist 16m) ; phone portrait: 59d/394k (dist 23m) ; phone landscape: 64d/401k (dist 16m) ; 16:10 saw 8m: 62d/400k (dist 18m)
+21 Sunburst Lawn | 86x70 round yard top6 | 36 18676 | 69d 168k | 21d 117k | 35d 266k
+     in view -> 16:10: 83d/506k (dist 16m) ; phone portrait: 79d/457k (dist 23m) ; phone landscape: 89d/518k (dist 16m) ; 16:10 saw 8m: 86d/506k (dist 18m)
+30 Prism Meadow | 100x80 blob yard top6 | 48 24954 | 89d 225k | 21d 139k | 35d 265k
+     in view -> 16:10: 83d/530k (dist 16m) ; phone portrait: 81d/506k (dist 23m) ; phone landscape: 91d/551k (dist 16m) ; 16:10 saw 8m: 87d/535k (dist 18m)
+41 Cinder Crown | 114x92 ring volcano top6 | 48 21983 | 89d 198k | 17d 141k | 14d 49k
+     in view -> 16:10: 57d/253k (dist 16m) ; phone portrait: 51d/238k (dist 23m) ; phone landscape: 61d/265k (dist 16m) ; 16:10 saw 8m: 58d/253k (dist 18m)

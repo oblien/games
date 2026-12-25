@@ -1,0 +1,30 @@
+game                                           8 nests, skills 11111111
+length                                         240.033
+first contact s, median / 95%                  10.87 / 18.87
+first tug s, median / 95%                      13.57 / 19.3
+contacts per queen per min                     11.035
+longest quiet spell s, median / 90%            30.13 / 54.6
+tugs per round                                 15.5
+tug s, 10% / median / 90%                      2.37 / 5.1 / 7.33
+ends: slip tear trick slice                    10 / 3.08 / 4.33 / 7
+charges per queen per min / share that hit     2.22 / 1.19
+tugs per queen per min / time tugging %        2.83 / 18.21
+ants tossed / rescued per queen                74.08 / 11.43
+swarm at 1:00 2:00 3:00                        18.94 / 28.04 / 33.6
+knock-outs per queen                           3.365
+ants stolen per queen                          26.781
+raids / bounties / crown moves                 19.08 / 3.5 / 19.17
+waiting s per queen / longest                  13.88 / 3.73
+aimless s per queen                            11.316
+deliveries per queen per min                   4.617
+points: total / crumbs % / fought over %       891.08 / 19.28 / 35.77
+final points best / last                       110.42 / 55.33
+ants at the end                                35.781
+level at the end                               2.729
+lead changes                                   26.25
+leader at 2:00 wins %                          8.333
+last at 2:00 wins %                            25
+cake changes the winner %                      66.667
+gap first to second %                          10.671
+wins by seat %                                 17 / 8 / 0 / 17 / 17 / 8 / 0 / 33
+ms per step                                    1.471

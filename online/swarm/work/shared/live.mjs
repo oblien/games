@@ -1,0 +1,31 @@
+// Real loop, automatic quality, context loss and restore, dispose. No QA flags.
+import { writeFileSync } from 'node:fs';
+import { withBrowser } from '/home/games/online/testkit/browser.mjs';
+import { bundle } from './build.mjs';
+const hash = process.argv[2] ?? 'look=day';
+const built = await bundle(process.argv[3] ?? 'demo/main.js', 'live', { minify: true });
+console.log('bundle bytes', built.bytes);
+await withBrowser(async (browser) => {
+  const page = await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  const seen = new Set();
+  page.on('console', (m) => { const t = m.type() + ' ' + m.text().slice(0, 300); if (!t.includes('ReadPixels') && !seen.has(t)) { seen.add(t); console.log('  ', t); } });
+  page.on('pageerror', (e) => console.log('PAGEERROR ' + e.message + (e.stack || '').slice(0, 400)));
+  const t = Date.now();
+  await page.goto('file://' + built.path + '#' + hash, { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.demo, null, { timeout: 30000, polling: 100 });
+  const read = () => page.evaluate(() => { const { gfx, quality } = demo.world; const s = gfx.stats(); return { software: gfx.software, level: quality.name, auto: quality.auto, fps: s.fps, ms: Math.round(s.ms), calls: s.calls, triangles: s.triangles, size: s.width + 'x' + s.height, time: +gfx.time.toFixed(2) }; });
+  await page.waitForTimeout(3000);
+  console.log('running', Date.now() - t, JSON.stringify(await read()));
+  const picture = (name) => page.evaluate(() => { demo.draw(); const url = demo.world.gfx.canvas.toDataURL(); const c = document.createElement('canvas'); c.width = 40; c.height = 20; const p = c.getContext('2d'); p.drawImage(demo.world.gfx.canvas, 0, 0, 40, 20); const d = p.getImageData(0, 0, 40, 20).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]; return { url, mean: Math.round(sum / (d.length / 4) / 3) }; }).then((r) => { writeFileSync('out/' + name + '.png', Buffer.from(r.url.split(',')[1], 'base64')); return r.mean; });
+  console.log('mean brightness before', await picture('live-before'));
+  await page.evaluate(() => { const gl = demo.world.gfx.renderer.getContext(); window.lose = gl.getExtension('WEBGL_lose_context'); window.frames = 0; demo.world.gfx.frame(() => window.frames++); lose.loseContext(); });
+  await page.waitForTimeout(700);
+  const lostFrames = await page.evaluate(() => { const n = window.frames; return new Promise((r) => setTimeout(() => r(window.frames - n), 500)); });
+  await page.evaluate(() => lose.restoreContext());
+  await page.waitForFunction(() => window.frames > 2, null, { timeout: 20000, polling: 100 }).catch(() => console.log('no frames after restore'));
+  console.log('restored after', Date.now() - t); console.log('frames while lost', lostFrames, '| after restore', JSON.stringify(await read()));
+  console.log('mean brightness after', await picture('live-after'), Date.now() - t);
+  const left = await page.evaluate(async () => { const { gfx } = demo.world; const info = gfx.renderer.info; const before = { ...info.memory }; demo.world.dispose(); await new Promise((r) => setTimeout(r, 300)); return { before, after: { ...info.memory }, canvases: document.querySelectorAll('canvas').length, programs: info.programs?.length }; });
+  console.log('dispose', JSON.stringify(left), Date.now() - t);
+}, { seconds: 58 }).catch((e) => console.log('ended:', e.message));
+process.exit();

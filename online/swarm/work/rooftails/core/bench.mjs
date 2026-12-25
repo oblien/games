@@ -1,0 +1,14 @@
+import { WORLDS } from '/home/games/online/games/rooftails/src/worlds/index.js';
+import { buildRound, openZones } from '/home/games/online/games/rooftails/src/core/dress.js';
+import { createNav } from '/home/games/online/games/rooftails/src/core/nav.js';
+const t = (n, f) => { const a = performance.now(); let r; for (let i = 0; i < n; i++) r = f(i); return [r, (performance.now() - a) / n]; };
+const [round, tb] = t(5, (i) => buildRound(WORLDS.greybox, i, openZones(WORLDS.greybox.layout, 6, i)));
+const [nav, tn] = t(3, () => createNav(round.space));
+console.log('build', tb.toFixed(1), 'nav', tn.toFixed(1), 'props', round.props.length, 'cells', nav.nx * nav.nz);
+const [, tr] = t(20000, (i) => round.space.ray(0, 1, 0, Math.sin(i), 0, Math.cos(i), 18));
+const [, ts] = t(20000, (i) => round.space.sees(0, 1, 0, Math.sin(i) * 10, 0.4, Math.cos(i) * 10));
+const [, tsup] = t(20000, (i) => round.space.support(Math.sin(i) * 6, Math.cos(i) * 6, 0, 0.2));
+const [, tp] = t(50, (i) => nav.path(0, 12, -17.3 + i * 0.1, 9.6));
+const [, tf] = t(5000, (i) => round.space.fits(18, Math.sin(i) * 6, 0, Math.cos(i) * 6, i));
+const [, tse] = t(500, (i) => round.space.settle(18, Math.sin(i) * 6, 0, Math.cos(i) * 6, i));
+console.log({ ray_us: tr * 1000, sees_us: ts * 1000, support_us: tsup * 1000, path_ms: tp, fits_us: tf * 1000, settle_us: tse * 1000 });

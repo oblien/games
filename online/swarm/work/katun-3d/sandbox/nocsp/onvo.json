@@ -1,0 +1,1 @@
+{ "game": "katun-probe-nocsp", "title": "Katun probe nocsp", "category": "sandbox", "description": "Local probe of the captured original. Never published.", "online": true, "capacity": 6, "guests": true, "pointer_lock": false, "player": { "layout": "immersive", "orientation": "any", "room_start": "solo" }, "min_players": 1, "default_locale": "en", "languages": ["en"] }

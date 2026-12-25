@@ -1,0 +1,4 @@
+final-phone-medium started 14424ms, total 25680ms {"drawMs":9069,"build":3035,"level":"medium","calls":127,"triangles":304304,"programs":28,"textures":14,"size":"585x1266@1.50","buffer":"585x1266"}
+final-phone-low started 16793ms, total 31884ms {"drawMs":12428,"build":5913,"level":"low","calls":82,"triangles":159033,"programs":24,"textures":8,"size":"970x448@1.15","buffer":"970x448"}
+final-desktop-ultra started 7351ms, total 51897ms {"drawMs":41994,"build":1573,"level":"ultra","calls":143,"triangles":461257,"programs":30,"textures":16,"size":"1280x720@1.00","buffer":"1280x720"}
+done

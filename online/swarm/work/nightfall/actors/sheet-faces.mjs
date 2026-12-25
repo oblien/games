@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/home/games/package.json');
+const sharp = require('sharp');
+import { EYES, MOUTHS, GLOW, signOf, svg } from '/home/games/online/games/nightfall/src/actors/faces.js';
+import { FACES, COLORS } from '/home/games/online/games/nightfall/src/data/looks.js';
+const cols = 6, s = 256; let out = '';
+const cell = (i, body, bg) => `<g transform="translate(${(i % cols) * s} ${Math.floor(i / cols) * s})"><rect width="256" height="256" fill="#1c4460"/><ellipse cx="128" cy="128" rx="124" ry="100" fill="${bg}"/>${body}</g>`;
+FACES.forEach((f, i) => (out += cell(i, svg(MOUTHS[i]) + svg(EYES[i]), COLORS[i % 10].hex)));
+out += cell(12, svg(MOUTHS[9]) + svg(GLOW), '#43204f');
+COLORS.forEach((c, i) => (out += cell(13 + i, svg(signOf(i)), '#0b1436')));
+await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * s}" height="${4 * s}">${out}</svg>`)).resize(1200).jpeg({ quality: 88 }).toFile('/tmp/claude-0/s/473610495019/scratchpad/swarm/shots/nightfall/faces.jpg');

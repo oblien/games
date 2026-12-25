@@ -1,0 +1,5 @@
+=== B C.warrior.strike.damage=[36,36,60];C.warrior.passive.haste=0.25;C.warrior.passive.below=0.4;A['warrior.smash'].damage=135;A['paladin.big'].self=200;C.rogue.strike.backstab=1.25;C.shaman.strike.damage=[33]
+DUELS warrior 34  shaman 41  rogue 78  mage 48  paladin 49 | median 25 longest 51 strikes 43%
+  w>s 33  w>r 13  w>m 50  w>p 42  s>r 21  s>m 42  s>p 33  r>m 83  r>p 62  m>p 67
+3v3   warrior 47  shaman 43  rogue 56  mage 47  paladin 57 | median 45 longest 64 strikes 40%
+

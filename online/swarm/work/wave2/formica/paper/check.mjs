@@ -1,0 +1,11 @@
+// What a phone budget buys, and how the cave's field works as a "does the food fit through" test. Formulas copied from game.js lines 393-406.
+const corridors = [[[0,3],[0,-5],1.35],[[0,-5],[-4,-10],1.55],[[-4,-10],[-8,-16],1.5],[[0,-5],[6,-9],1.45],[[6,-9],[10,-15],1.45],[[-8,-16],[0,-20],1.45],[[0,-20],[10,-15],1.40],[[-8,-16],[-14,-16],1.35],[[10,-15],[15,-19],1.3],[[15,-19],[22,-24],1.6],[[22,-24],[27,-33],1.6],[[0,-20],[-2,-29],1.5],[[-2,-29],[5,-37],1.5],[[-14,-16],[-21,-22],1.5],[[-21,-22],[-26,-31],1.65],[[-2,-29],[-12,-34],1.55],[[-12,-34],[-26,-31],1.5]];
+const chambers = [[0,-5,2.8],[-8,-16,4.3],[10,-15,3.6],[0,-20,3.7],[15,-19,2.9],[-14,-16,2.5],[22,-24,3.1],[27,-33,4.6],[5,-37,4.8],[-26,-31,4.3],[-12,-34,3.2]];
+const seg = (x,z,a,b) => { const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))); return Math.sqrt((x-a[0]-dx*t)**2+(z-a[1]-dz*t)**2); };
+const field = (x,z) => { let v=-200; for (const [a,b,r] of corridors) v=Math.max(v,r-seg(x,z,a,b)); for (const [cx,cz,r] of chambers) v=Math.max(v,r-Math.sqrt((x-cx)**2+(z-cz)**2)); return v+.12*Math.sin(x*1.7+z*.9)+.065*Math.sin(z*3.5-x*2.1); };
+// largest disc that can travel from the door (0,1.5) to each chamber: widest path on a 0.25 grid
+const S=.25, X0=-33, Z0=-45, W=270, H=200, id=(i,j)=>j*W+i, f=new Float32Array(W*H); for (let j=0;j<H;j++) for (let i=0;i<W;i++) f[id(i,j)]=field(X0+i*S,Z0+j*S);
+const best=new Float32Array(W*H).fill(-9), at=(x,z)=>id(Math.round((x-X0)/S),Math.round((z-Z0)/S)); const buckets=Array.from({length:600},()=>[]); const push=(k,v)=>{ if(v>best[k]){best[k]=v;buckets[Math.max(0,Math.min(599,Math.floor(v*100)))].push(k);} }; const s=at(0,1.5); push(s,f[s]);
+for (let b=599;b>=0;b--) while (buckets[b].length) { const k=buckets[b].pop(); if (Math.floor(best[k]*100)!==b) continue; for (const d of [1,-1,W,-W]) { const n=k+d; if (n>=0&&n<W*H) { const v=Math.min(best[k],f[n]); if (v>0) push(n,v); } } }
+const open=f.filter((v)=>v>.25).length*S*S; console.log('cave: walkable area', open.toFixed(0), 'square units, bounds x -32..34 z -44..5');
+for (const [n,x,z] of [['pantry',-8,-16],['nursery',10,-15],['fungal',27,-33],['queen',5,-37],['source',-26,-31]]) console.log('widest disc from the door to', n, best[at(x,z)].toFixed(2));

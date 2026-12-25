@@ -1,0 +1,3 @@
+import { acquire } from '/home/games/online/testkit/slots.mjs'; import { spawnSync } from 'node:child_process';
+const release = await acquire('posljednji-junak-3d codemap checks', { kind: 'cpu', waitSeconds: 200 });
+try { for (const s of process.argv.slice(2)) { const t = Date.now(); const r = spawnSync('nice', ['-n', '10', process.execPath, new URL(s, import.meta.url).pathname], { env: { ...process.env, BAKED: '1' }, encoding: 'utf8', timeout: Number(process.env.EACH ?? 170) * 1000, maxBuffer: 1e8 }); console.log(`##### ${s} exit ${r.status} in ${((Date.now() - t) / 1000).toFixed(0)} s`); console.log(r.stdout.slice(0, 7000)); if (r.stderr) console.log('stderr', r.stderr.slice(0, 600)); } } finally { release(); }

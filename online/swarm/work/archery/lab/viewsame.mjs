@@ -1,0 +1,3 @@
+const A = '/tmp/claude-0/s/473610495019/scratchpad/ref/games/games/archery/src/'; const { Sim } = await import(A + 'sim.js'); const { encodeView } = await import(A + 'net/codec.js');
+const s = Sim.init({ seed: 5, mode: 'team', players: Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: 'B' + i, bot: 'normal', team: i % 2 })) }); let same = 0, n = 0;
+for (let i = 0; i < 1200; i++) { Sim.step(s, {}); const a = encodeView(s, 's1', { full: i % 100 === 0 }), b = encodeView(s, 's6', { full: i % 100 === 0 }); delete a.you; delete b.you; n++; if (JSON.stringify(a) === JSON.stringify(b)) same++; } console.log('views identical except `you`:', same + '/' + n);

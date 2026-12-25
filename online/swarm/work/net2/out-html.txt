@@ -1,0 +1,10 @@
+[slots] lab netdemo waiting for a browser slot, 0 ahead
+demo-html 75.4s live {"server":26.792,"host":34.94,"room":39.849,"guests":45.996}
+demo-html 76.6s guest movement seen by the other guest
+demo-html 81.2s round started with a bot, taps counted
+ stats {"steps":411,"dropped":0,"snapshotBytes":75.26686361936811,"snapshotMax":96,"snapshots":110,"inputs":0,"events":13,"retries":0,"checkpointBytes":762,"stepMs":0.07387341557576511,"warnings":[]} rtt [ 1075, 280 ]
+demo-html 84.2s guest reconnected
+demo-html 88.1s host changed
+demo-html 93.9s old host left, new host left, guest sees host-away
+demo-html 93.9s PASS
+exit 0

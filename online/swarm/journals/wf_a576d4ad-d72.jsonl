@@ -1,0 +1,6 @@
+{"type":"launched","inputSha256":"1643ce4378d6abf06d985d65255fa032e5d423e0363a187f041e3680ed18f522"}
+{"type":"started","key":"v2:4a2f8c4eeb07c45754416311ee06e586a14b0f6a160dbe730d9d2f68f0f7d720","agentId":"a42b1d506ade615f8","label":"league-of-football:core","phase":"Build"}
+{"type":"started","key":"v2:f33f948c9258e7ccaf829c10cb2269478103650d51f31669814694dfe7bf2296","agentId":"ad52202b92c69a87d","label":"league-of-football:powers","phase":"Build"}
+{"type":"started","key":"v2:dc54cb9982417e738d1415b475df5f9e514631dec05588b133b40c62ba6ebd0a","agentId":"a62ca02e31d0f296f","label":"league-of-football:arena","phase":"Build"}
+{"type":"started","key":"v2:3af97ca76389a5a21460bb023ce94431d5a12f115939dc193bb98e9049817252","agentId":"a52625764b6249966","label":"league-of-football:heroes","phase":"Build"}
+{"type":"started","key":"v2:06a96f6d6a36e6fa4cfd92a38cf0c057fd350ee4789934d7373b0974b42304e0","agentId":"aaa916001d7e27dbf","label":"league-of-football:interface","phase":"Build"}

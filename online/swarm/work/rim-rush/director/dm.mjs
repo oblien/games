@@ -1,0 +1,6 @@
+import * as D from '/home/games/online/games/rim-rush/src/sim/dmath.js';
+let worst = {}; const chk = (n, a, b) => { const e = Math.abs(a - b) / Math.max(1e-300, Math.abs(b) > 1e-6 ? Math.abs(b) : 1); if (e > (worst[n] ?? 0)) worst[n] = e; };
+let r = 1; const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647);
+for (let i = 0; i < 400000; i++) { const x = (rnd() - 0.5) * 80, y = (rnd() - 0.5) * 30, p = rnd() * 9; chk('sin', D.sin(x), Math.sin(x)); chk('cos', D.cos(x), Math.cos(x)); chk('atan2', D.atan2(y, x), Math.atan2(y, x)); chk('exp', D.exp(x), Math.exp(x)); chk('log', D.log(p), Math.log(p)); chk('pow', D.pow(p, 1.45), p ** 1.45); chk('hypot', D.hypot(x, y), Math.hypot(x, y)); }
+console.log(worst, D.atan2(0, -1), D.atan2(-0, 1), D.pow(-2, 2), D.exp(0));
+const N = 3e6; for (const [n, f, g] of [['sin', D.sin, Math.sin], ['atan2', (x) => D.atan2(x, 1.3), (x) => Math.atan2(x, 1.3)], ['exp', D.exp, Math.exp], ['pow', (x) => D.pow(x, 1.45), (x) => x ** 1.45]]) { let a = 0, t = performance.now(); for (let i = 0; i < N; i++) a += f(i * 1e-6); const d = performance.now() - t; t = performance.now(); for (let i = 0; i < N; i++) a += g(i * 1e-6); console.log(n, 'ns/call own', (d / N * 1e6).toFixed(1), 'native', ((performance.now() - t) / N * 1e6).toFixed(1)); }

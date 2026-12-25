@@ -1,0 +1,3 @@
+import { createAudio } from '/home/games/online/shared/audio.js';
+const audio = (window.audio = createAudio({ preload: ['ui', 'combat', 'steps'], space: 'arena' }));
+window.go = async (song, heat, sfx) => { if (song) { audio.music.play(song, { intensity: heat }); await audio.music.ready; } else audio.music.stop(0.1); clearInterval(window.t); let i = 0; const names = ['hit', 'stepGrass', 'swordSwing', 'parry', 'explosionSmall', 'arrowRelease', 'swordHit']; if (sfx) window.t = setInterval(() => { audio.play(names[i++ % names.length], { pos: { x: Math.random() * 40 - 20, z: Math.random() * 40 - 20 } }); audio.listener({ x: 0, y: 0, z: 0, yaw: i * 0.01 }); }, 1000 / sfx); };

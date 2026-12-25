@@ -1,0 +1,4 @@
+{"type":"launched","inputSha256":"fc55490e472da5418d439b7392fd7d52d3ecda102ec6c1af0deea26ea73a350c"}
+{"type":"started","key":"v2:b01533cf53dbed5f54f2568de5a35c6fb45e67118af9f08bf3dd117cc7e8b260","agentId":"a9180f75a60f734db","label":"shared:stage","phase":"Build"}
+{"type":"started","key":"v2:1f0843fd0546e69bf36004dfdf5fd03173119c4ef7484ce1c2e8d2aa247a18b0","agentId":"a95a70f40440906bc","label":"shared:audio","phase":"Build"}
+{"type":"started","key":"v2:3935899345e4b422ac2546c5363d27d55875cb89a3ae83b457492e6cd21f7272","agentId":"a2269464c2a52e3e4","label":"shared:gfx","phase":"Build"}

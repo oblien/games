@@ -1,0 +1,10 @@
+import { play } from '/home/games/online/games/rainbow-mower/test/kit.mjs';
+const T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
+const g = await play({ seats: 2, latency: 40 });
+await g.start({ bots: 0, length: 120 }); log('started');
+await g.run(6000); log('6 s');
+g.world().mowers[0].taken = g.world().mowers[1].taken = 3;
+log('before join', g.world().mowers.filter(Boolean).map((m) => [m.slot, m.taken, m.coins, m.level]));
+setTimeout(() => {}, 1);
+const c = await g.join('Third'); log('joined', g.world().mowers.filter(Boolean).map((m) => [m.slot, m.taken, m.coins, m.level]));
+g.close();

@@ -1,0 +1,1 @@
+{ "game": "demo", "title": "Net demo", "category": "party", "description": "Checks the shared netcode in the real player.", "online": true, "guests": true, "capacity": 8, "min_players": 1, "player": { "layout": "immersive", "orientation": "any", "room_start": "fresh" } }

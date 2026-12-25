@@ -1,0 +1,8 @@
+import * as R from './gen/rules.mjs';
+// rival mode seam: one household object per team, world parts shared by reference
+const world = R.newGame(0), A = R.newGame(0), B = R.newGame(0); for (const h of [A, B]) { h.towns = world.towns; h.stock.coins = 400; }
+const before = R.price(B, 0, 'rye', true); for (let i = 0; i < 12; i++) R.trade(A, 0, 'rye', true); console.log('shared market: price for B before', before, 'after A bought 12:', R.price(B, 0, 'rye', true), '| A rye', A.stock.rye, 'B rye', B.stock.rye, '| A coins', A.stock.coins, 'B coins', B.stock.coins);
+const own = R.newGame(0); console.log('independent market stays at', R.price(own, 0, 'rye', true));
+// building and crafting on A must not touch B
+const spot = R.findSpot(A, 'barn'); Object.assign(A.stock, { wood: 40, stone: 40, milk: 9 }); const placed = R.placeBuilding(A, 'barn', spot); console.log('A places barn:', !!placed, 'spot', JSON.stringify(spot), '| barns A/B', R.plots(A).filter((p) => p?.kind === 'barn').length, R.plots(B).filter((p) => p?.kind === 'barn').length);
+for (const f of ['trade', 'price', 'placeBuilding', 'canPlace', 'findSpot', 'work', 'craft', 'plant', 'tend', 'deliver', 'barter', 'sendCaravan', 'holdFeast', 'resolveThreat', 'upgrade', 'removeBuilding', 'step', 'canAdvance', 'advanceSeason', 'winterHay', 'flockCap']) if (typeof R[f] !== 'function') console.log('MISSING', f); console.log('signatures', ['price', 'trade', 'canPlace', 'findSpot', 'placeBuilding', 'work', 'craft', 'plant', 'tend', 'deliver', 'barter', 'sendCaravan', 'holdFeast', 'resolveThreat', 'upgrade'].map((f) => f + '/' + R[f].length).join(' '));
