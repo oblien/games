@@ -1,4 +1,5 @@
-const f = (e, c, a, d, o) => ({ nom: e, css: c, css2: a, tenue: d, pal: o.split(' ').map((b) => `#${b}`) }),
+import { trad } from './langue.js';
+const f = (e, c, a, d, o) => ({ nom: trad(e), css: c, css2: a, tenue: d, pal: o.split(' ').map((b) => `#${b}`) }),
   n = [
     f(
       'Bleu',

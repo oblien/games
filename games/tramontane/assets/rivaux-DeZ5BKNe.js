@@ -58,7 +58,10 @@ const u = (m = 0, t = 0, s = 0) => new et(m, t, s),
   rt = u(0, 0.345, 0),
   ct = [1, 2, 3, 4, 5, 6, 7, 9, 10],
   ht = [0.6, 0.86, 0.8, 0.86, 0.75, 0.7, 0.28, 0.32, 0.08, 0.3, 0.32, 0.92, 0.35, 0.95],
-  lt = { 0: '#17181b', 8: '#120d0a', 11: '#101113', 12: '#85898f', 13: '#141416' };
+  lt = { 0: '#17181b', 8: '#120d0a', 11: '#101113', 12: '#85898f', 13: '#141416', 15: '#d9d4c6' },
+  peaux = ['#c08560', '#8a5838', '#d9a580', '#5d3a27'], // une carnation par place
+  PRES = 9,
+  LOIN = 26; // au-delà, modèles allégés
 function pt(m, t, s) {
   const a = document.createElement('canvas');
   ((a.width = 384), (a.height = 448));
@@ -76,12 +79,12 @@ function pt(m, t, s) {
   const c = new $(a);
   return ((c.colorSpace = H), (c.anisotropy = 4), c);
 }
-function ut(m) {
+function ut(m, habit) {
   const t = new N({ roughness: 0.7, metalness: 0, side: J });
   return (
     (t.envMapIntensity = 0.95),
     (t.onBeforeCompile = (s) => {
-      (Object.assign(s.uniforms, m),
+      (Object.assign(s.uniforms, m, habit ? { tRelief: { value: habit[0] }, tTeinte: { value: habit[1] } } : {}),
         (s.uniforms.uDecalage = K),
         (s.vertexShader = s.vertexShader
           .replace(
@@ -92,34 +95,45 @@ gl_Position.xy += uDecalage * gl_Position.w;`,
           .replace(
             '#include <common>',
             `#include <common>
-uniform vec2 uDecalage; attribute vec4 color; flat varying int vZ; varying float vAo; varying vec3 vB, vBn;`,
+uniform vec2 uDecalage; attribute vec4 color; flat varying int vZ; varying float vAo; varying vec3 vB, vBn; ${habit ? 'varying vec2 vH;' : ''}`,
           )
           .replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
-vZ = int(color.g * 16.0); vAo = color.r; vB = position; vBn = normal;`,
+vZ = int(color.g * 16.0); vAo = color.r; vB = position; vBn = normal; ${habit ? 'vH = uv;' : ''}`,
           )),
         (s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
             `#include <common>
-flat varying int vZ; varying float vAo; varying vec3 vB, vBn; uniform vec3 uPal[16]; uniform float uRug[16]; uniform sampler2D tDos; uniform float uSale;
+flat varying int vZ; varying float vAo; varying vec3 vB, vBn; uniform vec3 uPal[16]; uniform float uRug[16]; uniform sampler2D tDos; uniform float uSale; ${habit ? 'varying vec2 vH; uniform sampler2D tRelief, tTeinte; const int SECONDE[16] = int[16](2, 2, 2, 2, 2, 2, 7, 6, 8, 2, 2, 2, 2, 2, 14, 15), TIERCE[16] = int[16](15, 3, 6, 1, 1, 15, 2, 2, 8, 2, 2, 2, 2, 2, 14, 15);' : ''} float gMat = 0.0;
 float rh(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float rn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(rh(i), rh(i + vec3(1, 0, 0)), f.x), mix(rh(i + vec3(0, 1, 0)), rh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(rh(i + vec3(0, 0, 1)), rh(i + vec3(1, 0, 1)), f.x), mix(rh(i + vec3(0, 1, 1)), rh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`,
           )
           .replace(
             '#include <map_fragment>',
             `
       { float pres = length(vViewPosition); if (pres < 0.70 && smoothstep(0.30, 0.70, pres) < fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))))) discard; // tout contre la caméra, il s'efface
-        vec3 c = uPal[vZ]; if (vZ == 1) { vec3 S = vec3(0.0, 0.459, -0.888), d = vB - vec3(0.0, 1.065, 0.333); float a = dot(d, S) / 0.466, x = abs(vB.x), w = fwidth(a) + 0.004; // maillot : ourlet, bandes en V, manches, nom dans le dos
-          c = mix(c, uPal[2], (1.0 - smoothstep(0.035 - w, 0.035 + w, a)) * step(x, 0.24)); float v = a + x * 1.15; c = mix(c, uPal[2], smoothstep(0.135 - w, 0.135 + w, v) * (1.0 - smoothstep(0.175 - w, 0.175 + w, v)) * step(x, 0.20)); c = mix(c, uPal[2], smoothstep(0.285, 0.289, x) * (1.0 - smoothstep(0.315, 0.319, x))); c = mix(c, uPal[3], smoothstep(0.345, 0.350, x));
-          float haut = dot(vBn, vec3(0.0, 0.888, 0.459)); if (haut > 0.25 && x < 0.15) { vec4 t = texture2D(tDos, vec2(vB.x / 0.30 + 0.5, (a - 0.20) / 0.75)); c = mix(c, t.rgb, t.a * smoothstep(0.25, 0.45, haut) * step(0.20, a) * step(a, 0.95)); } }
-        else if (vZ == 3) { float l = smoothstep(0.62, 0.70, abs(vBn.x)) * step(0.10, abs(vB.x)); c = mix(c, uPal[2], l * smoothstep(0.50, 0.505, vB.y) * (1.0 - smoothstep(0.86, 0.865, vB.y)) * 0.85); }
-        float g = rn(vB * 26.0) * 0.6 + rn(vB * 80.0) * 0.4, sale = smoothstep(0.62, 0.80, g + 0.34 * smoothstep(0.75, 0.15, vB.y)) * uSale; c = mix(c, vec3(0.16, 0.10, 0.065), sale * 0.8); diffuseColor.rgb = c * mix(0.30, 1.0, vAo) * (0.92 + 0.14 * g); }`,
+        vec3 c = uPal[vZ]; float ao = vAo;
+        ${
+          habit
+            ? `vec4 q = texture2D(tTeinte, vH); ao = texture2D(tRelief, vH).b; float peau = vZ == 14 ? 1.0 : min(q.r, min(q.g, q.b));
+        c = mix(c, uPal[SECONDE[vZ]], q.r); c = mix(c, uPal[TIERCE[vZ]], q.b); c = mix(c, uPal[0], q.g * 0.92); c = mix(c, uPal[14], peau); gMat = q.g * (1.0 - peau);
+        if (vZ == 1) { vec3 d = vB - vec3(0.0, 1.045, 0.445); float a = dot(d, vec3(0.0, 0.614, -0.789)) / 0.658, haut = dot(vBn, vec3(0.0, 0.789, 0.614)); // nom et numéro dans le dos
+          if (haut > 0.2 && abs(vB.x) < 0.15) { vec4 t = texture2D(tDos, vec2(vB.x / 0.27 + 0.5, (a - 0.31) / 0.48)); c = mix(c, t.rgb, t.a * smoothstep(0.2, 0.4, haut) * step(0.31, a) * step(a, 0.79) * step(abs(vB.x), 0.134)); } }`
+            : `if (vZ == 11) { float t = atan(vB.y, vB.z) * 11.4592, r = length(vB.yz), e = fwidth(t); if (e < 0.6) { float x = abs(vB.x) / 0.030, l = fract(t + 0.5 * step(0.42, x) * step(x, 0.80)), pave = smoothstep(0.10, 0.10 + e, l) * smoothstep(0.74 + e, 0.74, l) * smoothstep(0.02, 0.06, abs(x - 0.42)) * step(0.342, r); c *= mix(1.0, 0.45 + 0.95 * pave, smoothstep(0.6, 0.2, e)); } }`
+        }
+        float g = rn(vB * 26.0) * 0.6 + rn(vB * 80.0) * 0.4, sale = ${habit ? 'smoothstep(0.60, 1.05, g + 0.42 * smoothstep(0.95, 0.35, vB.y)) * uSale' : 'smoothstep(0.62, 0.92, g + 0.34 * smoothstep(0.75, 0.15, vB.y)) * uSale * (vZ == 11 ? 0.55 : 1.0)'}; c = mix(c, vec3(0.16, 0.10, 0.065), sale * 0.8); diffuseColor.rgb = c * mix(0.26, 1.0, ao) * (0.92 + 0.14 * g); gMat = max(gMat, sale); }`,
           )
-          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uRug[vZ];')
+          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(uRug[vZ], 0.88, gMat);')
           .replace(
             '#include <metalnessmap_fragment>',
             'float metalnessFactor = vZ == 12 ? 0.85 : vZ == 10 ? 0.55 : 0.0;',
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            habit
+              ? '{ vec2 r = texture2D(tRelief, vH).rg * 2.0 - 1.0; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); vec2 s0 = dFdx(vH), s1 = dFdy(vH); vec3 T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); normal = d > 0.0 ? normalize((T * r.x + B * r.y) * inversesqrt(d) + normal * sqrt(max(0.02, 1.0 - dot(r, r)))) : normal; }'
+              : '',
           )
           .replace(
             '#include <dithering_fragment>',
@@ -127,17 +141,18 @@ float rh(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.
 gl_FragColor.a = 0.0;`,
           )));
     }),
-    (t.customProgramCacheKey = () => 'rival'),
+    (t.customProgramCacheKey = () => (habit ? 'rival-habit' : 'rival')),
     t
   );
 }
 class O {
-  constructor(t, s, a, e, i) {
+  constructor(t, s, a, e, i, habit, lods) {
     const r = (this.equipe = at(e)[s]);
     ((this.place = s), (this.nom = a || r.nom), (this.racine = it(t)), (this.racine.rotation.order = 'YXZ'));
     const n = Array.from({ length: 16 }, () => new L('#17181b'));
     for (const [o, p] of Object.entries(lt)) n[o].set(p);
-    (ct.forEach((o, p) => n[o].set(r.pal[p])),
+    (n[14].set(peaux[s % 4]),
+      ct.forEach((o, p) => n[o].set(r.pal[p])),
       (this.u = {
         uPal: { value: n },
         uRug: { value: [...ht, 0.6, 0.6] },
@@ -145,10 +160,17 @@ class O {
         uSale: { value: 0.55 },
       }),
       (this.mat = ut(this.u)),
+      (this.matHabit = ut(this.u, habit)),
+      (this.lods = []),
+      (this.niveau = 0),
       (this.n = {}),
       this.racine.traverse((o) => {
         ((this.n[o.name] = o),
-          o.isMesh && ((o.material = this.mat), (o.frustumCulled = !1), (o.receiveShadow = !0)));
+          o.isMesh &&
+            ((o.material = o.isSkinnedMesh ? this.matHabit : this.mat),
+            (o.frustumCulled = !1),
+            (o.receiveShadow = !0),
+            lods.has(o.name) && this.lods.push([o, lods.get(o.name)])));
       }),
       this.racine.updateMatrixWorld(!0));
     const c = this.n,
@@ -291,6 +313,11 @@ class O {
       (this.capMonde = o.h + this.cap),
       this.#s(s, a));
   }
+  detail(d) {
+    const n = this.niveau,
+      m = d < PRES * (n > 0 ? 0.88 : 1) ? 0 : d < LOIN * (n > 1 ? 0.92 : 1) ? 1 : 2;
+    if (m !== n) for (const [o, g] of ((this.niveau = m), this.lods)) o.geometry = g[m];
+  }
   #s(t, s) {
     const { n: a, repos: e, racine: i } = this,
       r = this.balance * this.sp,
@@ -362,6 +389,7 @@ class O {
       this.ombre.removeFromParent(),
       this.racine.traverse((t) => t.isSkinnedMesh && t.skeleton.dispose()),
       this.mat.dispose(),
+      this.matHabit.dispose(),
       this.u.tDos.value.dispose());
   }
 }
@@ -392,11 +420,26 @@ class xt {
       }));
   }
   async charger(t) {
-    this.modele ??= (await G('pilote', t)).scene;
+    if (this.modele) return;
+    const n = async (e) => {
+        const f = `textures/petit/${e}.webp`,
+          { image: i } = await t.image(f),
+          r = new $(i);
+        return ((r.flipY = !1), (r.anisotropy = 4), t.oublier?.(f), r);
+      },
+      [s, a, e] = await Promise.all([G('pilote', t), n('pilote_relief'), n('pilote_teintes')]),
+      i = s.scene;
+    ((this.habit = [a, e]), (this.lods = new Map()));
+    for (const r of [...i.children]) {
+      const c = /^(.+)_l([12])$/.exec(r.name);
+      c && (this.lods.get(c[1]) ?? this.lods.set(c[1], [i.getObjectByName(c[1]).geometry]).get(c[1]))[c[2]] === void 0 &&
+        ((this.lods.get(c[1])[c[2]] = r.geometry), r.removeFromParent());
+    }
+    this.modele = i;
   }
   temoin() {
     return (
-      this.t || (this.t = new O(this.modele, 1, '', 'morzine', this.ombre)),
+      this.t || (this.t = new O(this.modele, 1, '', 'morzine', this.ombre, this.habit, this.lods)),
       (this.t.racine.visible = this.t.ombre.visible = !0),
       this.scene.add(this.t.racine, this.t.ombre),
       this.t
@@ -408,7 +451,7 @@ class xt {
   placer(t, s) {
     this.vider();
     for (const { place: a, nom: e } of t) {
-      const i = new O(this.modele, a, e, s, this.ombre);
+      const i = new O(this.modele, a, e, s, this.ombre, this.habit, this.lods);
       (this.l.set(a, i), this.scene.add(i.racine, i.ombre));
     }
   }
@@ -436,8 +479,11 @@ class xt {
   recevoir(t) {
     this.l.get(t.place)?.recevoir(t);
   }
-  suivre(t, s, a) {
-    for (const e of this.l.values()) (e.avancer(t, s, a), (e.racine.visible = e.ombre.visible = !!e.vu));
+  suivre(t, s, a, cam) {
+    for (const e of this.l.values()) {
+      (e.avancer(t, s, a), (e.racine.visible = e.ombre.visible = !!e.vu));
+      cam && e.vu && e.detail(Math.hypot(e.x - cam.x, e.y + 0.8 - cam.y, e.z - cam.z) * (cam.zoom ?? 1));
+    }
   }
   frotter(t, s, a) {
     let e = !1;

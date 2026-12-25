@@ -1,3 +1,4 @@
+import { trad, suite } from './langue.js';
 const __vite__mapDeps = (
   i,
   m = __vite__mapDeps,
@@ -12725,7 +12726,11 @@ IncidentLight directLight;
 	#ifdef USE_ANISOTROPY
 		radiance += getIBLAnisotropyRadiance( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );
 	#else
-		radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
+		#if defined( MAT ) && defined( ENVMAP_TYPE_CUBE_UV )
+			radiance += iblIrradiance * RECIPROCAL_PI;
+		#else
+			radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
+		#endif
 	#endif
 	#ifdef USE_CLEARCOAT
 		clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );
@@ -13083,7 +13088,11 @@ gl_Position = projectionMatrix * mvPosition;`,
 #endif
 #ifdef USE_SHADOWMAP
 	#if NUM_DIR_LIGHT_SHADOWS > 0
-		uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+		#if defined( SHADOWMAP_TYPE_PCF_SOFT )
+			uniform highp sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+		#else
+			uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+		#endif
 		varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];
 		struct DirectionalLightShadow {
 			float shadowIntensity;
@@ -13145,6 +13154,19 @@ gl_Position = projectionMatrix * mvPosition;`,
 		}
 		return occlusion;
 	}
+	#if defined( SHADOWMAP_TYPE_PCF_SOFT )
+	float getShadow( highp sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+		vec3 p = shadowCoord.xyz / shadowCoord.w;
+		p.z += shadowBias;
+		if ( p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0 ) return 1.0;
+		vec2 q = p.xy * shadowMapSize + 0.5, f = fract( q ), c = floor( q );
+		vec2 a = ( c - 1.5 + 1.0 / ( 2.0 - f ) ) / shadowMapSize, b = ( c + 0.5 + f / ( 1.0 + f ) ) / shadowMapSize;
+		vec2 wa = 2.0 - f, wb = 1.0 + f;
+		float shadow = ( textureLod( shadowMap, vec3( a, p.z ), 0.0 ) * wa.x * wa.y + textureLod( shadowMap, vec3( b.x, a.y, p.z ), 0.0 ) * wb.x * wa.y
+			+ textureLod( shadowMap, vec3( a.x, b.y, p.z ), 0.0 ) * wa.x * wb.y + textureLod( shadowMap, vec3( b, p.z ), 0.0 ) * wb.x * wb.y ) / 9.0;
+		return mix( 1.0, shadow, shadowIntensity );
+	}
+	#endif
 	float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		float shadow = 1.0;
 		shadowCoord.xyz /= shadowCoord.w;
@@ -17193,7 +17215,8 @@ function dv(r, e, t) {
     i = e.length,
     s = za(t, i);
   Ot(n, s) || (r.uniform1iv(this.addr, s), zt(n, s));
-  for (let a = 0; a !== i; ++a) t.setTexture2D(e[a] || Mf, s[a]);
+  const vide = this.type === r.SAMPLER_2D_SHADOW ? ((Pu.compareFunction = Zh), Pu) : Mf;
+  for (let a = 0; a !== i; ++a) t.setTexture2D(e[a] || vide, s[a]);
 }
 function pv(r, e, t) {
   const n = this.cache,
@@ -18462,10 +18485,14 @@ function jv() {
   return { has: e, get: t, remove: n, update: i, dispose: s };
 }
 function Kv(r, e) {
+  const t = r.object.rang ?? 1,
+    n = e.object.rang ?? 1;
   return r.groupOrder !== e.groupOrder
     ? r.groupOrder - e.groupOrder
     : r.renderOrder !== e.renderOrder
       ? r.renderOrder - e.renderOrder
+      : t !== n
+      ? t - n
       : r.material.id !== e.material.id
         ? r.material.id - e.material.id
         : r.z !== e.z
@@ -18701,7 +18728,7 @@ function ex(r) {
         N = D.color,
         H = D.intensity,
         V = D.distance,
-        Y = D.shadow && D.shadow.map ? D.shadow.map.texture : null;
+        Y = D.shadow && D.shadow.map ? ((D.isDirectionalLight && D.shadow.map.depthTexture) || D.shadow.map.texture) : null;
       if (D.isAmbientLight) ((u += N.r * H), (h += N.g * H), (f += N.b * H));
       else if (D.isLightProbe) {
         for (let B = 0; B < 9; B++) n.probe[B].addScaledVector(D.sh.coefficients[B], H);
@@ -18976,8 +19003,66 @@ function sx(r, e, t) {
   const b = new ot(g, f),
     m = this;
   ((this.enabled = !1), (this.autoUpdate = !0), (this.needsUpdate = !1), (this.type = zh));
-  let p = this.type;
+  let p = this.type,
+    tache = null;
+  const cible = (w, P) => {
+      const C = new Rn(w, P, { minFilter: tn, magFilter: tn, format: Jc, type: Dn });
+      ((C.texture.name = 'ombre'), (C.depthTexture = new ll(w, P, vr)));
+      const S = C.depthTexture;
+      return ((S.compareFunction = Zh), (S.minFilter = S.magFilter = Wt), C);
+    },
+    // everything that casts a shadow now, cut into pieces of similar weight
+    recenser = (w, P, C) => {
+      if (w.visible === !1) return C;
+      if (w.isMesh && w.castShadow && w.material.visible && w.layers.test(P.layers) && (!w.frustumCulled || n.intersectsObject(w))) {
+        w.onBeforeShadow();
+        const S = w.geometry,
+          M = S.index ? S.index.count : S.attributes.position.count,
+          D = S.drawRange.count === 1 / 0 && S.drawRange.start === 0 ? Math.max(1, Math.round(((M / 3) * (w.count ?? 1)) / 9e4)) : 1,
+          N = Math.ceil(M / 3 / D) * 3;
+        if (w.count !== 0) for (let H = 0; H < D; H++) C.push({ o: w, de: D > 1 ? H * N : -1, n: N, t: ((N / 3) * (w.count ?? 1)) });
+      }
+      for (const S of w.children) recenser(S, P, C);
+      return C;
+    };
+  ((this.brusque = !0), (this.reserve = null));
+  const etaler = (w, P, C) => {
+    const S = w.shadow;
+    if (m.enabled === !1 || (!m.needsUpdate && !tache)) return;
+    const M = m.brusque || S.map === null,
+      D = r.getRenderTarget(),
+      N = r.getActiveCubeFace(),
+      H = r.getActiveMipmapLevel(),
+      V = r.state;
+    (V.setBlending(Ui), V.buffers.color.setMask(!0), V.buffers.color.setClear(1, 1, 1, 1), V.buffers.depth.setTest(!0), V.setScissorTest(!1));
+    let Y = tache?.part ?? 0;
+    if (M || (m.needsUpdate && !tache)) {
+      ((m.needsUpdate = !1), (m.brusque = !1));
+      const B = M ? S.map : m.reserve;
+      let ee = B;
+      B?.width !== S.mapSize.x && (B?.dispose(), (ee = cible(S.mapSize.x, S.mapSize.y)));
+      const K = S.matrix.clone();
+      (S.camera.updateProjectionMatrix(), S.updateMatrices(w, 0), (n = S.getFrustum()));
+      tache = { map: ee, matrice: S.matrix.clone(), liste: recenser(P, C, []), i: 0 };
+      const fe = tache.liste.reduce((ve, le) => ve + le.t, 0);
+      Y = tache.part = M ? 1 / 0 : Math.max(7e4, fe / 5);
+      M ? (S.map = ee) : ((m.reserve = ee), S.matrix.copy(K));
+      (r.setRenderTarget(ee), r.clear());
+    } else (m.needsUpdate && (Y = 1 / 0), r.setRenderTarget(tache.map));
+    for (let B = 0; tache.i < tache.liste.length && B < Y; ) {
+      const { o: ee, de: K, n: fe, t: ve } = tache.liste[tache.i++];
+      if (!ee.parent) continue;
+      const { drawRange: le } = ee.geometry;
+      (K >= 0 && ee.geometry.setDrawRange(K, fe), v(ee, C, S.camera, w, m.type, !0), K >= 0 && ((le.start = 0), (le.count = 1 / 0)), (B += ve));
+    }
+    if (tache.i >= tache.liste.length) {
+      if (tache.map !== S.map) ((m.reserve = S.map), (S.map = tache.map));
+      (S.matrix.copy(tache.matrice), (tache = null));
+    }
+    (V.buffers.color.setMask(!0), r.setRenderTarget(D, N, H));
+  };
   this.render = function (w, P, C) {
+    if (w.length === 1 && w[0].isDirectionalLight && m.type === Bh && !m.autoUpdate) return etaler(w[0], P, C);
     if (m.enabled === !1 || (m.autoUpdate === !1 && m.needsUpdate === !1) || w.length === 0) return;
     const S = r.getRenderTarget(),
       M = r.getActiveCubeFace(),
@@ -19013,6 +19098,10 @@ function sx(r, e, t) {
         (K.map !== null && K.map.dispose(),
           (K.map = new Rn(i.x, i.y, le)),
           (K.map.texture.name = ee.name + '.shadowMap'),
+          ee.isDirectionalLight &&
+            this.type === Bh &&
+            K.map.dispose(),
+          (K.map = cible(i.x, i.y)),
           K.camera.updateProjectionMatrix());
       }
       (r.setRenderTarget(K.map), r.clear());
@@ -19078,6 +19167,7 @@ function sx(r, e, t) {
       S === ci
         ? (M.side = P.shadowSide !== null ? P.shadowSide : P.side)
         : (M.side = P.shadowSide !== null ? P.shadowSide : h[P.side]),
+      (M.colorWrite = S !== Bh),
       (M.alphaMap = P.alphaMap),
       (M.alphaTest = P.alphaToCoverage === !0 ? 0.5 : P.alphaTest),
       (M.map = P.map),
@@ -19096,7 +19186,7 @@ function sx(r, e, t) {
     }
     return M;
   }
-  function v(w, P, C, S, M) {
+  function v(w, P, C, S, M, seul) {
     if (w.visible === !1) return;
     if (
       w.layers.test(P.layers) &&
@@ -19126,6 +19216,7 @@ function sx(r, e, t) {
           w.onAfterShadow(r, w, P, C, H, Y, null));
       }
     }
+    if (seul) return;
     const N = w.children;
     for (let H = 0, V = N.length; H < V; H++) v(N[H], P, C, S, M);
   }
@@ -24105,19 +24196,73 @@ const Qu = (r) => ((r = (r + Math.PI) % (2 * Math.PI)), (r < 0 ? r + 2 * Math.PI
   },
   wx = (r, e, t) => {
     const n = [],
-      i = r + 1;
+      i = r + 1,
+      c = [0, 1, 2, 0, 3][t];
     for (let s = 0; s < e; s += t)
-      for (let a = 0; a < r; a++) {
+      for (let a = 0; a < r; a += c) {
         const o = s * i + a;
-        n.push(o, o + 1, o + i * t, o + 1, o + i * t + 1, o + i * t);
+        n.push(o, o + c, o + i * t, o + c, o + i * t + c, o + i * t);
       }
     return new Pt(new Uint16Array(n), 1);
   },
   th = [1, 2, 4].map((r) => Tx(eh, eh, r)),
   nh = [1, 2, 4].map((r) => wx(Sx, Ex, r));
+// drawing order: by distance bands; in each band the far trees (cheap) come before the ground (expensive) they hide
+function rangDe(r, e, t) {
+  const n = r.center.distanceTo(e),
+    i = Math.max(0, n - r.radius);
+  return 10 + (i < 30 ? 0 : i < 70 ? 2 : i < 140 ? 4 : i < 300 ? 6 : i < 700 ? 8 : 10) + t + Math.min(0.9, (i + n * 0.02) * 1e-4);
+}
+const RUBAN_L = Sx,
+  RUBAN_T = Ex;
+// The same ground tile (65 x 65 points, with holes) with bigger squares inside, but every point kept along its edges:
+// the neighbours always match, whatever their own detail
+function clairsemer(e, t) {
+  const n = eh / 1, // squares per side
+    i = n + 1,
+    s = new Uint8Array(n * n),
+    a = n / t,
+    o = [];
+  for (let u = 0; u < e.array.length; u += 6) {
+    const h = e.array[u];
+    s[Math.floor(h / i) * n + (h % i)] = 1;
+  }
+  const c = new Uint8Array(a * a);
+  for (let u = 0; u < a; u++)
+    for (let h = 0; h < a; h++) {
+      let f = 1;
+      for (let d = 0; d < t; d++) for (let g = 0; g < t; g++) f &= s[(u * t + d) * n + h * t + g];
+      c[u * a + h] = f;
+    }
+  const l = (u, h) => u >= 0 && h >= 0 && u < a && h < a && c[u * a + h];
+  for (let u = 0; u < a; u++)
+    for (let h = 0; h < a; h++) {
+      const f = u * t,
+        d = h * t;
+      if (!c[u * a + h]) {
+        for (let m = f; m < f + t; m++)
+          for (let p = d; p < d + t; p++)
+            if (s[m * n + p]) {
+              const _ = m * i + p;
+              o.push(_, _ + i, _ + 1, _ + 1, _ + i, _ + i + 1);
+            }
+        continue;
+      }
+      const g = (f + t / 2) * i + d + t / 2,
+        b = [];
+      // around the square, in the same turning direction as the others
+      const m = (p, _, x, v, T) => {
+        const w = T ? t : 1;
+        for (let P = 0; P < t; P += w) b.push((p + x * P) * i + _ + v * P);
+      };
+      (m(f, d, 1, 0, l(u, h - 1)), m(f + t, d, 0, 1, l(u + 1, h)), m(f + t, d + t, -1, 0, l(u, h + 1)), m(f, d + t, 0, -1, l(u - 1, h)));
+      for (let p = 0; p < b.length; p++) o.push(g, b[p], b[(p + 1) % b.length]);
+    }
+  return new Pt(new Uint16Array(o), 1);
+}
 class Ax {
   constructor(e) {
-    ((this.matiere = e), (this.groupe = new en()), (this.fins = []), (this.troncons = []));
+    ((this.matiere = e), (this.groupe = new en()), (this.fins = []), (this.troncons = []), (this.moyens = []), (this.groupes = []), (this.vus = -1));
   }
   ajouter(e) {
     const t = new Bt();
@@ -24131,12 +24276,19 @@ class Ax {
       (n.receiveShadow = e.genre !== 'loin'),
       (n.matrixAutoUpdate = !1),
       this.groupe.add(n),
+      (n.rang = e.genre === 'loin' ? 90 : 20),
       e.genre === 'fin' && this.fins.push(n),
-      e.genre === 'ruban' && this.troncons.push(n),
+      e.genre === 'ruban' && (this.troncons.push(n), this.#k(n)),
+      e.idx && n.receiveShadow && e.genre !== 'fin' && ((n.idx = { 1: t.index }), (n.pas = 1), this.moyens.push(n)),
       n
     );
   }
+  #k(e) {
+    let t = this.groupes.at(-1);
+    ((!t || t.l.length === 8) && this.groupes.push((t = { l: [] })), t.l.push(e), (this.manque = !1));
+  }
   suivre(e) {
+    for (const n of this.groupe.children) n.rang < 90 && (n.rang = rangDe(n.geometry.boundingSphere, e, 1));
     const t = (n, i, s, a) => {
       for (const o of n) {
         const c = o.geometry.boundingSphere,
@@ -24145,10 +24297,64 @@ class Ax {
         o.geometry.index !== i[u] && o.geometry.setIndex(i[u]);
       }
     };
-    (t(this.fins, th, 90, 220), t(this.troncons, nh, 45, 130));
+    (t(this.fins, th, 45, 130), t(this.troncons, nh, 42, 100));
+    let r = 2;
+    for (const n of this.moyens) {
+      const { center: i, radius: s } = n.geometry.boundingSphere,
+        a = i.distanceTo(e) - s,
+        o = a < 280 ? 1 : a < 620 ? 2 : 4;
+      if (n.pas === o) continue;
+      // each lighter version is made once, the first time it is needed, one per frame
+      if (!n.idx[o]) {
+        if (!r--) break;
+        n.idx[o] = clairsemer(n.idx[1], o);
+      }
+      ((n.pas = o), n.geometry.setIndex(n.idx[o]));
+    }
+    this.#g(e);
+  }
+  // Far from the rider, the trail pieces are drawn eight by eight instead of one by one
+  #g(e) {
+    if (!this.manque && this.troncons.length === this.vus) {
+      const t = this.groupes.findIndex((n) => !n.m && n.l.length === 8);
+      t >= 0 ? (this.groupes[t].m = this.#u(this.groupes[t].l)) : (this.manque = !0);
+    }
+    for (const t of this.groupes) {
+      if (!t.m) continue;
+      const { center: n, radius: i } = t.m.geometry.boundingSphere,
+        s = n.distanceTo(e) - i > 110;
+      if (t.m.visible !== s) {
+        t.m.visible = s;
+        for (const a of t.l) a.visible = !s;
+      }
+    }
+    this.vus = this.troncons.length;
+  }
+  #u(e) {
+    const t = RUBAN_L + 1,
+      n = [];
+    for (let l = 0; l <= RUBAN_T; l += 4) for (let u = 0; u < t; u += 3) n.push(l * t + u);
+    const i = nh[2].array,
+      s = n.length,
+      a = new Bt(),
+      o = new Uint16Array(i.length * e.length),
+      c = new Map(n.map((l, u) => [l, u]));
+    for (const [l, u] of [['position', 3], ['normal', 4], ['aSol', 4]]) {
+      const h = e[0].geometry.attributes[l],
+        f = new h.array.constructor(s * u * e.length);
+      e.forEach((d, g) => n.forEach((b, m) => f.set(d.geometry.attributes[l].array.subarray(b * u, b * u + u), (g * s + m) * u)));
+      a.setAttribute(l, new Pt(f, u, h.normalized));
+    }
+    (e.forEach((l, u) => i.forEach((h, f) => (o[u * i.length + f] = c.get(h) + u * s))), a.setIndex(new Pt(o, 1)));
+    const l = new xn().copy(e[0].geometry.boundingSphere);
+    for (const u of e) l.union(u.geometry.boundingSphere);
+    a.boundingSphere = l;
+    const u = new ot(a, this.matiere);
+    return ((u.receiveShadow = !0), (u.matrixAutoUpdate = !1), (u.visible = !1), (u.rang = 20), this.groupe.add(u), u);
   }
   jeter() {
     for (const e of this.groupe.children) ((e.geometry.index = null), e.geometry.dispose());
+    ((this.fins = []), (this.troncons = []), (this.moyens = []), (this.groupes = []));
     this.groupe.clear();
   }
 }
@@ -24164,8 +24370,26 @@ const Af = {
   },
   Rf = `float gh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`;
+// Le hasard du sol, tout prêt dans une petite image : un seul accès au lieu de quatre calculs
+function bruit() {
+  const r = 256,
+    e = new Uint8Array(r * r),
+    t = (a) => a - Math.floor(a);
+  for (let a = 0; a < r; a++)
+    for (let o = 0; o < r; o++) {
+      let c = t(o * 0.1031),
+        l = t(a * 0.1031),
+        u = c;
+      const h = c * (l + 33.33) + l * (u + 33.33) + u * (c + 33.33);
+      ((c += h), (l += h), (u += h), (e[a * r + o] = Math.round(255 * t((c + l) * u))));
+    }
+  const n = new rl(e, r, r, Jc, Dn, void 0, Hn, Hn, Wt, Wt);
+  return ((n.unpackAlignment = 1), (n.needsUpdate = !0), n);
+}
 function Rx(r, e) {
   const t = new ln({ roughness: 1, metalness: 0 });
+  t.defines = { ...t.defines, MAT: '' };
+  e.tBruit ??= { value: bruit() };
   return (
     (t.onBeforeCompile = (n) => {
       Object.assign(n.uniforms, e);
@@ -24187,14 +24411,20 @@ vSol = aSol; vW = position; vWN = normal;`,
             '#include <common>',
             `#include <common>
       varying vec4 vSol; varying vec3 vW, vWN; uniform float uLong, uCouvert, uBruyere, uStrates; uniform vec3 uHerbe, uLitiere, uTerre, uPiste, uTasse, uRoche, uForLoin, uNuLoin;
-      uniform sampler2D tP, tPn, tC, tCn, tF, tFn, tR, tRn, tPierres; float gRug, gCreux; vec3 gN;
-      ${Rf}
+      uniform sampler2D tP, tPn, tC, tCn, tF, tFn, tR, tRn, tPierres, tBruit; float gRug, gCreux; vec3 gN;
+      float gn(vec2 p) { vec2 i = floor(p), f = p - i; return textureLod(tBruit, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0, 0.0).r; }
       vec3 ton(vec3 c, float k) { return mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, k); }
       // Une photo sans répétition visible : deux morceaux pris au hasard, qui se croisent en suivant leur relief
-      void couche(sampler2D c, sampler2D n, vec2 uv, float force, out vec3 col, out vec3 nor, out float h) {
-        float k = gn(uv * 0.33 + 5.0) * 6.0, i = floor(k), f = fract(k); vec2 a = vec2(gh(vec2(i, 3.7)), gh(vec2(i, 7.1))), b = vec2(gh(vec2(i + 1.0, 3.7)), gh(vec2(i + 1.0, 7.1))), dx = dFdx(uv), dy = dFdy(uv);
-        vec3 na = textureGrad(n, uv + a, dx, dy).xyz, nb = textureGrad(n, uv + b, dx, dy).xyz; float w = smoothstep(0.35, 0.65, f + (nb.z - na.z) * 0.30);
-        col = mix(textureGrad(c, uv + a, dx, dy).rgb, textureGrad(c, uv + b, dx, dy).rgb, w); vec3 m = mix(na, nb, w); h = m.z; nor.xy = (m.xy * 2.0 - 1.0) * force; nor.z = sqrt(max(0.05, 1.0 - dot(m.xy * 2.0 - 1.0, m.xy * 2.0 - 1.0))); }
+      // (un seul morceau est lu là où il n'y a pas de croisement ; très loin, le relief de la photo ne se voit plus)
+      float gPlat = 0.0;
+      void couche(sampler2D c, sampler2D n, vec2 uv, vec2 dx, vec2 dy, float force, out vec3 col, out vec3 nor, out float h) {
+        float k = gn(uv * 0.33 + 5.0) * 6.0, i = floor(k), f = k - i, w; vec2 a = uv + fract(i * vec2(0.7549, 0.5698) + 0.31), b = uv + fract((i + 1.0) * vec2(0.7549, 0.5698) + 0.31); vec3 m = vec3(0.5);
+        if (gPlat >= 1.0) w = smoothstep(0.35, 0.65, f);
+        else if (f < 0.22) { w = 0.0; m = textureGrad(n, a, dx, dy).xyz; }
+        else if (f > 0.78) { w = 1.0; m = textureGrad(n, b, dx, dy).xyz; }
+        else { vec3 na = textureGrad(n, a, dx, dy).xyz, nb = textureGrad(n, b, dx, dy).xyz; w = smoothstep(0.35, 0.65, f + (nb.z - na.z) * 0.30); m = mix(na, nb, w); }
+        if (w < 0.01) col = textureGrad(c, a, dx, dy).rgb; else if (w > 0.99) col = textureGrad(c, b, dx, dy).rgb; else col = mix(textureGrad(c, a, dx, dy).rgb, textureGrad(c, b, dx, dy).rgb, w);
+        m = mix(m, vec3(0.5), gPlat); h = m.z; m.xy = m.xy * 2.0 - 1.0; nor = vec3(m.xy * force, sqrt(max(0.05, 1.0 - dot(m.xy, m.xy)))); }
       // Laquelle des deux matières passe devant : la plus haute, à force égale
       float devant(float ha, float hb, float part) { return smoothstep(-0.10, 0.10, hb * 0.55 - ha * 0.55 + part * 1.30 - 0.65); }
       // Ombre du pilote : huit capsules, projetées par le soleil. Les arbres, eux, sont dans la carte d'ombres.
@@ -24204,24 +24434,26 @@ vSol = aSol; vW = position; vWN = normal;`,
           .replace(
             '#include <map_fragment>',
             `
-      { float dist = length(cameraPosition - vW), loin = smoothstep(10.0, 80.0, dist), bord = vSol.y, lat = vSol.x, bois = vSol.z; vec3 N = normalize(vWN); vec2 p = vW.xz;
-        float grand = gn(p * 0.05) * 0.6 + gn(p * 0.23) * 0.4, fin = gn(p * 1.3), casse = (gn(p * 0.9) - 0.5) * 0.7 + (gn(p * 3.4) - 0.5) * 0.35, relief = 1.15 - 0.70 * loin, creux = 0.5, h0, h1; vec3 c0, n0, c1, n1, col, nor;
-        float pz = 0.0, rd = 0.0, libre = 0.0; if (bord < 0.6) { pz = texture2D(tPierres, vec2(vSol.w * uLong, 0.5)).r; rd = smoothstep(0.10, -0.42, bord + casse * 0.42); libre = clamp(smoothstep(-0.95, -0.10, bord + casse * 0.5) * 0.75 + pz * 0.75, 0.0, 1.0) * smoothstep(0.30, 0.62, fin * 0.6 + grand * 0.5); }
-        gRug = 0.93;
-        if (rd < 0.995) { // versant : terre et herbe en plaques, aiguilles et brindilles sous les arbres
-          couche(tF, tFn, p * 0.44, relief, c0, n0, h0); couche(tP, tPn, p * 0.36, relief, c1, n1, h1);
+      { vec3 gx = dFdx(vW), gy = dFdy(vW); float dist = length(cameraPosition - vW), loin = smoothstep(10.0, 80.0, dist), bord = vSol.y, lat = vSol.x, bois = vSol.z; vec3 N = normalize(vWN); vec2 p = vW.xz;
+        float grand = gn(p * 0.05) * 0.6 + gn(p * 0.23) * 0.4, fin = gn(p * 1.3), casse = bord < 1.3 ? (gn(p * 0.9) - 0.5) * 0.7 + (gn(p * 3.4) - 0.5) * 0.35 : 0.0, seuil = mix(0.10, 0.02, loin), relief = 1.15 - 0.70 * loin, creux = 0.5, h0, h1; vec3 c0, n0, c1, n1, col, nor;
+        float pz = 0.0, rd = 0.0, libre = 0.0; if (bord < 0.6) { pz = textureLod(tPierres, vec2(vSol.w * uLong, 0.5), 0.0).r; rd = smoothstep(0.10, -0.42, bord + casse * 0.42); libre = clamp(smoothstep(-0.95, -0.10, bord + casse * 0.5) * 0.75 + pz * 0.75, 0.0, 1.0) * smoothstep(0.30, 0.62, fin * 0.6 + grand * 0.5); }
+        gRug = 0.93; gPlat = smoothstep(80.0, 150.0, dist); float gr = smoothstep(0.50, -0.10, bord + casse * 0.9);
+        if (rd < 1.0 - seuil) { // versant : terre et herbe en plaques, aiguilles et brindilles sous les arbres
+          float plaque = smoothstep(0.92 - uCouvert, 1.20 - uCouvert, gn(p * 0.36 + 9.0) * 0.55 + gn(p * 1.1) * 0.25 + grand * 0.28 - bois * 0.10), nu = (1.0 - plaque) * (0.55 + 0.45 * smoothstep(6.0, 0.5, bord));
+          bool unF = nu < 1.0 - seuil, unP = nu > seuil || gr > seuil; c0 = c1 = vec3(0.3); n0 = n1 = vec3(0.0, 0.0, 1.0); h0 = h1 = 0.5;
+          if (unF) couche(tF, tFn, p * 0.44, gx.xz * 0.44, gy.xz * 0.44, relief, c0, n0, h0); if (unP) couche(tP, tPn, p * 0.36, gx.xz * 0.36, gy.xz * 0.36, relief, c1, n1, h1);
           vec3 herbe = ton(c0, 0.78) * uHerbe * (0.72 + 0.62 * grand), aiguilles = ton(c0, 0.55) * uLitiere * (0.62 + 0.35 * fin), ocre = ton(c1, 0.80) * uTerre;
           if (uBruyere > 0.5) { float br = smoothstep(0.40, 0.62, gn(p * 0.27 + 31.0) * 0.6 + gn(p * 0.9) * 0.3 + grand * 0.15); vec3 lande = vec3(dot(c0, vec3(0.34))); herbe = mix(herbe, lande * mix(vec3(0.62, 0.47, 0.36), vec3(0.80, 0.50, 0.62), smoothstep(14.0, 70.0, dist)) * (0.7 + 0.6 * fin), br * 0.85); } /* lande : tiges brunes de près, voile rosé de loin */
-          float plaque = smoothstep(0.92 - uCouvert, 1.20 - uCouvert, gn(p * 0.36 + 9.0) * 0.55 + gn(p * 1.1) * 0.25 + grand * 0.28 - bois * 0.10), nu = (1.0 - plaque) * (0.55 + 0.45 * smoothstep(6.0, 0.5, bord)); nu = mix(devant(h0, h1, nu), nu, loin);
+          nu = !unF ? 1.0 : !unP || nu <= seuil ? 0.0 : mix(devant(h0, h1, nu), nu, loin);
           col = mix(mix(herbe, aiguilles, smoothstep(0.35, 0.9, bois + (grand - 0.5) * 0.6) * 0.75), ocre, nu); nor = mix(n0, n1, nu); creux = mix(h0, h1, nu);
           { float t = smoothstep(16.0, 46.0, dist) * (1.0 - smoothstep(160.0, 420.0, dist)) * (1.0 - nu); col *= mix(1.0, 0.58 + 0.60 * gn(p * 2.7) + 0.26 * gn(p * 6.1), t); }
           if (dist > 300.0) { col = mix(col, uForLoin * (0.7 + 0.9 * gn(p * 0.09)), smoothstep(300.0, 800.0, dist) * smoothstep(0.1, 0.6, bois)); col = mix(col, uNuLoin * (0.6 + 0.8 * gn(p * 0.011)), smoothstep(1500.0, 3200.0, dist) * 0.7); }
-          float raide = smoothstep(0.76, 0.58, N.y + (fin - 0.5) * 0.18 + (grand - 0.5) * 0.14) * 0.80 * smoothstep(0.30, 0.55, fin * 0.5 + grand * 0.5 + 0.12); if (raide > 0.02) { vec2 ruv = abs(N.x) > abs(N.z) ? vec2(p.y, vW.y) : vec2(p.x, vW.y); couche(tR, tRn, ruv * 0.30, relief, c1, n1, h1); raide = mix(devant(creux, h1, raide), raide, loin); col = mix(col, ton(c1, 0.8) * uRoche * (0.65 + 0.5 * grand), raide); nor = mix(nor, n1, raide); creux = mix(creux, h1, raide); }
+          float raide = smoothstep(0.76, 0.58, N.y + (fin - 0.5) * 0.18 + (grand - 0.5) * 0.14) * 0.80 * smoothstep(0.30, 0.55, fin * 0.5 + grand * 0.5 + 0.12); if (raide > seuil) { vec2 ruv = abs(N.x) > abs(N.z) ? vec2(p.y, vW.y) : vec2(p.x, vW.y); bool cx = abs(N.x) > abs(N.z); couche(tR, tRn, ruv * 0.30, (cx ? gx.zy : gx.xy) * 0.30, (cx ? gy.zy : gy.xy) * 0.30, relief, c1, n1, h1); raide = mix(devant(creux, h1, raide), raide, loin); col = mix(col, ton(c1, 0.8) * uRoche * (0.65 + 0.5 * grand), raide); nor = mix(nor, n1, raide); creux = mix(creux, h1, raide); }
           if (uStrates > 0.5) { float y = vW.y + 1.6 * (gn(p * 0.03) - 0.5) + 0.5 * gn(p * 0.21), ls = smoothstep(90.0, 600.0, dist), b = mix(gn(vec2(y * 0.55, 3.0)) * 0.6 + gn(vec2(y * 2.3, 7.0)) * 0.4, gn(vec2(y * 0.034, 3.0)) * 0.65 + gn(vec2(y * 0.10, 7.0)) * 0.35, ls), pente = smoothstep(0.93, 0.72, N.y); vec3 gres = mix(vec3(0.42, 0.155, 0.075), vec3(0.60, 0.30, 0.17), smoothstep(0.35, 0.65, b)) * (0.75 + 0.5 * grand); gres = mix(gres, vec3(0.66, 0.44, 0.30), smoothstep(0.72, 0.80, b) * 0.5); col = mix(col, gres * mix(0.55 + 1.3 * dot(col, vec3(0.4)), 1.25, ls), max(pente, 0.25 + 0.75 * smoothstep(120.0, 500.0, dist) * pente)); } /* désert : grès en couches */
-          float gr = smoothstep(0.50, -0.10, bord + casse * 0.9); if (gr > 0.01) { couche(tC, tCn, p * 0.52, relief, c1, n1, h1); gr = mix(devant(creux, h1, gr), gr, loin); col = mix(col, mix(ton(c1, 0.8) * uTerre * 0.78, ocre * 0.66, 0.30), gr); nor = mix(nor, n1, gr); creux = mix(creux, h1, gr); } }
-        if (rd > 0.0) { // bande roulante : terre tassée par les pneus, d'où sortent les cailloux ; graviers libres sur les bords et dans les pierriers
+          if (gr > seuil) { couche(tC, tCn, p * 0.52, gx.xz * 0.52, gy.xz * 0.52, relief, c1, n1, h1); gr = mix(devant(creux, h1, gr), gr, loin); col = mix(col, mix(ton(c1, 0.8) * uTerre * 0.78, ocre * 0.66, 0.30), gr); nor = mix(nor, n1, gr); creux = mix(creux, h1, gr); } }
+        if (rd > seuil) { // bande roulante : terre tassée par les pneus, d'où sortent les cailloux ; graviers libres sur les bords et dans les pierriers
           float s = vSol.w, trace = 1.0; for (int i = 0; i < 3; i++) { float k = float(i), d = lat - (gn(vec2(s * (0.045 + 0.02 * k), 3.0 + 9.0 * k)) - 0.5) * (1.3 + 0.7 * k); trace *= 1.0 - (0.85 - 0.2 * k) * exp(-d * d * (26.0 - 6.0 * k)); } trace = 1.0 - trace; float voie = exp(-pow(lat - 0.30 * (gn(vec2(s * 0.07, 3.0)) - 0.5), 2.0) / 0.42), tasse = clamp(voie * 0.55 + trace * 0.6, 0.0, 1.0) * (1.0 - 0.55 * pz);
-          vec3 c2, n2; float h2; couche(tP, tPn, p * 0.50, relief, c1, n1, h1); couche(tC, tCn, p * 0.46, relief * 1.1, c2, n2, h2);
+          vec3 c2, n2; float h2; couche(tP, tPn, p * 0.50, gx.xz * 0.50, gy.xz * 0.50, relief, c1, n1, h1); couche(tC, tCn, p * 0.46, gx.xz * 0.46, gy.xz * 0.46, relief * 1.1, c2, n2, h2);
           c1 = ton(c1, 0.74) * uPiste * (0.80 + 0.42 * grand); c2 = mix(ton(c2, 0.62) * uPiste * vec3(1.12, 1.14, 1.16), c1, 0.18) * (0.84 + 0.34 * fin);
           vec3 lisse = mix(c1 * 0.62, uTasse * (0.55 + 2.2 * dot(c1, vec3(0.4))), 0.38); c1 = mix(c1, lisse, tasse * 0.85); n1.xy *= 1.0 - 0.45 * tasse;
           float caillou = mix(devant(h1 * 0.6 + 0.2, h2, clamp(0.20 + 0.62 * libre + 0.16 * (1.0 - tasse), 0.0, 1.0)), 0.25 + 0.5 * libre, loin); vec3 cp = mix(c1, c2, caillou), np = mix(n1, n2, caillou); float hp = mix(h1, h2, caillou);
@@ -26661,6 +26893,7 @@ class Uo {
   constructor(e, t, n, i) {
     ((this.max = t),
       (this.rayon = n),
+      (this.fondu = n === ir + 10 ? ir + 7 : 1 / 0), // trees: beyond, the drawn-from-afar version has taken over
       (this.cases = new Map()),
       (this.mailles = []),
       e.traverse((s) => {
@@ -26673,6 +26906,8 @@ class Uo {
           (a.receiveShadow = !0),
           s.material.userData.ombre && (a.customDepthMaterial = s.material.userData.ombre),
           (a.count = 0),
+          (a.onBeforeRender = () => (a.count = this.vus ?? 0)),
+          i && (a.onBeforeShadow = () => (a.count = this.tous ?? 0)),
           this.mailles.length && (a.instanceMatrix = this.mailles[0].instanceMatrix),
           this.mailles.push(a));
       }));
@@ -26691,9 +26926,12 @@ class Uo {
       c: a,
     });
   }
-  remplir(e, t) {
+  remplir(e, t, demi = Math.PI) {
     let n = 0;
-    const i = this.rayon,
+    const vus = [],
+      caches = [],
+      ombres = this.mailles[0].castShadow,
+      i = this.rayon,
       s = this.mailles[0].instanceMatrix.array,
       a = this.mailles.map((h) => h.instanceColor.array),
       o = Math.floor((e.x - i) / 16),
@@ -26706,13 +26944,20 @@ class Uo {
           const g = d.x - e.x,
             b = d.z - e.z,
             m = Math.hypot(g, b);
-          if (!(m > i || (m > 24 && g * t.x + b * t.z < -0.35 * m))) {
-            if (n >= this.max) break;
-            s.set(d.m, n * 16);
-            for (const p of a) p.set(d.c, n * 3);
-            n++;
-          }
+          if (m > i) continue;
+          const p = m < 14 || Math.acos(Math.max(-1, Math.min(1, (g * t.x + b * t.z) / m))) < demi + 5 / m;
+          p && m < this.fondu ? ((d.r = m), vus.push(d)) : ombres && !(m > 24 && g * t.x + b * t.z < -0.35 * m) && caches.push(d);
         }
+    vus.length < 700 && vus.sort((h, f) => h.r - f.r); // nearest first: they hide the others
+    for (const h of [vus, caches])
+      for (const d of h) {
+        if (n >= this.max) break;
+        s.set(d.m, n * 16);
+        for (const p of a) p.set(d.c, n * 3);
+        n++;
+      }
+    this.vus = Math.min(vus.length, this.max);
+    this.tous = n;
     for (const h of this.mailles)
       ((h.count = n),
         (h.visible = n > 0),
@@ -26917,6 +27162,7 @@ normal = normalize(vNormal);`,
         side: s ? Vt : $n,
         alphaToCoverage: s,
       }),
+      mat = (a.defines = { ...a.defines, MAT: '' }),
       o = ['branches', 'ecorce'].includes(e),
       c = e === 'herbe',
       l =
@@ -26942,7 +27188,7 @@ vec3 pied = vec3(0.0);
 #ifdef USE_INSTANCING
 pied = instanceMatrix[3].xyz;
 #endif
-vC = ${o || s ? 'color' : 'vec4(1.0, 0.0, 0.0, 1.0)'}; vD = distance(cameraPosition.xz, pied.xz); ${s ? `transformed = balance(transformed, pied, vC.g * ${c ? '0.55' : '1.0'}, vC.b);` : ''}${c ? ' transformed *= smoothstep(27.0, 18.0, vD);' : ''}`,
+vC = ${o || s ? 'color' : 'vec4(1.0, 0.0, 0.0, 1.0)'}; vD = distance(cameraPosition.xz, pied.xz); ${s ? `transformed = balance(transformed, pied, vC.g * ${c ? '0.55' : '1.0'}, vC.b);` : ''}${c ? ' transformed *= smoothstep(27.0, 18.0, vD);' : ''}${o && !f ? ` if (vD >= ${ir}.0) transformed *= 0.0;` : ''}`,
             )),
           (h.fragmentShader = h.fragmentShader
             .replace(
@@ -27031,6 +27277,7 @@ normal = normalize(vNormal);`,
   }
   #i(e, t, n) {
     const i = new ln({ name: 'pierre', roughness: 0.9, metalness: 0 });
+    i.defines = { ...i.defines, MAT: '' };
     return (
       (i.customProgramCacheKey = () => 'pierre'),
       (i.onBeforeCompile = (s) => {
@@ -27169,6 +27416,7 @@ reflectedLight.indirectDiffuse *= 0.55 + 0.45 * smoothstep(0.1, 0.6, gHr);`,
         alphaTest: 0.32,
         alphaToCoverage: !0,
       }));
+    t.defines = { ...t.defines, MAT: '' };
     t.onBeforeCompile = (n) => {
       (Object.assign(n.uniforms, this.commun),
         (n.vertexShader = n.vertexShader
@@ -27185,7 +27433,7 @@ vec2 vers = cameraPosition.xz - aArbre.xz; vD = length(vers); vers /= max(vD, 0.
           .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
           .replace(
             '#include <begin_vertex>',
-            `vec3 transformed = aArbre.xyz + (vDroite * position.x * ${e.case_m[0].toFixed(3)} + vec3(0.0, position.y * ${e.case_m[1].toFixed(3)}, 0.0)) * aArbre.w; transformed = balance(transformed, aArbre.xyz, position.y * 0.5, 0.0);`,
+            `vec3 transformed = aArbre.xyz + (vDroite * position.x * ${e.case_m[0].toFixed(3)} + vec3(0.0, position.y * ${e.case_m[1].toFixed(3)}, 0.0)) * aArbre.w; transformed = vD <= ${ir - fh}.0 ? vec3(0.0, -1.0e4, 0.0) : balance(transformed, aArbre.xyz, position.y * 0.5, 0.0);`,
           )),
         (n.fragmentShader = n.fragmentShader
           .replace(
@@ -27322,20 +27570,25 @@ if (smoothstep(${ir}.0, ${ir - fh}.0, vD) > trame(gl_FragCoord.xy)) discard; if 
         break;
     }
   }
-  suivre(e, t, n = !1) {
+  suivre(e, t, n = !1, champ = Math.PI) {
+    const tourne = this.vue ? Math.acos(Math.min(1, this.vue.dot(t))) : 0;
+    ((this.vue ??= new A()).copy(t), (this.elan = Math.max(tourne, (this.elan ?? 0) * 0.8)));
+    for (const i of this.groupe.children) i.userData.loin && (i.rang = rangDe(i.geometry.boundingSphere, e, 0));
     if (
       (this.#o(e, n),
       (this.file ??= []),
-      n || (!this.file.length && (this.dernier.distanceToSquared(e) > 49 || this.dernierDir.dot(t) < 0.86)))
+      n || (!this.file.length && (this.dernier.distanceToSquared(e) > 36 || this.dernierDir.dot(t) < 0.9945 || (this.marge > 0.3 && this.elan < 0.01))))
     ) {
       (this.dernier.copy(e), this.dernierDir.copy(t));
       const i = Math.hypot(t.x, t.z) || 1;
       ((this.cap = { x: t.x / i, z: t.z / i }),
+        (this.marge = Math.min(1.2, this.elan * 8)),
+        (this.demi = champ + 0.24 + this.marge),
         (this.file = [...Object.values(this.lots), ...this.touffes, ...this.pres]));
     }
     if (!this.file.length) return !1;
-    for (let i = n ? 99 : 3; i > 0 && this.file.length; i--)
-      this.file.shift().remplir(this.dernier, this.cap);
+    for (let i = n ? 99 : 8; i > 0 && this.file.length; i--)
+      this.file.shift().remplir(this.dernier, this.cap, this.demi);
     return !this.file.length;
   }
 }
@@ -27793,8 +28046,8 @@ vMapUv = vec2(uv.x * 0.5 + aExtra.y * 0.5, uv.y);
       }
       return (c.add(h(te)), te);
     },
-    M = S(r.depart + 5, 'Départ', a.a, o ? a.a2 : ua);
-  S(r.arrivee, 'Arrivée', a.fin, o ? a.a : ua);
+    M = S(r.depart + 5, trad('Départ'), a.a, o ? a.a2 : ua);
+  S(r.arrivee, trad('Arrivée'), a.fin, o ? a.a : ua);
   {
     const L = [],
       j = oi({ color: 8810575, roughness: 0.95 });
@@ -28168,9 +28421,9 @@ class N_ {
     )),
       (this.faisceauPass = new jt(
         `#include <packing>
-      uniform sampler2D uDepth, uOmbre; uniform mat4 uInv, uVersOmbre; uniform vec3 uSunDir; uniform float uPas;
+      uniform sampler2D uDepth; uniform highp sampler2DShadow uOmbre; uniform mat4 uInv, uVersOmbre; uniform vec3 uSunDir; uniform float uPas;
       void main() { float d = texture2D(uDepth, vUv).r; vec4 w = uInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vec3 ray = w.xyz / w.w; float dist = length(ray); ray /= dist; float bout = min(dist, 62.0), j = fract(ign(gl_FragCoord.xy) + uPas * 0.618), somme = 0.0;
-        for (int i = 0; i < 14; i++) { float a = (float(i) + j) / 14.0, t = bout * a * a; vec4 q = uVersOmbre * vec4(ray * t, 1.0); vec2 b = abs(q.xy - 0.5); float libre = b.x > 0.49 || b.y > 0.49 ? 0.6 : step(q.z - 0.001, unpackRGBAToDepth(texture2D(uOmbre, q.xy))); somme += libre * 2.0 * a / 14.0 * bout * exp(-t * 0.016); }
+        for (int i = 0; i < 14; i++) { float a = (float(i) + j) / 14.0, t = bout * a * a; vec4 q = uVersOmbre * vec4(ray * t, 1.0); vec2 b = abs(q.xy - 0.5); float libre = b.x > 0.49 || b.y > 0.49 ? 0.6 : textureLod(uOmbre, vec3(q.xy, q.z - 0.001), 0.0); somme += libre * 2.0 * a / 14.0 * bout * exp(-t * 0.016); }
         float c = dot(ray, uSunDir), g = 0.70, phase = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.26 + 0.045; gl_FragColor = vec4(somme * phase * 0.0085, 0.0, 0.0, 1.0); }`,
         {
           uDepth: i,
@@ -28448,7 +28701,7 @@ class N_ {
     const S = h && f?.map;
     if (((C.uRayons.value = S ? 1 : 0), S)) {
       const B = this.faisceauPass.uniforms;
-      ((B.uOmbre.value = f.map.texture),
+      ((B.uOmbre.value = f.map.depthTexture),
         B.uVersOmbre.value.multiplyMatrices(f.matrix, T),
         this.faisceauPass.render(d, this.faisceaux));
     }
@@ -28530,7 +28783,7 @@ const Gc = (r) => Math.min(1, Math.max(0, r)),
     return e * e * (3 - 2 * e);
   },
   F_ = new A(0, 0, 1),
-  O_ = new A(0, -0.05, 0.075),
+  O_ = new A(0, 0, 0),
   Ci = (r = 0, e = 0, t = 0) => new A(r, e, t),
   fa = () => new vn(),
   z_ = `
@@ -28755,22 +29008,15 @@ const k_ = (r) =>
   G_ = `{ float ao = clamp(vRep.r, 0.0, 1.0), fin = 1.0 - smoothstep(0.0004, 0.0022, fwidth(vPos.x) + fwidth(vPos.y) + fwidth(vPos.z)); float g1 = bn(vPos * 34.0), g2 = bn(vPos * 130.0), g3 = bn(vPos * 520.0);
   float bas = smoothstep(1.02, 0.42, vRep.g * 1.4), sale = clamp(smoothstep(0.62 - 0.30 * bas, 0.86 - 0.22 * bas, g1 * 0.6 + g2 * 0.4) * (0.35 + 0.65 * bas) + (1.0 - ao) * 0.42 * smoothstep(0.35, 0.6, g1), 0.0, 1.0), tache = smoothstep(0.80, 0.86, bn(vPos * 95.0 + 3.0)) * smoothstep(0.45, 0.65, bn(vPos * 13.0 + 9.0));
   sale = max(sale * uBoue, tache * uBoue * 0.9); gRaye = smoothstep(0.93, 0.99, bn(vec3(vPos.x * 60.0 + vPos.z * 25.0, vPos.y * 900.0, vPos.z * 40.0))) * fin; gSale = sale; diffuseColor.rgb *= 0.90 + 0.16 * g2 * fin; diffuseColor.rgb += gRaye * 0.10 * (1.0 - sale); diffuseColor.rgb = mix(diffuseColor.rgb, uTerreVelo * (0.75 + 0.5 * g3), sale * 0.88); diffuseColor.rgb *= mix(0.30, 1.0, pow(ao, 1.5)); gHaut = g3 * 0.00010 * fin + sale * (0.00025 + g2 * 0.0005) - gRaye * 0.00006; }`,
-  V_ = `{ vec2 g = vMain.xy / 5.0; float dessus = vRep.r * 2.0 - 1.0, ao = clamp(vRep.b, 0.0, 1.0), w = max(fwidth(g.x), fwidth(g.y)) + 0.0004, fin = 1.0 - smoothstep(0.0003, 0.0011, w);
+  V_ = `{ vec4 q = texture2D(tBrasC, vMain), k = texture2D(tBrasN, vMain); float ao = k.b, peau = min(q.r, min(q.g, q.b)), sangle = min(q.r, q.g) * (1.0 - q.b), grain = bn(vPos * 210.0); vec3 c = mix(uG[0], uG[1], q.r); c = mix(c, uG[2], q.g); c = mix(c, uG[3], q.b); c = mix(c, uG[4], sangle);
+  // Écusson cousu sur le dos de la main, lisible depuis le guidon des deux côtés
+  vec2 g = (vRep.rg - vec2(0.3, 0.5)) * vec2(0.16, 0.12) - vec2(0.0500, 0.0); g.y *= -sign(vPos.x); float w = max(fwidth(g.x), fwidth(g.y)) + 0.00015, vu = smoothstep(0.30, 0.55, vRep.b);
   #define BANDE(x, a, b) (smoothstep((a) - w, (a) + w, x) * (1.0 - smoothstep((b) - w, (b) + w, x)))
-  float haut = smoothstep(0.10, 0.30, dessus), H = 0.0; vec3 c = mix(uG[1], uG[0], smoothstep(-0.25, 0.0, dessus));
-  // Empiècements : renfort des phalanges à nervures, liserés, plis des doigts, dos ajouré, patte de serrage
-  float renfort = BANDE(g.x, 0.064, 0.088) * smoothstep(0.26, 0.40, dessus); c = mix(c, uG[2], renfort); H += renfort * (0.0011 + 0.0007 * smoothstep(0.2, 0.8, abs(fract(g.y / 0.0085) - 0.5) * 2.0)); float lis = BANDE(g.x, 0.0585, 0.0620) * smoothstep(0.30, 0.42, dessus); c = mix(c, uG[3], lis); H += lis * 0.0004;
-  float doigt = smoothstep(0.094, 0.098, g.x) * haut, pli = smoothstep(0.30, 0.44, abs(fract(g.x / 0.0135) - 0.5)); c = mix(c, uG[1], doigt * pli * 0.75); H -= doigt * pli * 0.0009; c = mix(c, uG[2], doigt * (1.0 - smoothstep(0.10, 0.16, abs(fract(g.x / 0.0135) - 0.5))) * 0.55);
-  float maille = BANDE(g.x, -0.004, 0.056) * smoothstep(0.05, 0.25, dessus), trou = smoothstep(0.36, 0.18, length(fract(vec2(g.x, g.y + 0.5 * mod(floor(g.x / 0.0042), 2.0) * 0.0042) / 0.0042) - 0.5)); c *= 1.0 - maille * trou * 0.55 * fin; H -= maille * trou * 0.00035 * fin;
-  float patte = BANDE(g.x, -0.0190, -0.0050); c = mix(c, uG[4], patte); H += patte * 0.0012; float couture = max(BANDE(abs(g.x - 0.0905), 0.0, 0.0006), BANDE(abs(g.x + 0.0030), 0.0, 0.0006)) * step(0.35, fract(g.y / 0.0036)); c = mix(c, uG[4] * 0.7, couture * haut * fin * 0.8); H += couture * 0.0004 * fin;
-  if (uEmbleme < 0.5) { float e = BANDE(g.x, 0.016, 0.047) * smoothstep(0.42, 0.50, dessus); c = mix(c, vec3(0.80), e * BANDE(g.y, -0.0285, 0.0285)); H += e * BANDE(g.y, -0.0285, 0.0285) * 0.0007; float e2 = BANDE(g.x, 0.018, 0.045) * smoothstep(0.42, 0.50, dessus); c = mix(c, vec3(0.012, 0.094, 0.480), e2 * BANDE(g.y, 0.0095, 0.0265)); c = mix(c, vec3(0.62, 0.014, 0.020), e2 * BANDE(g.y, -0.0265, -0.0085)); }
-  else if (uEmbleme < 1.5) { vec2 q = (g - vec2(0.0300, 0.0)) / 0.0190; float r = length(q), l = (1.0 - smoothstep(1.0 - w * 60.0, 1.0 + w * 60.0, r)) * smoothstep(0.36, 0.48, dessus), mers = bn(vec3(q * 2.3 + 4.0, 1.0)) * 0.6 + bn(vec3(q * 6.0, 5.0)) * 0.4; vec3 lune = mix(vec3(0.72, 0.030, 0.022), vec3(0.13, 0.004, 0.006), smoothstep(0.34, 0.66, mers)) * (0.45 + 0.75 * smoothstep(-0.9, 0.8, q.x - q.y * 0.4)); c = mix(c, lune, l); H += l * 0.0006; float halo = smoothstep(1.42, 1.0, r) * step(1.0, r) * smoothstep(0.36, 0.48, dessus); c += vec3(0.30, 0.006, 0.008) * halo * 0.6; } // lune de sang
-  float tissu = sin(g.x * 5600.0) * sin(g.y * 5600.0), grain = bn(vPos * 210.0); c *= (0.90 + 0.10 * tissu * fin) * (0.84 + 0.30 * grain); H += tissu * 0.00010 * fin + bn(vPos * 90.0) * 0.0009; float sale = smoothstep(0.56, 0.86, bn(vPos * 48.0) * 0.65 + grain * 0.35) * uBoue * 0.55; c = mix(c, uTerreVelo * 0.9, sale); diffuseColor.rgb = c * mix(0.26, 1.0, pow(ao, 1.35)); gHaut = H; gSale = sale; }`,
-  W_ = `{ float a = vMain.x, w = fwidth(a) + 0.002, ang = atan(vRep.g - 0.5, vRep.r - 0.5) / 3.14159, ao = clamp(vRep.b, 0.0, 1.0), fin = 1.0 - smoothstep(0.0015, 0.0075, fwidth(a));
-  #define BANDE2(x, p, q) (smoothstep((p) - w, (p) + w, x) * (1.0 - smoothstep((q) - w, (q) + w, x)))
-  float z = a + 0.075 * abs(mod(ang * 3.0 + 9.0, 2.0) - 1.0), z2 = a - 0.10 * abs(mod(ang * 2.0 + 9.0, 2.0) - 1.0); vec3 c = mix(uM[0], uM[3], smoothstep(0.95, 0.55, a) * 0.55); c = mix(c, uM[1], 1.0 - smoothstep(0.46 - w, 0.46 + w, z)); c = mix(c, uM[2], BANDE2(z, 0.46, 0.505)); c = mix(c, uM[1], BANDE2(z, 0.60, 0.64) + BANDE2(z, 0.68, 0.70)); c = mix(c, uM[2], BANDE2(z2, 0.74, 0.765)); c = mix(c, uM[1], smoothstep(0.93 - w, 0.93 + w, a)); c = mix(c, uM[2], BANDE2(a, 0.965, 0.978)); c = mix(c, uM[1], smoothstep(0.3, 0.6, vMain.y));
-  // Maille technique, plis du tissu, poignet côtelé
-  float maille = sin(a * 900.0 + ang * 3.0) * sin(ang * 210.0), plis = bn(vec3(vPos.x * 30.0, vPos.y * 24.0, vPos.z * 30.0)) * 0.7 + bn(vPos * 85.0) * 0.3, cote = BANDE2(a, 0.93, 1.05) * abs(sin(ang * 90.0)); c *= (0.91 + 0.09 * maille * fin) * (0.80 + 0.36 * plis); float H = plis * 0.0052 + maille * 0.00012 * fin + cote * 0.0009; float sale = smoothstep(0.60, 0.88, bn(vPos * 36.0) * 0.6 + bn(vPos * 140.0) * 0.4) * uBoue * 0.5; c = mix(c, uTerreVelo, sale); diffuseColor.rgb = c * mix(0.34, 1.0, pow(ao, 1.2)); gHaut = H; gSale = sale; }`;
+  if (uEmbleme < 0.5) { float e = BANDE(g.x, -0.0125, 0.0125) * vu, ourlet = BANDE(g.x, -0.0112, 0.0112) * vu; c = mix(c, vec3(0.80), e * BANDE(g.y, -0.0225, 0.0225)); c = mix(c, vec3(0.012, 0.094, 0.480), ourlet * BANDE(g.y, -0.0212, -0.0072)); c = mix(c, vec3(0.62, 0.014, 0.020), ourlet * BANDE(g.y, 0.0072, 0.0212)); }
+  else if (uEmbleme < 1.5) { vec2 r2 = g / 0.0165; float r = length(r2), l = (1.0 - smoothstep(1.0 - w * 60.0, 1.0 + w * 60.0, r)) * vu, mers = bn(vec3(r2 * 2.3 + 4.0, 1.0)) * 0.6 + bn(vec3(r2 * 6.0, 5.0)) * 0.4; vec3 lune = mix(vec3(0.72, 0.030, 0.022), vec3(0.13, 0.004, 0.006), smoothstep(0.34, 0.66, mers)) * (0.45 + 0.75 * smoothstep(-0.9, 0.8, r2.x - r2.y * 0.4)); c = mix(c, lune, l); c += vec3(0.18, 0.004, 0.005) * smoothstep(1.42, 1.0, r) * step(1.0, r) * vu; } // lune de sang
+  c *= 0.86 + 0.26 * grain; float sale = smoothstep(0.56, 0.86, bn(vPos * 48.0) * 0.65 + grain * 0.35) * uBoue * 0.5; c = mix(c, uTerreVelo * 0.9, sale * (1.0 - peau * 0.6)); c = mix(c, vec3(0.50, 0.255, 0.155) * (0.88 + 0.24 * grain), peau * (1.0 - sale * 0.4)); diffuseColor.rgb = c * mix(0.24, 1.0, pow(ao, 1.25)); gRug = mix(mix(mix(0.90, 0.72, q.r), 0.46, max(q.g - sangle, 0.0)), 0.50, peau); gSale = sale; }`,
+  W_ = `{ vec4 q = texture2D(tBrasC, vMain), k = texture2D(tBrasN, vMain); float ao = k.b, grain = bn(vPos * 85.0); vec3 c = mix(uM[0], uM[3], q.b * 0.85); c = mix(c, uM[1], q.r); c = mix(c, uM[2], q.g);
+  c *= 0.88 + 0.22 * grain; float sale = smoothstep(0.60, 0.88, bn(vPos * 36.0) * 0.6 + grain * 0.4) * uBoue * 0.5; c = mix(c, uTerreVelo, sale); diffuseColor.rgb = c * mix(0.30, 1.0, pow(ao, 1.15)); gRug = 0.88; gSale = sale; }`;
 class q_ {
   constructor() {
     this.racine = new en();
@@ -28783,13 +29029,15 @@ class q_ {
       uBoue: { value: 0.55 },
       uTerreVelo: { value: new He(0.16, 0.1, 0.065) },
       tNom: { value: null },
+      tBrasN: { value: null },
+      tBrasC: { value: null },
     }),
       (this.m = {}));
   }
-  async charger(e) {
-    const t = await vl('cockpit', e),
+  async charger(e, r) {
+    const [t, tn, tc] = await Promise.all([vl('cockpit', e), r('bras_relief'), r('bras_teintes')]),
       n = t.scene;
-    n.updateMatrixWorld(!0);
+    ((this.u.tBrasN.value = tn), (this.u.tBrasC.value = tc), n.updateMatrixWorld(!0));
     const i = (this.n = {});
     (n.traverse((a) => {
       i[a.name] = a;
@@ -28868,13 +29116,13 @@ attribute vec4 color; varying vec3 vPos, vRep, vNorm; ${n ? 'varying vec2 vMain;
             .replace(
               '#include <begin_vertex>',
               `#include <begin_vertex>
-vPos = position; vRep = color.rgb; vNorm = normal; ${n ? 'vMain = vec2(uv.x, 1.0 - uv.y);' : ''}`,
+vPos = position; vRep = color.rgb; vNorm = normal; ${n ? 'vMain = uv;' : ''}`,
             )),
           (a.fragmentShader = a.fragmentShader
             .replace(
               '#include <common>',
               `#include <common>
-varying vec3 vPos, vRep, vNorm; ${n ? 'varying vec2 vMain;' : ''} uniform vec3 uG[5], uM[4], uTerreVelo, uFilet; uniform float uEmbleme, uBoue; uniform sampler2D tNom; float gHaut = 0.0, gSale = 0.0, gRaye = 0.0;`,
+varying vec3 vPos, vRep, vNorm; ${n ? 'varying vec2 vMain;' : ''} uniform vec3 uG[5], uM[4], uTerreVelo, uFilet; uniform float uEmbleme, uBoue; uniform sampler2D tNom; ${n ? 'uniform sampler2D tBrasN, tBrasC; float gRug = 0.9;' : ''} float gHaut = 0.0, gSale = 0.0, gRaye = 0.0;`,
             )
             .replace('void main() {', `${H_}void main() {`)
             .replace(
@@ -28886,7 +29134,7 @@ ${o}`,
             .replace(
               '#include <roughnessmap_fragment>',
               `#include <roughnessmap_fragment>
-roughnessFactor = clamp(mix(roughnessFactor + gRaye * 0.25, 0.96, gSale), 0.04, 1.0);`,
+roughnessFactor = clamp(mix(${n ? 'gRug' : 'roughnessFactor + gRaye * 0.25'}, 0.96, gSale), 0.04, 1.0);`,
             )
             .replace(
               '#include <metalnessmap_fragment>',
@@ -28895,7 +29143,9 @@ metalnessFactor *= 1.0 - gSale;`,
             )
             .replace(
               '#include <normal_fragment_maps>',
-              `#include <normal_fragment_maps>
+              n
+                ? `{ vec2 r = (texture2D(tBrasN, vMain).rg * 2.0 - 1.0) * ${t === 'manche' ? '0.62' : '0.9'}; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); vec2 s0 = dFdx(vMain), s1 = dFdy(vMain); vec3 T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); normal = d > 0.0 ? normalize((T * r.x + B * r.y) * inversesqrt(d) + normal * sqrt(max(0.02, 1.0 - dot(r, r)))) : normal; }`
+                : `#include <normal_fragment_maps>
 normal = bosse(normal, gHaut, 1.0);`,
             )
             .replace('#include <dithering_fragment>', '#include <dithering_fragment>' + z_)));
@@ -29913,14 +30163,14 @@ class ny {
     }
     this.sautMax = Math.max(this.sautMax, n);
     let s = Th(n),
-      a = ty.find(([c]) => n >= c)[1];
+      a = trad(ty.find(([c]) => n >= c)[1]);
     const o = [];
-    (i > 0.33 && n > 0.55 && ((s += 160 * Pe(i, 0.2, 0.5)), (a = n > 1.1 ? 'Grand whip' : 'Whip')),
-      this.parfait && ((s += 90), o.push('détente parfaite')),
-      n > 0.7 && e.choc < 3.2 && ((s += 60), o.push('réception de velours')),
-      this.piste.a(this.piste.fete, t.s) > 0.45 && n > 0.55 && ((s *= 1.4), o.push('le public adore')),
+    (i > 0.33 && n > 0.55 && ((s += 160 * Pe(i, 0.2, 0.5)), (a = trad(n > 1.1 ? 'Grand whip' : 'Whip'))),
+      this.parfait && ((s += 90), o.push(trad('détente parfaite'))),
+      n > 0.7 && e.choc < 3.2 && ((s += 60), o.push(trad('réception de velours'))),
+      this.piste.a(this.piste.fete, t.s) > 0.45 && n > 0.55 && ((s *= 1.4), o.push(trad('le public adore'))),
       (this.parfait = !1),
-      this.gagner(a, s, o.slice(0, 2).join(', ')));
+      this.gagner(a, s, suite(o.slice(0, 2))));
   }
   avancer(e, t) {
     if (t.chute) return;
@@ -29934,15 +30184,15 @@ class ny {
         : this.virage > 0 &&
           (this.virage > 0.8 &&
             this.gagner(
-              this.appui > 1.25 ? 'Virage avalé' : 'Beau virage',
+              trad(this.appui > 1.25 ? 'Virage avalé' : 'Beau virage'),
               40 + 45 * Math.min(2, this.virage) * this.appui,
             ),
           (this.virage = this.appui = 0)),
       this.piste.a(this.piste.pierres, t.s) > 0.45 && t.avant > 9
         ? (this.pierre += t.avant * e)
-        : (this.pierre > 22 && t.avant > 9 && this.gagner('Pierrier avalé', 50 + this.pierre),
+        : (this.pierre > 22 && t.avant > 9 && this.gagner(trad('Pierrier avalé'), 50 + this.pierre),
           (this.pierre = 0)),
-      t.vitesse * 3.6 >= this.palier && (this.gagner(`${this.palier} km/h`, this.palier), (this.palier += 5)),
+      t.vitesse * 3.6 >= this.palier && (this.gagner(trad('{0} km/h', this.palier), this.palier), (this.palier += 5)),
       !this.obstacles)
     )
       return;
@@ -29964,7 +30214,7 @@ class ny {
             d < 1.05 &&
               t.avant > 9 &&
               this.gagner(
-                c.h > 3 ? 'Au ras du tronc' : 'Au ras du rocher',
+                trad(c.h > 3 ? 'Au ras du tronc' : 'Au ras du rocher'),
                 40 + 70 * je((1.05 - d) / 0.6, 0, 1),
               )));
     }
@@ -30147,7 +30397,7 @@ async function oy(r) {
     (Zi = new M_(Nt, Ma, kn)),
     await Rs(),
     await Promise.all([
-      Yn.charger(Cn),
+      Yn.charger(Cn, Rh),
       Hs.charger(Cn, Rh),
       ...['piste', 'cailloux', 'foret', 'roche'].flatMap((t) =>
         ['coul', 'nor'].map((n) => Rh(`${t}_${n}`, { srgb: n === 'coul', sol: !0 })),
@@ -30165,9 +30415,11 @@ async function oy(r) {
     (Dt.shadow.normalBias = 0.04),
     Ht.add(Dt, Dt.target, Yn.racine, an.mottes),
     (Yn.racine.visible = !1),
+    Yn.racine.traverse((t) => (t.rang = 0)),
     ay(),
     vy(),
     Ar(),
+    reprendre(),
     addEventListener('resize', Ar),
     addEventListener('blur', () => G.mode === 'course' && !G.course && La(!0)),
     document.addEventListener(
@@ -30251,7 +30503,7 @@ let Da = null;
 const cy = (r) => {
     Da = r;
     for (const e of document.querySelectorAll('[data-action="accueil"]'))
-      e.textContent = r ? 'Retour au salon' : 'Autre lieu';
+      e.textContent = trad(r ? 'Retour au salon' : 'Autre lieu');
   },
   ly = () => {
     ['course', 'compte'].includes(G.mode) && ((G.mode = 'arrivee'), (G.apres = 0));
@@ -30286,7 +30538,7 @@ async function fy(r, e) {
   const t = ++Ah,
     n = () => t !== Ah,
     i = qc[r];
-  (e(0.72, 'La piste se dessine'), ur.demander(r));
+  (e(0.72, trad('La piste se dessine')), ur.demander(r));
   const s = D_(Lt, Cn, i);
   s.catch(() => {});
   let a = null,
@@ -30332,7 +30584,7 @@ async function fy(r, e) {
     (Nt.tPierres.value = Cx(Xe)),
     (Nt.uLong.value = 1 / Xe.longueurTotale),
     await Rs(),
-    e(0.8, 'Les arbres prennent place'),
+    e(0.8, trad('Les arbres prennent place')),
     Hs.planter(Xe, f, c.foret),
     Ht.add(Hs.groupe),
     await Rs(),
@@ -30347,7 +30599,7 @@ async function fy(r, e) {
     dy(i), Yn.habiller(i.tenue ?? fi.tenue), be = new wf(Xe, Fi, i.niveau), bi.raz(), an.vider?.();
     !a || o < a.debut;
   )
-    if ((e(0.84 + 0.12 * (a ? o / a.debut : 0), 'La montagne sort de la brume'), await h(), n())) return;
+    if ((e(0.84 + 0.12 * (a ? o / a.debut : 0), trad('La montagne sort de la brume')), await h(), n())) return;
   const g = (b) => (b.genre === 'gazon' ? Zi : Li).ajouter(b);
   for (; u.length;) g(u.shift());
   (ui('sol du départ'),
@@ -30357,7 +30609,7 @@ async function fy(r, e) {
     await Hf(9e3, Promise.all([Lt.compileAsync(Ht, At), ...Gt.passes().map((b) => Lt.compileAsync(b, At))])),
     !n() &&
       (ui('programmes'),
-      e(0.97, 'Dernier coup d’œil au vélo'),
+      e(0.97, trad('Dernier coup d’œil au vélo')),
       await gy(),
       !n() &&
         ((G.monde = !0),
@@ -30511,7 +30763,7 @@ function by() {
       propre: !window.__jeu?.triche,
     }),
     Et.ovation(),
-    St.annoncer(n && e ? 'Record battu' : 'Arrivée', 1.4),
+    St.annoncer(trad(n && e ? 'Record battu' : 'Arrivée'), 1.4),
     setTimeout(() => {
       G.mode === 'arrivee' &&
         (St.mode('arrivee', G.lieu),
@@ -30523,13 +30775,11 @@ function La(r) {
     if (
       ((G.pause = r),
       wr(),
-      (Kt('#pause h2').textContent = G.course ? 'La course continue' : 'Pause'),
+      (Kt('#pause h2').textContent = trad(G.course ? 'La course continue' : 'Pause')),
       (Kt('#pause [data-action="recommencer"]').hidden = !!G.course),
-      (Kt('#pause [data-action="accueil"]').textContent = G.course
-        ? 'Quitter la course'
-        : Da
-          ? 'Retour au salon'
-          : 'Autre lieu'),
+      (Kt('#pause [data-action="accueil"]').textContent = trad(
+        G.course ? 'Quitter la course' : Da ? 'Retour au salon' : 'Autre lieu',
+      )),
       (Kt('#pause').hidden = !r),
       ka(),
       r)
@@ -30594,7 +30844,7 @@ function Vf() {
       Et.figure(r.n, r.points >= 300),
       (be.souffle = Math.min(1, (be.souffle ?? 1) + Qi.souffle)),
       be.epuise && be.souffle > 0.28 && (be.epuise = !1),
-      /public/.test(r.plus) && Et.public()),
+      r.plus.includes(trad('le public adore')) && Et.public()),
       r.type === 'encaisse' && (St.encaisse(r.points, Pn.total), r.n > 2 && Et.encaisse()),
       r.type === 'perdu' && St.perdu(r.points));
   St.chaine(Pn);
@@ -30626,7 +30876,7 @@ function yy() {
         G.chutes++,
         (Gt.flash = 0.18),
         an.gerbe(be, 1.2),
-        G.mode === 'course' && St.annoncer(Dh[(G.chutes - 1) % Dh.length], 1.15));
+        G.mode === 'course' && St.annoncer(trad(Dh[(G.chutes - 1) % Dh.length]), 1.15));
     }
     r.type === 'retour' && (bi.raz(), (Gt.first = !0), (G.fondu = 0), (xi.x = 1e9));
   }
@@ -30672,7 +30922,7 @@ function Wf(r) {
     (n !== G.bip && n > 0 && n < 4 && ((G.bip = n), St.annoncer(String(n), 0.75, 'compte'), Et.bip(!1)),
       G.compte <= 0 &&
         ((G.mode = 'course'),
-        St.annoncer('Hop', 0.7, 'compte'),
+        St.annoncer(trad('Hop'), 0.7, 'compte'),
         Et.bip(!0),
         be.poser(Xe.depart + (t?.grille[0] ?? 0), 2.5, t?.grille[1] ?? 0)));
   }
@@ -30697,7 +30947,7 @@ function Wf(r) {
         a = G.record?.inters[s],
         o = a !== void 0 ? G.t - a : null;
       (G.inters.push(G.t),
-        St.annoncer(o === null ? ['Premier tiers', 'Deuxième tiers'][s] : nd(o), 1.5),
+        St.annoncer(o === null ? trad(['Premier tiers', 'Deuxième tiers'][s]) : nd(o), 1.5),
         Et.inter(o === null || o <= 0));
     }
     (Pn.avancer(r, be), St.course(G.t, be, G.ecart), My(), be.s >= Xe.arrivee && by());
@@ -30766,7 +31016,11 @@ function Ml(r, e) {
     Zi.suivre(c, e),
     Tn.suivre(o));
   const l = Math.hypot(xi.x - c.x, xi.z - c.z) > 24;
-  if (Hs.suivre(c, da, l) || l) {
+  const vert = Math.tan((At.fov * Math.PI) / 360),
+    champ = Math.atan2(vert * At.aspect, Math.max(0.12, Math.hypot(da.x, da.z) - vert * Math.abs(da.y)));
+  const rempli = Hs.suivre(c, da, l, champ);
+  if (l || (rempli && (Math.hypot(xi.x - c.x, xi.y - c.y, xi.z - c.z) > 9 || (xi.dir?.dot(da) ?? 0) < 0.88))) {
+    (xi.dir ??= new A()).copy(da);
     const f = yt.dir,
       d = Dt.target.position,
       g = 100 / Dt.shadow.mapSize.x;
@@ -30780,6 +31034,7 @@ function Ml(r, e) {
       Dt.position.copy(d).addScaledVector(f, 200),
       Dt.updateMatrixWorld(),
       Dt.target.updateMatrixWorld(),
+      l && (Lt.shadowMap.brusque = !0),
       (Lt.shadowMap.needsUpdate = !0));
   }
   const h = Math.min(1.15, Pe(n, 4, 20) + s * 0.22);
@@ -30823,18 +31078,78 @@ function qf(r) {
   const t = je(e, 0.001, G.course ? 0.5 : 0.05);
   (Wf(t) && (Ml(r / 1e3, Math.min(t, 0.05)), G.complet && Ry(e)), Uf());
 }
-const gn = { n: 0, somme: 0, avant: 0, essais: 0 };
+// Automatic quality: from the finest to the lightest. f = sharpness, m = edge smoothing samples, s = lighter effects,
+// au = the frame time (ms) above which it is worth going to this notch: the last ones only if the game really drags
+const CRANS = [
+    { f: 1, m: 4 },
+    { f: 1, m: 2 },
+    { f: 0.87, m: 2 },
+    { f: 0.76, m: 2 },
+    { f: 0.76, m: 2, s: 1, au: 23 },
+    { f: 0.64, m: 2, s: 1, au: 26 },
+    { f: 0.52, m: 2, s: 1, au: 31 },
+    { f: 0.42, m: 2, s: 1, au: 40 },
+  ],
+  gn = { t: [], depuis: 0, cran: 0, bon: 0, avant: 0, essais: 0, fini: !1, aise: 0, montees: 0 },
+  CLE = 'tramontane-cran';
+function cranner(r) {
+  const e = CRANS[(gn.cran = Math.max(0, Math.min(CRANS.length - 1, r)))];
+  ((G.finesse = e.f), (gn.t.length = 0), (gn.pause = 6));
+  Gt.scene.samples !== e.m && ((Gt.scene.samples = e.m), Gt.scene.dispose());
+  Ar();
+}
+function retenir() {
+  if (gn.retenu === gn.cran) return;
+  gn.retenu = gn.cran;
+  try {
+    localStorage.setItem(CLE, JSON.stringify([gn.cran, innerWidth * innerHeight * devicePixelRatio ** 2]));
+  } catch {}
+}
+function reprendre() {
+  try {
+    const [r, e] = JSON.parse(localStorage.getItem(CLE)),
+      t = innerWidth * innerHeight * devicePixelRatio ** 2;
+    // same screen: start near what suited last time, one notch better in case the computer was busy
+    r > 0 && t > e * 0.8 && cranner((gn.bon = r - 1));
+  } catch {}
+}
 function Ry(r) {
-  if (r > 0.2 || gn.essais > 2 || ((gn.somme += r), ++gn.n < 36)) return;
-  const e = gn.somme / gn.n;
-  if (((gn.n = gn.somme = 0), gn.avant && e > gn.avant * 0.95)) {
-    ((G.finesse = Math.min(1, G.finesse + 0.13)), gn.essais++, (gn.avant = 0), Ar());
+  if (gn.fini || r > 1.5 || document.hidden) return;
+  if (gn.pause > 0) return void gn.pause--;
+  gn.t.push(r * 1e3);
+  const e = gn.t.length;
+  let t = 0;
+  for (const c of gn.t) t += c;
+  if (e < 8 || (e < 40 && t < 1500)) return;
+  const n = gn.t.sort((c, l) => c - l)[e >> 1],
+    i = Ls.periode * 1180;
+  gn.t.length = 0;
+  if (gn.avant) {
+    // did the last notch help?
+    if (n > gn.avant * 0.95) {
+      if (++gn.essais > 1) return ((gn.fini = !0), (gn.avant = 0), cranner(gn.bon), retenir());
+    } else ((gn.bon = gn.cran), (gn.essais = 0));
+    gn.avant = 0;
+  }
+  if (n <= i) {
+    ((gn.bon = gn.cran), (gn.essais = 0));
+    if (gn.monte) ((gn.monte = !1), retenir());
+    // comfortable for a good while: try one notch better, twice at most
+    if (gn.cran && gn.montees < 2 && (gn.aise += t) > 25e3)
+      ((gn.aise = 0), gn.montees++, (gn.monte = !0), cranner(gn.cran - 1));
+    else gn.aise > 2e3 && gn.aise < 5e3 && retenir();
     return;
   }
-  ((gn.avant = 0), e > Ls.periode * 1.18 && G.finesse > 0.5 && ((gn.avant = e), (G.finesse -= 0.13), Ar()));
+  gn.aise = 0;
+  if (gn.monte) return ((gn.monte = !1), (gn.montees = 9), cranner(gn.cran + 1));
+  const s = n / i,
+    a = gn.cran + (s > 3 ? 3 : s > 1.7 ? 2 : 1);
+  let o = Math.min(a, CRANS.length - 1);
+  for (; o > gn.cran && (CRANS[o].au ?? 0) > n;) o--;
+  o > gn.cran ? ((gn.avant = n), cranner(o)) : retenir();
 }
 function Cy() {
-  const r = G.finesse < 0.8 || zn.leger;
+  const r = !!CRANS[gn.cran].s || !!zn.leger;
   if (r === !!G.sobre) return;
   ((G.sobre = r), (Zi.part = kn ? 0.38 : r ? 0.45 : 1));
   const e = r || kn ? 2048 : 3072;
@@ -30924,6 +31239,11 @@ const Ly = Object.freeze(
       preparerRivaux: kf,
       stopper: ly,
       surRetour: cy,
+      // for riders other than you: same trail, same physics, but they leave the tapes alone
+      piste: () => Xe,
+      obstacles: () => ({ pres: (e, t, n) => Fi.pres(e, t, n, []) }),
+      velo: () =>
+        new wf(Xe, { pres: (e, t, n, i) => Fi.pres(e, t, n, i), coupe: () => null }, qc[G.lieu].niveau),
     },
     Symbol.toStringTag,
     { value: 'Module' },

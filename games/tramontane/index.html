@@ -13,7 +13,8 @@
   
   <script type="module" crossorigin src="./assets/jeu-B6rSYFbL.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/jeu-iyVNIftb.css">
-<style>#voir, #a-voir, [data-facon="ligne"], [data-facon="amis"] { display:none!important; }</style>
+  <link rel="stylesheet" href="./assets/langue.css">
+<style>#voir, #a-voir, button[data-facon="ligne"], button[data-facon="amis"] { display:none!important; } #facon > div { grid-template-columns: repeat(2, 1fr); }</style>
 </head>
 <body data-mode="chargement">
   <canvas id="jeu" aria-label="Vue depuis le vélo"></canvas>
@@ -24,9 +25,11 @@
     <button id="voir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5v-6.2h5.6v6.2M9.2 20.5V8.5h5.6v12M15.4 20.5v-4.4H21v4.4M12 2.4l.9 1.9 2 .2-1.5 1.4.4 2.1-1.8-1-1.8 1 .4-2.1-1.5-1.4 2-.2z"/></svg><span>Classement</span></button>
     <button id="ouvrir-carnet" type="button"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M20 5L5 15L11 28L17 25V52H47V25L53 28L59 15L44 5C41 11 23 11 20 5Z"/></svg><span>Carnet</span></button>
     <button id="son" type="button" aria-pressed="true" aria-label="Son"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="corps" d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z"/><path class="ondes" d="M15.6 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="barre" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button id="langue" type="button" aria-label="Langue" aria-haspopup="true" aria-expanded="false" aria-controls="langues"><b></b></button><div id="langues" hidden></div>
     <header><h1 class="titre">Tramontane</h1><div id="souffle"></div><p class="devise">Le vent descend de la montagne. Toi aussi.</p></header>
     <div id="facon"><div role="group" aria-label="Façon de jouer">
       <button type="button" data-facon="seul" aria-pressed="true"><svg viewBox="0 0 40 26" aria-hidden="true"><use href="#un-pilote" x="8"/></svg><span>Seul</span></button>
+      <button type="button" data-facon="course" aria-pressed="false"><svg viewBox="0 0 56 26" aria-hidden="true"><use href="#un-pilote" x="0" opacity=".55"/><use href="#un-pilote" x="15" opacity=".78"/><use href="#un-pilote" x="31"/></svg><span>Course</span></button>
       <button type="button" data-facon="ligne" aria-pressed="false"><svg viewBox="0 0 56 26" aria-hidden="true"><use href="#un-pilote" x="0" opacity=".55"/><use href="#un-pilote" x="15" opacity=".78"/><use href="#un-pilote" x="31"/></svg><span>En ligne</span><i id="presents" hidden></i></button>
       <button type="button" data-facon="amis" aria-pressed="false"><svg viewBox="0 0 40 26" aria-hidden="true"><use href="#un-pilote" x="0" opacity=".7"/><use href="#un-pilote" x="16"/></svg><span>Entre amis</span></button></div>
       <form id="a-code" hidden><input id="code" maxlength="8" placeholder="Code reçu" aria-label="Code d’une course" autocomplete="off" autocapitalize="characters" spellcheck="false"><button aria-label="Rejoindre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M12 5L19 12L12 19"/></svg></button></form></div>
@@ -40,7 +43,7 @@
         <div><dt><kbd class="large">Espace</kbd></dt><dd>tenir, puis lâcher pour sauter</dd></div>
       </dl>
       <p id="aide-pouce">À gauche, tourne. À droite, sprinte, freine, ou tiens le saut puis lâche.</p>
-      <p class="signature">Créé par <a data-source="https://freudix.games/" target="_blank" rel="noopener">freudix.games</a></p>
+      <p class="signature"><span>Créé par</span> <a data-source="https://freudix.games/" target="_blank" rel="noopener">freudix.games</a></p>
     </footer>
   </section>
 
@@ -96,7 +99,7 @@
     <p id="c-vide" hidden>Personne n’a encore laissé son temps ici. La première place est à prendre.</p>
     <ol id="c-liste"></ol>
     <form id="c-form" class="inscrire"><label for="c-nom">Ton nom, pour y entrer</label><div><input id="c-nom" name="nom" maxlength="16" autocomplete="nickname" spellcheck="false" required><button id="c-ok">Valider</button></div></form>
-    <p id="c-qui" hidden>Tu cours sous le nom de <b id="c-moi"></b>. <button type="button" id="c-changer">Changer</button></p>
+    <p id="c-qui" hidden><span>Tu cours sous le nom de</span> <b id="c-moi"></b>. <button type="button" id="c-changer">Changer</button></p>
     <p id="c-note" class="note" role="status"></p>
   </div></section>
 
