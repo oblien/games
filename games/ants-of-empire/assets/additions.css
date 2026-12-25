@@ -1,0 +1,1035 @@
+/* Styles added after the original build: prices, squads, selection box, building
+   help, finger-sized buttons and Arabic. Loaded after the main stylesheet. */
+
+/* ---- Prices under every button ---- */
+.price {
+  display: flex;
+  justify-content: center;
+  gap: 0.36em;
+  font: 700 0.84em/1 var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #e9d3a4;
+  white-space: nowrap;
+}
+.price b {
+  display: flex;
+  align-items: center;
+  gap: 0.12em;
+}
+.price img,
+.cmd .price img {
+  width: 1.08em;
+  height: 1.08em;
+  border-radius: 50%;
+  filter: none;
+}
+.price b.red {
+  color: #ff8f78 !important;
+}
+#orders .cmd {
+  gap: 0.34em;
+}
+#orders .cmd[data-item] {
+  width: auto;
+  min-width: calc(var(--cell) + 0.4em);
+  padding: 0 0.12em;
+}
+.cmd.basic svg {
+  width: 52%;
+  height: 52%;
+}
+
+/* ---- Selecting part of the army ---- */
+#hud #groupKeys {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-bottom: 0.45em;
+}
+#hud #groupKeys:empty {
+  display: none;
+}
+#hud #groupKeys button {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  aspect-ratio: auto;
+  min-width: 3.4em;
+  min-height: 2.1em;
+  padding: 0 0.6em;
+  border-radius: 4px;
+  font: 700 0.98em/1 var(--text);
+  color: #ffefb9;
+}
+#hud #groupKeys small {
+  color: #9fe3c9;
+  font-size: 0.9em;
+}
+.boxer {
+  display: grid;
+  place-items: center;
+  color: #ffe6ab;
+}
+.boxer svg {
+  width: 72%;
+  height: 72%;
+}
+#hud:has(#prompt [data-act='reset']) .boxer:active {
+  background: #29442f;
+}
+
+/* ---- Where to build ---- */
+@media (min-width: 556px) {
+  #hud #prompt:not(:empty) {
+    top: calc(var(--offset) + 4.1em);
+    bottom: auto;
+  }
+}
+#prompt:not(:empty) {
+  z-index: 3;
+}
+#prompt span b {
+  color: #ffdf95;
+  font-family: var(--title);
+  margin-inline-end: 0.35em;
+}
+#prompt small {
+  display: block;
+  color: #8ff0bd;
+  font-size: 0.86em;
+  margin-top: 0.15em;
+}
+#hud #prompt .yes {
+  text-shadow: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: #0c2416;
+  font-weight: 700;
+  background: linear-gradient(#a5f5c4, #4cbf86);
+  border-radius: 5px;
+  padding: 0.5em 0.8em;
+}
+
+/* A line of fence shows its price on the button */
+#prompt .yes .price {
+  color: #0c2416;
+  font-size: 1em;
+}
+#prompt .yes .price b.red {
+  color: #a11c06 !important;
+}
+#messages button.tip {
+  background: linear-gradient(270deg, #12402cf2, #0f3324e0);
+  border: 1px solid #7fe0a9;
+  border-radius: 5px;
+  color: #dcffe9;
+  padding: 0.55em 0.8em;
+  cursor: pointer;
+}
+
+/* ---- Time to the next attack ---- */
+#raid[hidden] {
+  display: none;
+}
+.objective #raid {
+  font-size: 0.89em;
+  color: #ffd9c4;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.objective #raid.soon {
+  color: #ff9b80;
+}
+
+/* ---- Four colonies: one button for every rival, crossed out when it has fallen ---- */
+#rivals {
+  display: flex;
+  gap: 2px;
+}
+#rivals[hidden] {
+  display: none;
+}
+#rivals button {
+  padding: 0.3em 0.5em;
+  background: none;
+}
+#rivals i {
+  position: relative;
+  width: 0.92em;
+  height: 0.92em;
+  margin: 0.15em;
+  transform: rotate(45deg);
+  background: var(--team);
+  border: 1.5px solid #fff1bc;
+  box-shadow: 0 0 5px #000;
+}
+/* Your ally */
+#rivals .friend {
+  margin-inline-end: 0.7em;
+}
+#rivals .friend i {
+  transform: none;
+  border-radius: 50%;
+  border-color: #59f4d2;
+}
+#rivals .out i {
+  opacity: 0.6;
+  background: linear-gradient(#5d5b50, #5d5b50 40%, #fff1bc 40%, #fff1bc 60%, #5d5b50 60%);
+}
+/* Room for the start button on short screens */
+@media (max-height: 600px) {
+  .setup .players + .diffnote {
+    display: none;
+  }
+  .setup h3 {
+    margin-top: 6px;
+  }
+  .setup .choices button {
+    padding: 8px 0;
+  }
+  .setup p.diffnote {
+    margin: 4px 0;
+  }
+}
+@media (max-height: 480px) {
+  .setup .maps button img {
+    height: 10vh;
+  }
+  .setup h3 {
+    margin-top: 2px;
+  }
+  .setup .choices button {
+    padding: 5px 0;
+  }
+}
+.stats[style] > small {
+  color: var(--team);
+}
+.objective #claim.red {
+  color: var(--team);
+}
+
+/* ---- Fingers need about 44 pixels ---- */
+@media (max-width: 555px) {
+  #hud {
+    --box: 178px;
+    --cell: 46px;
+  }
+  .objective {
+    display: flex !important;
+    top: calc(var(--offset) + 98px);
+    font-size: 14px;
+  }
+  .objective > :not(#raid) {
+    display: none;
+  }
+  #hud #utility .round {
+    width: 44px;
+    height: 44px;
+  }
+  .status button {
+    min-height: 44px;
+  }
+  #hud .status {
+    height: 46px;
+  }
+  #hud .power,
+  #hud #ageBar .era {
+    width: 46px;
+    height: 46px;
+  }
+  #hud #ageBar .era {
+    justify-content: center;
+    padding: 0;
+  }
+  #hud .quick {
+    width: 44px;
+    height: 44px;
+  }
+  #hud #shortcuts {
+    gap: 6px;
+  }
+  #hud #idle {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    min-height: 34px;
+  }
+  #hud #controls {
+    position: absolute;
+  }
+  #hud #shortcuts {
+    position: relative;
+  }
+  #hud #groupKeys {
+    max-width: calc(100vw - var(--map) - var(--offset) * 5);
+  }
+  #hud #groupKeys button {
+    min-height: 40px;
+    min-width: 58px;
+    font-size: 14px;
+  }
+  #hud #detail .clear {
+    width: 40px;
+    height: 40px;
+    top: -4px;
+    inset-inline-end: -2px;
+    right: auto;
+  }
+  #hud .groupKinds button {
+    width: 34px;
+    height: 34px;
+    max-width: none;
+  }
+  #hud #training button {
+    width: 32px;
+    height: 32px;
+    max-width: none;
+  }
+  #hud #orders {
+    align-items: stretch;
+  }
+  #hud #orders .cmd {
+    justify-content: center;
+    min-width: 46px;
+  }
+  #hud .cmd small {
+    font-size: 11.5px;
+  }
+  #hud .price {
+    font-size: 11.5px;
+  }
+  #orders[data-kind='build'] {
+    display: grid;
+    grid-template: 1fr 1fr 48px / repeat(3, 1fr) 50px;
+    gap: 6px 5px;
+    padding: 4px 2px 2px;
+  }
+  #orders[data-kind='build'] .cmd[data-item] {
+    display: grid;
+    grid-template: 1fr 1fr / 34px 1fr;
+    gap: 0 4px;
+    justify-items: start;
+    background: #0a120d80;
+    border: 1px solid #7a5b2f;
+    border-radius: 5px;
+    padding: 2px;
+    overflow: hidden;
+  }
+  /* The fence protects everything else, so it gets a row of its own. */
+  #orders[data-kind='build'] .cmd[data-item='fence'] {
+    grid-column: 1 / 4;
+    grid-row: 3;
+    grid-template: 1fr / 34px auto 1fr;
+    align-items: center;
+    gap: 0 10px;
+  }
+  #orders[data-kind='build'] .cmd[data-item='fence'] > * {
+    grid-row: 1 !important;
+    align-self: center !important;
+    padding: 0 !important;
+  }
+  #hud:has(#orders[data-kind='build']) {
+    --box: 230px;
+  }
+  /* While a fence is drawn, the map needs the room. */
+  #hud:has([data-item='fence'].choosing) #controls {
+    visibility: hidden;
+  }
+  #hud:has([data-item='fence'].choosing) #compass {
+    bottom: calc(var(--offset) + 122px);
+  }
+  #orders[data-kind='build'] .cmd[data-item] > span {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 34px;
+    height: 42px;
+    box-shadow: none;
+  }
+  #orders[data-kind='build'] .cmd[data-item] small {
+    align-self: end;
+    padding-bottom: 2px;
+  }
+  #orders[data-kind='build'] .price {
+    align-self: start;
+    padding-top: 2px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  #orders[data-kind='build'] .price img {
+    width: 9px;
+    height: 9px;
+  }
+  #orders[data-kind='build'] .three img {
+    display: none;
+  }
+  #orders .cmd:not(.short) .three [data-cost='food'] {
+    color: #ff9c8a;
+  }
+  #orders .three [data-cost='leaf'] {
+    color: #a9dc76;
+  }
+  #orders .three [data-cost='amber'] {
+    color: #ffc05a;
+  }
+  #hud #orders .cmd ~ .upgrade {
+    bottom: calc(100% + 64px);
+  }
+  #hud .groupKinds small {
+    font: 700 12px var(--text);
+  }
+  #orders[data-kind='build'] .cmd.choosing {
+    background: #20462f;
+    border-color: #9fe3a9;
+  }
+  #orders[data-kind='build'] .basic {
+    grid-column: 4;
+    --cell: 30px;
+  }
+  #orders[data-kind='build'] .basic small {
+    font-size: 10.5px;
+  }
+  #orders[data-kind='build'] [data-act='order'] {
+    grid-row: 1;
+  }
+  #orders[data-kind='build'] [data-act='stop'] {
+    grid-row: 2;
+  }
+  #hud #prompt:not(:empty) {
+    bottom: calc(var(--offset) + var(--box) + 112px);
+    width: calc(100vw - 20px);
+    max-width: 420px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  #hud:has([data-item='fence'].choosing) #prompt:not(:empty) {
+    bottom: var(--offset);
+  }
+  #hud #prompt span {
+    flex: 1 1 100%;
+  }
+  #hud #prompt button {
+    flex: 1;
+    min-height: 44px;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+    border: 1px solid #a07c43;
+    border-radius: 5px;
+  }
+}
+/* A phone lying on its side */
+@media (max-height: 480px) and (min-width: 556px) {
+  #hud {
+    --scale: 0.66px;
+    --cell: 40px;
+    --box: 88px;
+    --map: 84px;
+  }
+  #hud .quick,
+  #hud #utility .round,
+  #hud .power {
+    width: 40px;
+    height: 40px;
+  }
+  #hud #detail {
+    width: 128px;
+  }
+  #hud #orders .cmd {
+    min-width: 42px;
+  }
+  #hud .cmd small,
+  #hud .price {
+    font-size: 10px;
+  }
+  #hud .price img {
+    display: none;
+  }
+  #hud:has([data-item='fence'].choosing) #controls {
+    visibility: hidden;
+  }
+  #hud .objective {
+    display: flex;
+    font-size: 12px;
+  }
+  .objective > :not(#raid) {
+    display: none;
+  }
+  #hud #detail .clear {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ---- Arabic ---- */
+:root:lang(ar) {
+  --text: 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, sans-serif;
+  --title: 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, sans-serif;
+}
+/* Arabic letters join up, so extra space between them breaks the words. */
+:root:lang(ar) *:not([lang='en'], [lang='en'] *) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+:root:lang(ar) [lang='en'] {
+  direction: ltr;
+}
+[dir='rtl'] .menu {
+  direction: ltr;
+}
+[dir='rtl'] .menu .action,
+[dir='rtl'] .menu .subtitle {
+  direction: rtl;
+}
+.subtitle {
+  margin: 0 0 0.5em;
+  font: 700 1.5rem/1.2 var(--title);
+  color: #f0cf8c;
+  text-shadow: 0 2px 6px #000;
+}
+.languages [lang='ar'] {
+  font-family: 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, sans-serif;
+}
+/* Numbers keep their own direction. */
+#hitpoints,
+#time,
+#pop,
+#speed,
+.price b {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] #shortcuts {
+  margin: 0 0 0.47em auto;
+}
+[dir='rtl'] .objective button,
+[dir='rtl'] #idle {
+  background: linear-gradient(270deg, #090f0ad9 0%, #0d1209aa 76%, transparent);
+  padding: 0.26em 0.54em 0.26em 2.2em;
+}
+[dir='rtl'] #idle {
+  background: #241c0dde;
+  padding: 0.23em 0.61em;
+}
+[dir='rtl'] #messages button {
+  background: linear-gradient(90deg, #0d150de8, #0f180eb5 80%, transparent);
+  padding: 0.3em 2em 0.3em 0.6em;
+}
+[dir='rtl'] #messages button.alert {
+  background: linear-gradient(90deg, #4a1102f5, #471904c9 80%, transparent);
+}
+[dir='rtl'] #detail {
+  padding: 0 0.27em 0 0.85em;
+}
+[dir='rtl'] #orders {
+  padding: 0.25em 1em 0.25em 0.6em;
+}
+[dir='rtl'] #ageBar .era {
+  padding: 0 0.45em 0 1em;
+}
+[dir='rtl'] #pop {
+  width: 2.8em;
+  text-align: center;
+}
+:root:lang(ar) .diffnote {
+  font-style: normal;
+}
+#hud #orders[data-kind=''] {
+  align-items: center;
+}
+#orders[data-kind=''] p {
+  margin-inline-start: 0.8em;
+}
+/* Very small phones */
+@media (max-width: 350px) {
+  #hud .quick,
+  #hud .power,
+  #hud #ageBar .era {
+    width: 36px;
+    height: 36px;
+  }
+  #hud #shortcuts,
+  #hud #ageBar {
+    gap: 4px;
+  }
+  #orders[data-kind='build'] .cmd[data-item] {
+    grid-template-columns: 24px 1fr;
+  }
+  #orders[data-kind='build'] .cmd[data-item='fence'] {
+    grid-template-columns: 24px auto 1fr;
+  }
+  #orders[data-kind='build'] .cmd[data-item] > span {
+    width: 24px;
+    height: 30px;
+  }
+  #orders[data-kind='build'] .cmd[data-item] small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #orders[data-kind='build'] .price img {
+    display: none;
+  }
+  #orders[data-kind='build'] .price [data-cost='food'] {
+    color: #ff9c8a;
+  }
+  #orders[data-kind='build'] .price [data-cost='leaf'] {
+    color: #a9dc76;
+  }
+  #orders[data-kind='build'] .price [data-cost='amber'] {
+    color: #ffc05a;
+  }
+  #hud #prompt small {
+    display: none;
+  }
+  #hud #prompt:not(:empty) {
+    padding: 5px 8px;
+    gap: 5px;
+  }
+}
+/* A phone hides this line, but not for your ally */
+.stats.friend > small {
+  display: block;
+}
+
+/* Inside ONVO the full screen button belongs to ONVO. */
+.noFull [data-act='full'] {
+  display: none;
+}
+
+/* ---- Playing with friends ---- */
+#link {
+  position: fixed;
+  z-index: 4; /* behind an open menu */
+  left: 50%;
+  top: 31%;
+  transform: translate(-50%);
+  width: max-content;
+  max-width: min(90vw, 460px);
+  padding: 9px 16px;
+  border: 1px solid #b0864b;
+  box-shadow:
+    0 0 0 2px #22190d,
+    0 4px 14px #000a;
+  background: var(--panel);
+  color: #ffdf95;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+  pointer-events: none;
+}
+#link[hidden] {
+  display: none;
+}
+.steps {
+  margin: 14px auto;
+  padding-inline-start: 1.5em;
+  max-width: 420px;
+  text-align: start;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.steps ::marker {
+  color: var(--gold);
+  font: 700 0.95em var(--title);
+}
+.panel p.warn {
+  color: #ffb59e;
+}
+.seats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.seats > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.seats.four {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.seats em {
+  color: var(--gold);
+  font: 600 13px var(--title);
+}
+.seats .seat {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 7px 12px;
+  text-align: start;
+  background: #100e09b8;
+  color: #f0e1c0;
+  border: 1px solid #835d32;
+  box-shadow: inset 0 0 0 2px #131308;
+}
+.seat i,
+.crew i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  transform: rotate(45deg);
+  background: var(--team);
+  border: 1.5px solid #fff1bc;
+  box-shadow: 0 0 6px #000;
+}
+.seat span {
+  min-width: 0;
+}
+/* Who plays which colony, in the menu of a battle. */
+.crew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+}
+.crew span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.crew i {
+  width: 11px;
+  height: 11px;
+}
+/* A low screen has room for one line and the buttons. */
+@media (max-height: 400px) {
+  .crew {
+    flex-wrap: nowrap;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .crew span {
+    min-width: 0;
+  }
+  .crew bdi {
+    max-width: 7.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .crew + p {
+    display: none;
+  }
+}
+.seat b,
+.seat small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat b {
+  font: 700 15px var(--title);
+}
+.seat small {
+  font-size: 14px;
+  line-height: 1.3;
+  color: #ffe9b8;
+}
+.seat.bot small {
+  color: #a8b89d;
+}
+.seat.me {
+  border-color: #f4d18c;
+  background: linear-gradient(#3a7157, #16352a);
+  box-shadow:
+    0 0 0 1px #af864b,
+    inset 0 0 0 2px #183425;
+}
+.seats .seat:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.seat.bot:not(:disabled):hover {
+  border-color: #f4d18c;
+  background: #2a2a19;
+}
+.room .choices button:disabled,
+.room .maps button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.room .choices button[aria-pressed='false']:disabled,
+.room .maps button[aria-pressed='false']:disabled {
+  opacity: 0.45;
+}
+.room .maps button img {
+  height: 9vh;
+  aspect-ratio: auto;
+}
+.room .maps button span {
+  padding: 7px 1px;
+}
+/* Always in sight, also when the rest has to be scrolled. */
+.setup .stay,
+.room .pair {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 8px;
+  padding: 10px 0 16px;
+  background: linear-gradient(transparent, #1a1f16 9px, #10140c);
+  mask: linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent);
+}
+.setup .panelInner,
+.room .panelInner:has(.pair) {
+  padding-bottom: 0;
+}
+.room p.diffnote:empty {
+  display: none;
+}
+.room .pair .action,
+.room .pair .primary {
+  margin: 0;
+  max-width: none;
+}
+@media (max-width: 555px) {
+  .seats:has(> div) {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .seats > div {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+  .seats .seat {
+    gap: 9px;
+    padding: 6px 8px;
+  }
+  .seat b,
+  .seat small {
+    white-space: normal;
+  }
+  .seat b {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .seat small {
+    font-size: 12.5px;
+  }
+}
+@media (max-height: 480px) {
+  .seats {
+    margin: 4px 0 0;
+  }
+  .seats .seat {
+    min-height: 44px;
+    padding: 3px 10px;
+  }
+  .steps {
+    margin: 4px auto;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+
+/* ---- ONVO's bar above the game ---- */
+/* A player can let it float. Then uncover() in index-….js sets these lengths, and the pages
+   begin below the bar. Otherwise the bar has a place of its own and they are 0. */
+#hud,
+.menu {
+  inset: var(--onvo-top, 0px) var(--onvo-right, 0px) var(--onvo-bottom, 0px) var(--onvo-left, 0px);
+}
+#modal {
+  padding: calc(10px + var(--onvo-top, 0px)) calc(10px + var(--onvo-right, 0px)) calc(10px + var(--onvo-bottom, 0px)) calc(10px + var(--onvo-left, 0px));
+}
+.panel {
+  max-height: calc(100dvh - 26px - var(--onvo-top, 0px) - var(--onvo-bottom, 0px));
+}
+.panelInner {
+  max-height: calc(100dvh - 40px - var(--onvo-top, 0px) - var(--onvo-bottom, 0px));
+}
+@media (orientation: portrait) {
+  .tutorial {
+    top: calc(clamp(54px, 9vh, 88px) + var(--onvo-top, 0px));
+  }
+}
+
+/* ---- A phone held sideways ---- */
+/* The browser's bar and ONVO's bar take a lot of the height, so the buttons of the menu
+   become wider than the name of the game instead of breaking into two lines. */
+@media (max-height: 400px) and (orientation: landscape) {
+  .mast nav {
+    --wide: max(100%, 206px);
+    width: var(--wide);
+    margin-left: calc((100% - var(--wide)) / 2);
+  }
+  .mast .action {
+    white-space: nowrap;
+  }
+  [dir='rtl'] .mast {
+    --w: min(30vw, 42vh);
+  }
+  .mast .subtitle {
+    margin: 0 0 0.2em;
+    font-size: 5.6vh;
+    white-space: nowrap;
+  }
+  .mast .action i {
+    left: 11px;
+  }
+  .mast .action i:last-child {
+    left: auto;
+    right: 11px;
+  }
+}
+
+/* "Back to the Room" is longer than the other names of the big button. */
+.mast .primary[data-act='friends'] {
+  font-size: min(16px, 7cqi);
+}
+
+/* ---- Waiting for players ---- */
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 4px 0 10px;
+}
+.waiting img {
+  width: 52px;
+  animation: waiting 1.4s ease-in-out infinite alternate;
+}
+.waiting p {
+  margin: 0;
+  text-align: start;
+}
+.waiting b {
+  display: block;
+  font: 700 21px/1.25 var(--title);
+  color: #ffe6ae;
+}
+.waiting small {
+  font-size: 16px;
+  color: #d9ceb0;
+}
+@keyframes waiting {
+  from {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+}
+.seat.waits {
+  border-style: dashed;
+}
+.seat.waits b {
+  color: #cbbf9d;
+  animation: waiting 1.4s ease-in-out infinite alternate;
+}
+/* Somebody is here: the line and the button light up. */
+.panel p.ready {
+  margin: 0 0 10px;
+  padding: 9px 14px;
+  font: 700 18px/1.3 var(--title);
+  color: #eafff3;
+  background: linear-gradient(90deg, transparent, #1c6b4bd9 18% 82%, transparent);
+}
+.room .action:disabled {
+  filter: grayscale(0.85) brightness(0.62);
+  cursor: default;
+}
+.room .action.lit {
+  animation: lit 0.9s ease-in-out infinite alternate;
+}
+@keyframes lit {
+  to {
+    filter: brightness(1.55) drop-shadow(0 0 13px #7dffc4b0);
+  }
+}
+.room .pair.last {
+  margin-top: 0;
+  padding-top: 0;
+}
+.room .pair:has(+ .last) {
+  position: static;
+  padding-bottom: 8px;
+  mask: none;
+}
+.myname {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0;
+  color: var(--gold);
+  font: 600 15px var(--title);
+}
+.myname input {
+  width: min(250px, 56vw);
+  padding: 8px 12px;
+  font: 700 17px var(--text);
+  color: #fff4d6;
+  background: #0b0d08;
+  border: 1px solid #a47a45;
+  border-radius: 3px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.myname input::placeholder {
+  color: #9c9273;
+}
+@media (max-height: 480px) {
+  .waiting {
+    margin: 0 0 4px;
+  }
+  .waiting img {
+    width: 34px;
+  }
+  .waiting b {
+    font-size: 17px;
+  }
+  .myname {
+    margin: 5px 0;
+  }
+  .myname input {
+    padding: 4px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting img,
+  .seat.waits b,
+  .room .action.lit {
+    animation: none;
+  }
+}
+
+/* ---- The names of the others, in a battle with friends ---- */
+.objective > #rivals.named {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: min(46vw, 24em);
+}
+#rivals.named button {
+  padding: 0.25em 0.7em 0.25em 0.4em;
+  background: #0d1209b8;
+}
+#rivals b {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--team) 45%, #fff);
+}
+#rivals .out b {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+/* Another person attacks: nobody should miss that. */
+#messages button.alert.person {
+  font-size: 1.22em;
+  padding-block: 0.5em;
+  border-block: 1px solid #ff9562;
+  max-width: 48vw;
+}

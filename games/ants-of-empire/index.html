@@ -10,10 +10,29 @@
       name="description"
       content="A miniature world at war. Build a forest kingdom, command your colony and defend the queen in this 3D real-time strategy game."
     />
-    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
-    <link rel="preload" as="image" href="/art/kingdom.webp" />
-    <script type="module" crossorigin src="/assets/index-Cm8bdb08.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DhBCVCUz.css">
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="preload" as="image" href="art/kingdom.webp" />
+    <script>
+      // ONVO looks for OnvoGame when it starts a game with friends, and passes on what the
+      // other players send. It also tells how much its bar covers and whether its sound switch
+      // is on. All of it waits here until the game takes it: see meet() in
+      // assets/index-Cm8bdb08.js. On an ordinary page nobody calls this.
+      (() => {
+        const post = (window.onvoMail = { mail: [], mounted: false, hear: (...m) => post.mail.push(m) }),
+          tell = (what) => (...m) => void post.hear(what, ...m);
+        window.OnvoGame = {
+          mount: () => (
+            (post.mounted = true),
+            { event: tell('event'), change: tell('change'), roomDataChanged: tell('data'), viewport: tell('viewport'), sound: tell('sound') }
+          ),
+        };
+      })();
+    </script>
+    <script type="module" crossorigin src="assets/index-Cm8bdb08.js"></script>
+    <script type="module" crossorigin src="assets/game-DLOMsln0.js"></script>
+    <link rel="stylesheet" crossorigin href="assets/index-DhBCVCUz.css">
+    <link rel="stylesheet" crossorigin href="assets/additions.css">
+    <link rel="stylesheet" crossorigin href="assets/game-CGEu8UjL.css">
   </head>
   <body>
     <main id="world" hidden>
@@ -27,6 +46,7 @@
       <div class="menu"></div>
     </main>
     <div id="modal" hidden></div>
+    <div id="link" role="status" hidden></div>
     <div id="notice" role="status" hidden></div>
     <div id="tip" hidden></div>
   </body>

@@ -4,8 +4,8 @@
   font-display: swap;
   font-weight: 600;
   src:
-    url(/assets/cinzel-latin-600-normal-Dd5YO2UX.woff2) format('woff2'),
-    url(/assets/cinzel-latin-600-normal-CH_LB4su.woff) format('woff');
+    url(cinzel-latin-600-normal-Dd5YO2UX.woff2) format('woff2'),
+    url(cinzel-latin-600-normal-CH_LB4su.woff) format('woff');
 }
 @font-face {
   font-family: Cinzel;
@@ -13,8 +13,8 @@
   font-display: swap;
   font-weight: 700;
   src:
-    url(/assets/cinzel-latin-700-normal-Dkw14w9r.woff2) format('woff2'),
-    url(/assets/cinzel-latin-700-normal-C-gK7hA8.woff) format('woff');
+    url(cinzel-latin-700-normal-Dkw14w9r.woff2) format('woff2'),
+    url(cinzel-latin-700-normal-C-gK7hA8.woff) format('woff');
 }
 @font-face {
   font-family: Alegreya;
@@ -22,8 +22,8 @@
   font-display: swap;
   font-weight: 500;
   src:
-    url(/assets/alegreya-latin-500-normal-C25lLdV_.woff2) format('woff2'),
-    url(/assets/alegreya-latin-500-normal-B7TqNLeg.woff) format('woff');
+    url(alegreya-latin-500-normal-C25lLdV_.woff2) format('woff2'),
+    url(alegreya-latin-500-normal-B7TqNLeg.woff) format('woff');
 }
 @font-face {
   font-family: Alegreya;
@@ -31,8 +31,8 @@
   font-display: swap;
   font-weight: 700;
   src:
-    url(/assets/alegreya-latin-700-normal-Vpz_43wJ.woff2) format('woff2'),
-    url(/assets/alegreya-latin-700-normal-BS7r-qZs.woff) format('woff');
+    url(alegreya-latin-700-normal-Vpz_43wJ.woff2) format('woff2'),
+    url(alegreya-latin-700-normal-BS7r-qZs.woff) format('woff');
 }
 * {
   box-sizing: border-box;
@@ -138,7 +138,7 @@ img {
   background:
     linear-gradient(90deg, rgba(4, 10, 5, 0.25), rgba(4, 10, 5, 0.07) 28%, transparent 55%),
     linear-gradient(0deg, #06090190, transparent 17%),
-    url(/art/kingdom.webp) 53% 45% / cover;
+    url(../art/kingdom.webp) 53% 45% / cover;
 }
 .pollen {
   pointer-events: none;
@@ -559,7 +559,7 @@ nav {
 }
 .panel .round {
   position: absolute;
-  right: 11px;
+  inset-inline-end: 11px;
   top: 11px;
   width: 32px;
   height: 32px;
@@ -775,7 +775,7 @@ nav {
   padding: 7px 3px;
 }
 .tier-stats > div + div {
-  border-left: 1px solid #73532e;
+  border-inline-start: 1px solid #73532e;
 }
 .tier-stats b {
   font-family: var(--title);
@@ -821,7 +821,7 @@ nav {
   display: flex;
   align-items: center;
   gap: 15px;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 .guideItem img {
@@ -871,7 +871,7 @@ input[type='checkbox'] {
 }
 output {
   width: 1.7em;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .finalicon img {
@@ -883,7 +883,17 @@ output {
 .loading .ant {
   width: 48px;
   margin: 20px auto;
-  animation: pulse 1s infinite alternate;
+  /* Only transform keeps moving while the forest is being built. */
+  animation: scurry 0.9s infinite alternate ease-in-out;
+  will-change: transform;
+}
+@keyframes scurry {
+  from {
+    transform: translateX(-46px) rotate(-7deg);
+  }
+  to {
+    transform: translateX(46px) rotate(7deg);
+  }
 }
 @keyframes pulse {
   to {
@@ -955,7 +965,7 @@ kbd {
   .vista {
     background:
       linear-gradient(0deg, #081007 5%, #0b160cef 23%, #08100873 50%, transparent 72%),
-      url(/art/kingdom.webp) 73% top/auto 74% no-repeat;
+      url(../art/kingdom.webp) 73% top/auto 74% no-repeat;
   }
   .tools {
     top: 12px;
@@ -1172,7 +1182,7 @@ kbd {
 }
 .resource + .resource,
 .status button + button {
-  border-left: 1px solid #080902;
+  border-inline-start: 1px solid #080902;
   box-shadow: -1px 0 #896338;
 }
 .resource img {
@@ -1205,7 +1215,7 @@ kbd {
 }
 #pop {
   width: 2.16em;
-  text-align: right;
+  text-align: end;
 }
 #utility {
   gap: 0.52em;
@@ -1232,7 +1242,7 @@ kbd {
 #time {
   font-size: 1.16em;
   width: 2.6em;
-  text-align: right;
+  text-align: end;
 }
 #speed {
   color: var(--gold);
@@ -1318,7 +1328,7 @@ kbd {
 #messages {
   position: absolute;
   top: calc(var(--offset) + 3.65em);
-  left: var(--offset);
+  inset-inline-start: var(--offset);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1347,8 +1357,8 @@ kbd {
   color: #ffe098;
 }
 #messages {
-  left: auto;
-  right: var(--offset);
+  inset-inline-start: auto;
+  inset-inline-end: var(--offset);
   align-items: flex-end;
   top: calc(var(--offset) + 3.58em);
 }
@@ -1357,7 +1367,7 @@ kbd {
   padding: 0.3em 0.6em 0.3em 2em;
   animation: enter 0.2s;
   max-width: 35vw;
-  text-align: right;
+  text-align: end;
 }
 #messages button.alert {
   background: linear-gradient(270deg, #4a1102f5, #471904c9 80%, transparent);
@@ -1368,7 +1378,7 @@ kbd {
 }
 #groupKeys {
   position: absolute;
-  left: var(--offset);
+  inset-inline-start: var(--offset);
   top: calc(var(--offset) + 8.7em);
   display: flex;
   gap: 0.25em;
@@ -1383,7 +1393,7 @@ kbd {
 #controls {
   position: absolute;
   bottom: var(--offset);
-  left: var(--offset);
+  inset-inline-start: var(--offset);
   max-width: calc(100vw - var(--map) - var(--offset) * 6);
 }
 #shortcuts {
@@ -1413,7 +1423,7 @@ kbd {
 .quick b:not(:empty) {
   position: absolute;
   bottom: -0.12em;
-  right: -0.26em;
+  inset-inline-end: -0.26em;
   font: 700 0.9em/1.1 var(--text);
   font-variant-numeric: lining-nums tabular-nums;
   width: 1.65em;
@@ -1435,7 +1445,7 @@ kbd {
   display: inline-block;
   font-variant-numeric: lining-nums tabular-nums;
   width: 2ch;
-  text-align: right;
+  text-align: end;
 }
 .dock {
   display: flex;
@@ -1457,7 +1467,7 @@ kbd {
 }
 #detail .clear {
   position: absolute;
-  right: 0.25em;
+  inset-inline-end: 0.25em;
   top: 0;
   width: 1.2em;
   height: 1.2em;
@@ -1519,7 +1529,7 @@ kbd {
 }
 .life i {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 1px;
   bottom: 1px;
   background: linear-gradient(#63936a, #266448 55%, #1d442f);
@@ -1572,7 +1582,7 @@ kbd {
 #training i {
   position: absolute;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   height: 3px;
   background: #ffe996;
 }
@@ -1583,7 +1593,7 @@ kbd {
 .groupKinds small {
   position: absolute;
   bottom: -0.1em;
-  right: 0;
+  inset-inline-end: 0;
   font: 700 0.75em var(--title);
   background: #161409a8;
   color: #fff;
@@ -1594,7 +1604,7 @@ kbd {
   align-items: center;
   gap: 0.5em;
   padding: 0.25em 0.6em 0.25em 1em;
-  border-left: 1px solid #8a6130;
+  border-inline-start: 1px solid #8a6130;
   box-shadow: -1px 0 #060803;
 }
 #orders p {
@@ -1635,7 +1645,7 @@ kbd {
 }
 .cmd kbd {
   position: absolute;
-  right: -2px;
+  inset-inline-end: -2px;
   bottom: -2px;
   font: 700 0.72em/1.1 var(--title);
   min-width: 1.3em;
@@ -1687,7 +1697,7 @@ kbd {
 }
 #compass {
   position: absolute;
-  right: var(--offset);
+  inset-inline-end: var(--offset);
   bottom: var(--offset);
   display: flex;
   align-items: flex-end;
@@ -1806,7 +1816,7 @@ kbd {
     width: 16.5em;
   }
   #orders {
-    padding-left: 0.6em;
+    padding-inline-start: 0.6em;
     gap: 0.43em;
   }
   .portrait {
@@ -1854,11 +1864,11 @@ kbd {
   }
   #detail .clear {
     top: -0.29em;
-    right: 0;
+    inset-inline-end: 0;
   }
   #orders {
     gap: 0.23em;
-    padding-right: 0.22em;
+    padding-inline-end: 0.22em;
   }
   .cmd small {
     font-size: 0.86em;
@@ -1884,7 +1894,7 @@ kbd {
     --cell: 36px;
   }
   #ageBar {
-    left: 0;
+    inset-inline-start: 0;
     transform: none;
     top: 3.85em;
   }
@@ -1921,7 +1931,7 @@ kbd {
   #detail {
     width: 100%;
     height: 52px;
-    padding-left: 4px;
+    padding-inline-start: 4px;
   }
   .portrait {
     width: 43px;
@@ -2062,7 +2072,7 @@ kbd {
 @media (max-width: 555px) {
   #hud #utility {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 3.85em;
   }
   #hud header {
@@ -2193,7 +2203,7 @@ kbd {
 }
 #lesson-index {
   color: var(--light);
-  margin-left: 0.5em;
+  margin-inline-start: 0.5em;
   letter-spacing: 0.02em;
 }
 #skip,
@@ -2205,10 +2215,10 @@ kbd {
   padding: 0 8px;
 }
 #skip {
-  margin-right: -8px;
+  margin-inline-end: -8px;
 }
 #previous {
-  margin-left: -8px;
+  margin-inline-start: -8px;
 }
 #frozen {
   color: #d2c19b;

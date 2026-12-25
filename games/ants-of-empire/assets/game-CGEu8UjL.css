@@ -3,7 +3,7 @@
 }
 .structure-tier {
   position: absolute;
-  right: -3px;
+  inset-inline-end: -3px;
   bottom: -3px;
   display: grid;
   place-items: center;
@@ -28,7 +28,7 @@
   min-height: 5.68em;
   padding: 0.42em 0.68em;
   line-height: 1.12;
-  text-align: left;
+  text-align: start;
   color: #ffefd0;
   background:
     linear-gradient(130deg, #d9ba7512, transparent 58%),
@@ -125,7 +125,7 @@
 }
 .upgrade-cost span:last-child {
   color: #e5cc98;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .upgrade-track {
   overflow: hidden;
@@ -174,7 +174,7 @@
   }
   #orders .cmd ~ .upgrade {
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     bottom: calc(100% + 50px);
     width: min(214px, calc(100vw - var(--map) - var(--offset) * 5));
     min-height: 6.25em;

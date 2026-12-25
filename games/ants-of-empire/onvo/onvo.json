@@ -1,0 +1,25 @@
+{
+  "game": "ants-of-empire",
+  "title": "Ants of Empire",
+  "description": "Lead an ant colony in a small forest kingdom. Gather food, leaves and amber, build your nest, raise an army and defend your queen behind thorn fences. Play alone against bots or online with up to three friends: one against one, two against two, or all against all with four colonies.",
+  "default_locale": "en",
+  "translations": {
+    "ar": {
+      "title": "إمبراطورية النمل",
+      "description": "قُد مستعمرة نمل في مملكة صغيرة داخل الغابة. اجمع الطعام والأوراق والعنبر، وابنِ عشك، وجهّز جيشك، واحمِ ملكتك خلف أسوار الشوك. العب وحدك ضد الكمبيوتر، أو مع أصدقائك عبر الإنترنت حتى أربعة لاعبين: واحد ضد واحد، أو اثنان ضد اثنين، أو الكل ضد الكل."
+    }
+  },
+  "languages": ["en", "ar"],
+  "category": "strategy",
+  "online": true,
+  "capacity": 4,
+  "min_players": 1,
+  "guests": true,
+  "pointer_lock": false,
+  "player": {
+    "layout": "standard",
+    "orientation": "any",
+    "room_start": "fresh",
+    "room_data": [{ "name": "copies", "write": "player" }]
+  }
+}
