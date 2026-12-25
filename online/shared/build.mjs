@@ -82,7 +82,7 @@ export async function build(options) {
     globalName: 'OnvoGame',
     platform: 'browser',
     target: 'es2022',
-    minify: true,
+    minify: !process.env.ONVO_DEBUG, // ONVO_DEBUG=1 keeps names readable for stack traces
     legalComments: 'none',
     charset: 'utf8',
     outdir: 'out',

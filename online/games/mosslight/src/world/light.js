@@ -1,181 +1,43 @@
-// Paint and light of the island. A handful of materials that all share one set of uniforms:
-//   solid   everything that stands around (boxes, trees, rocks, cars, dragons), also skinned and instanced
-//   land    the old island and the Dragon Lands: painted ground with paths, wet sand and brush strokes
-//   county  the coast: fields and the asphalt loops, drawn per pixel
-//   leaf    leaves, petals and flowers as points
-// The first three are standard Lambert materials of three: sun shadows, hemisphere light and skinning come for free. Colours are linear, post may be on.
 import * as T from 'three';
-import { noiseTexture, patchMaterial } from '../../../../shared/gfx.js';
-import { terrain, road } from '../rules/island.js';
-
-export const AREA = 432; // metres covered by the two ground textures, centred on the island
-const SHADE = 1024, BED = 512;
-
-/** GLSL that every painted surface shares. */
-const HEAD = /* glsl */ `
-  uniform sampler2D uShade, uBed, uGrain;
-  uniform vec3 uSunDir, uHaze, uHazeSun, uLampTint, breathColor, uFocus;
-  uniform vec4 uAir, lamps, breathGlow;
-  uniform float night, time;
-  vec3 toLinear(vec3 c){ return c * (c * (c * .305306 + .682171) + .012523); }
-  vec4 hazeAt(vec3 at){
-    vec3 v = at - cameraPosition; float d = length(v), x = max(0., d - uAir.x) / uAir.y;
-    float f = (1. - exp(-2.1 * x * x - .28 * x)) * uAir.z;
-    // Low ground collects mist, high places stay clear.
-    f *= mix(1., .62, smoothstep(6., 46., at.y));
-    float s = max(0., dot(v / max(d, .01), uSunDir));
-    return vec4(mix(uHaze, uHazeSun, s * s * s * .85), clamp(f, 0., 1.));
-  }`;
-
-const SURFACE = /* glsl */ `
-  varying vec4 vInk; varying vec3 vAt;` + HEAD;
-
-const LIGHT = /* glsl */ `
-  vec2 pool = texture2D(uShade, vAt.xz / ${AREA}. + .5).rg;
-  float walk = distance(vAt.xz, uFocus.xy);
-  #ifdef GROUND
-    // Beyond the real shadow map the painted one takes over. Close by it only darkens the foot of things.
-    float beyond = smoothstep(uFocus.z * .72, uFocus.z, walk);
-    outgoingLight -= reflectedLight.directDiffuse * (1. - pool.r) * beyond * .9;
-    outgoingLight -= reflectedLight.indirectDiffuse * (1. - pool.r) * .5;
-  #endif
-  if (night > .01) {
-    float reach = pool.g * smoothstep(15., 8., vAt.y);
-    outgoingLight += diffuseColor.rgb * uLampTint * reach * night * 1.5;
-    vec2 o = vAt.xz - lamps.xy; float d = dot(o, lamps.zw);
-    if (d > 1.9 && d < 34.) {
-      float across = abs(dot(o, vec2(-lamps.w, lamps.z)));
-      float spot = 1. - smoothstep(.1, 1., abs(across - .76 - .07 * d) / (.44 + .254 * d));
-      outgoingLight += night * spot * smoothstep(1.9, 2.8, d) * (1. - smoothstep(6., 34., d)) * (diffuseColor.rgb * 1.1 + .05) * vec3(1., .86, .6);
-    }
-  }
-  #ifndef GROUND
-    float shine = 1. - vInk.w;
-    if (shine > .02) {
-      float neon = step(.8, shine);
-      outgoingLight = mix(outgoingLight, diffuseColor.rgb * mix(uLampTint * 2.6, vec3(1.5), neon), mix(min(1., shine * 2.3) * night, 1., neon));
-    }
-  #endif
-  if (breathGlow.w > 0.) {
-    vec3 o = vAt - breathGlow.xyz;
-    outgoingLight += breathColor * breathGlow.w * max(0., 1. - dot(o, o) * .006) * (.25 + diffuseColor.rgb);
-  }`;
-
-const FINAL = 'vec4 veil = hazeAt(vAt); gl_FragColor.rgb = mix(gl_FragColor.rgb, veil.rgb, veil.a);';
-
-const LAND = /* glsl */ `
-  vec2 p = vAt.xz;
-  vec3 c = toLinear(vInk.rgb);
-  vec4 a = texture2D(uGrain, p * .031), b = texture2D(uGrain, p * .17 + .3), f = texture2D(uGrain, p * .61);
-  // Brush strokes: broad and soft, then a finer hatch.
-  c *= .8 + .26 * a.r + .22 * b.g;
-  c = mix(c, c * vec3(1.16, 1.08, .74), smoothstep(.45, .8, a.g));
-  c *= .93 + .14 * f.g;
-  #ifdef HOME
-    float r = texture2D(uBed, p / ${AREA}. + .5).g * 5. - 1. + (b.r - .5) * .7 + (f.g - .5) * .3;
-    float dry = smoothstep(.25, .6, vAt.y);
-    float trail = (1. - smoothstep(.72, 1.02, r)) * dry;
-    vec3 sand = mix(vec3(.80, .49, .235), vec3(.93, .66, .36), b.g) * (.84 + .3 * f.r);
-    c = mix(c, c * vec3(.62, .7, .56), (1. - smoothstep(.95, 1.5, r)) * dry * .75);
-    c = mix(c, sand, trail);
-  #endif
-  // Wet sand at the water line, blue-green depths below it.
-  float wet = 1. - smoothstep(.02, .3, vAt.y + (b.g - .5) * .16);
-  c = mix(c, c * vec3(.66, .6, .56), wet * .8);
-  c = mix(c, vec3(.02, .22, .24), 1. - smoothstep(-2.4, -.15, vAt.y));
-  diffuseColor.rgb = c;`;
-
-const COUNTY = /* glsl */ `
-  vec2 p = vAt.xz; vec3 l = vLane;
-  float r = length(p), angle = atan(p.x, p.y);
-  float loop = min(abs(l.x), abs(l.y)), spur = min(l.z, max(abs(p.x + 2.), max(68. - p.y, p.y - 89.))), dist = min(loop, spur);
-  vec4 a = texture2D(uGrain, p * .027), b = texture2D(uGrain, p * .15 + .3), f = texture2D(uGrain, p * .57);
-  float d = (a.r - .5) * .5 + (b.g - .5) * .28;
-  float v = .45 + .23 * sin(p.x * .055 + p.y * .062) + .12 * sin(p.y * .38);
-  vec3 field = mix(vec3(.052, .30, .085), vec3(.70, .72, .135), clamp(v + d - .1, 0., 1.));
-  field = mix(field, vec3(.86, .36, .055), .62 * smoothstep(0., .55, cos(angle * 4. - 3.3)) * (.6 + a.g * .7));
-  field = mix(field, vec3(.035, .27, .175), .42 * smoothstep(.22, .96, -sin(angle * 3.)));
-  // Mown stripes on the fields.
-  field *= .93 + .1 * smoothstep(-.25, .25, sin(p.x * .62 + p.y * .38 + a.r * 5.)) + .16 * (f.g - .5);
-  field = mix(field, mix(vec3(.30, .155, .105), vec3(.46, .27, .17), f.g), smoothstep(.16, .5, 1. - vSlope));
-  field = mix(mix(vec3(.82, .56, .25), vec3(.98, .74, .40), b.g), field, smoothstep(.35, 1.5, vAt.y + (b.g - .5) * .7));
-  float inside = 1. - smoothstep(4.62, 4.82, dist), center = 1. - smoothstep(.05, .14, dist);
-  float mark = step(0., sin(angle * (abs(l.x) < abs(l.y) ? 116. : 80.)));
-  if (spur < loop) mark = step(0., sin(r * .88));
-  float edge = 1. - smoothstep(.055, .13, abs(dist - 4.12));
-  float fade = smoothstep(4.66, 6., max(loop, spur)) * (1. - smoothstep(60., 130., distance(vAt, cameraPosition)));
-  vec3 tar = mix(vec3(.155, .13, .155), vec3(.085, .076, .105), .4 + .4 * cos(dist * 3.2)) * (.8 + .5 * f.g);
-  tar = mix(tar, tar * .55 + vec3(.0, .015, .03), uWet * .8);
-  tar = mix(tar, vec3(1., .56, .11), mark * center * fade);
-  tar = mix(tar, vec3(.95, .88, .72), edge * fade * .9);
-  vec3 gravel = mix(vec3(.80, .49, .20) * (.75 + .5 * f.g), field, smoothstep(5.05, 6.1, dist + d * 2.));
-  vec3 c = mix(gravel, tar, inside);
-  float wet = 1. - smoothstep(.02, .3, vAt.y + (b.g - .5) * .16);
-  c = mix(c, c * vec3(.66, .6, .56), wet * .8);
-  c = mix(c, vec3(.02, .22, .24), 1. - smoothstep(-2.4, -.15, vAt.y));
-  diffuseColor.rgb = c;`;
-
-/** Which share of the leaves a tree shows at a distance. The shader makes the remaining ones larger. */
-export const leafShare = (d, density = 1) => {
-  const x = Math.min(1, Math.max(0, (d - 12) / 88));
-  return density * (1 - 0.84 * x * x * (3 - 2 * x));
-};
+import { terrain, random, clamp } from '../rules/island.js';
 
 export function lighting() {
-  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
-  let ctx = null;
-  if (canvas) {
-    canvas.width = canvas.height = SHADE;
-    ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#f00';
-    ctx.fillRect(0, 0, SHADE, SHADE);
-    ctx.setTransform(SHADE / AREA, 0, 0, SHADE / AREA, SHADE / 2, SHADE / 2);
-  }
-  const shade = canvas ? new T.CanvasTexture(canvas) : new T.Texture();
-  shade.flipY = false;
-  shade.generateMipmaps = false;
-  shade.minFilter = shade.magFilter = T.LinearFilter;
-  function spot(x, z, rx, rz, turn, stops, mode) {
-    if (!ctx || Math.hypot(x, z) > AREA) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 2048;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 2048, 2048);
+  ctx.setTransform(2048 / 432, 0, 0, 2048 / 432, 1024, 1024);
+  const shadows = new T.CanvasTexture(canvas);
+  shadows.flipY = false;
+  function shadow(x, z, rx, rz = rx, alpha = 0.72, direction = 0.7) {
     ctx.save();
-    ctx.globalCompositeOperation = mode;
     ctx.translate(x, z);
-    ctx.rotate(turn);
+    ctx.rotate(direction);
     ctx.scale(rx, rz);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    for (const [at, c] of stops) g.addColorStop(at, c);
+    g.addColorStop(0, 'rgba(0,0,0,' + alpha + ')');
+    g.addColorStop(0.76, 'rgba(0,0,0,' + alpha * 0.83 + ')');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
-  // Soft dark patch under a thing: contact close by, its whole shadow far away.
-  const shadow = (x, z, rx, rz = rx, alpha = 0.7, turn = 0) => {
-    spot(x, z, rx, rz, turn, [[0, `rgba(0,0,0,${alpha})`], [0.55, `rgba(0,0,0,${alpha * 0.7})`], [1, 'rgba(0,0,0,0)']], 'source-over');
-    shade.dirty = true;
-  };
-  /** Warm light on the ground at night. */
-  const lamp = (x, z, r = 6, power = 0.9) => {
-    spot(x, z, r, r, 0, [[0, `rgba(0,${Math.round(255 * power)},0,1)`], [0.35, `rgba(0,${Math.round(120 * power)},0,1)`], [1, 'rgba(0,0,0,1)']], 'lighter');
-    shade.dirty = true;
-  };
-
-  // Height of the sea bed and distance to the footpaths. Filled in slices by bake().
-  const bytes = new Uint8Array(BED * BED * 2), bed = new T.DataTexture(bytes, BED, BED, T.RGFormat);
-  bed.minFilter = bed.magFilter = T.LinearFilter;
-  bed.unpackAlignment = 1;
-  function* bake() {
-    for (let j = 0; j < BED; j++) {
-      const z = ((j + 0.5) / BED - 0.5) * AREA;
-      for (let i = 0; i < BED; i++) {
-        const x = ((i + 0.5) / BED - 0.5) * AREA, r = Math.hypot(x, z), k = (j * BED + i) * 2;
-        bytes[k] = r > 206 ? 0 : Math.min(255, Math.max(0, (terrain(x, z) + 4) * 31.875));
-        bytes[k + 1] = r > 66 ? 255 : Math.min(255, Math.max(0, (road(x, z) + 1) * 51));
-      }
-      if (j % 8 === 7) yield;
-    }
-    bed.needsUpdate = true;
+  const rng = random(827);
+  const bytes = new Uint8Array(512 * 512 * 4);
+  for (let i = 0; i < 512 * 512; i++) {
+    const h = terrain((i % 512) / 4 - 64, Math.floor(i / 512) / 4 - 64);
+    bytes[i * 4] = rng() * 255;
+    bytes[i * 4 + 1] = clamp(h + 4, 0, 8) * 31.875;
+    bytes[i * 4 + 2] = rng() * 255;
+    const u = ((i % 512) - 256) * 0.84375,
+      v = (Math.floor(i / 512) - 256) * 0.84375;
+    bytes[i * 4 + 3] = Math.hypot(u, v) > 65 ? clamp(terrain(u, v) + 4, 0, 8) * 31.875 : 0;
   }
-
+  const noise = new T.DataTexture(bytes, 512, 512);
+  noise.wrapS = noise.wrapT = T.RepeatWrapping;
+  noise.minFilter = noise.magFilter = T.LinearFilter;
+  noise.needsUpdate = true;
   const uniforms = {
     lamps: { value: new T.Vector4() },
     breathGlow: { value: new T.Vector4() },
@@ -183,109 +45,255 @@ export function lighting() {
     aurora: { value: 0 },
     time: { value: 0 },
     pixelScale: { value: 700 },
+    shadow: { value: shadows },
+    noiseMap: { value: noise },
     lightAll: { value: 0 },
     night: { value: 0 },
-    uShade: { value: shade },
-    uBed: { value: bed },
-    uGrain: { value: noiseTexture() },
-    uSunDir: { value: new T.Vector3(-0.5, 0.4, -0.8).normalize() },
-    uSun: { value: new T.Color(1, 0.9, 0.7) }, // colour times strength over pi, for shaders without three's lights
-    uSkyLight: { value: new T.Color(0.4, 0.5, 0.7) },
-    uSoilLight: { value: new T.Color(0.3, 0.3, 0.2) },
-    uHaze: { value: new T.Color(0.6, 0.8, 0.9) },
-    uHazeSun: { value: new T.Color(1, 0.8, 0.6) },
-    uLampTint: { value: new T.Color(1, 0.55, 0.2) },
-    uAir: { value: new T.Vector4(60, 320, 0.96, 0) }, // clear distance, depth, strength
-    uFocus: { value: new T.Vector3(0, 0, 35) }, // x, z of the player, radius of the real shadows
-    uWind: { value: new T.Vector3(0.6, 0.8, 1) },
-    uWet: { value: 0 },
-    uLeaf: { value: 1 }, // share of leaves the quality level allows
-    uFlash: { value: 0 }, // the lighthouse makes all grass flash
+    dusk: { value: 0 },
   };
-
-  function surface(kind, defines, color, extra = {}) {
-    const m = new T.MeshLambertMaterial({ side: T.DoubleSide, fog: false });
-    m.name = 'island ' + kind;
-    m.defines = { ...m.defines, ...defines };
-    patchMaterial(m, 'island-' + kind, {
+  const common = `
+   varying vec3 world;
+   varying vec3 colorInk;
+   varying float depth;
+   uniform sampler2D noiseMap;
+   uniform sampler2D shadow;
+   uniform float pixelScale;
+   uniform float time;
+   uniform float lightAll;
+   uniform float night;uniform float dusk;
+   uniform vec4 lamps;
+   uniform vec4 breathGlow;uniform vec3 breathColor;
+   uniform float aurora;
+ `;
+  const vs =
+    common +
+    `
+   attribute vec3 ink;
+   #ifdef LEAF
+   attribute float diameter;
+   varying float radius;
+   #endif
+   void main(){
+     world=(modelMatrix*vec4(position,1.)).xyz;
+     colorInk=ink;
+     #ifdef LEAF
+       radius=diameter;
+       world.x+=.048*sin(1.38*time+world.x*.83+world.z*.41);
+       world.z+=.038*cos(time+world.y+world.x);
+     #endif
+     #ifdef GRASS
+       float wind=sin(world.z*.75+world.x*.33+time*1.52)*.09;
+       world.x+=wind*step(.42,colorInk.g);
+     #endif
+     vec4 mv=viewMatrix*vec4(world,1.);
+     depth=-mv.z;
+     gl_Position=projectionMatrix*mv;
+     #ifdef LEAF
+     gl_PointSize=clamp(pixelScale*diameter/max(.1,depth),.65,68.);
+     #endif
+   }
+ `;
+  const air = `
+   vec3 sunDirection(){ return normalize(mix(vec3(-.53,.39,-.91),vec3(.82,.19,-.53),dusk)); }
+   float n(vec2 p){return texture2D(noiseMap,p/512.).r;}
+   float lightAt(vec2 xz){
+     return texture2D(shadow,xz/432.+.5).r;
+   }
+   vec3 grade(vec3 col){
+     vec3 dir=normalize(world-cameraPosition);
+     float sunDot=max(0.,dot(dir,sunDirection()));
+     float rim=pow(sunDot,9.);
+     float air=1.-exp(-.0068*max(depth-6.,0.)-.000041*depth*depth);
+     vec3 haze=mix(vec3(.71,.889,.94),vec3(1.,.89,.696),rim);
+     float facing=pow(max(0.,dot(dir,normalize(vec3(.82,.19,-.53)))),5.);
+     haze=mix(haze,mix(vec3(.81,.645,.735),vec3(1.,.615,.343),facing),dusk);
+     col=mix(col,col*vec3(1.13,.91,.77)+vec3(.037,.009,.06),dusk);
+     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+     vec3 result=mix(col,haze,air)+vec3(1.,.74,.34)*rim*(.037+.18*smoothstep(8.,74.,depth));
+     result+=dusk*facing*vec3(.215,.082,.021)*smoothstep(3.,58.,depth);
+     #ifndef GLOW
+      vec3 moonlight=mix(col*vec3(.31,.44,.69)+vec3(.025,.025,.13),vec3(.185,.189,.405),air);
+      result=mix(result,moonlight,night);
+      // A single projected pair of headlights bends with the terrain.
+      // No extra draw calls, dynamic lights, or per-car shadow maps.
+      #if defined(LAND) || defined(COUNTY) || defined(OBJECT)
+        if(night>.01 && depth<68.){
+          vec2 offset=world.xz-lamps.xy;
+          float d=dot(offset,lamps.zw);
+          if(d>1.91 && d<29.){
+            float across=abs(dot(offset,vec2(-lamps.w,lamps.z)));
+            float penumbra=.44+.254*d;
+            float spot=1.-smoothstep(.14,1.,abs(across-.76-.071*d)/penumbra);
+            float light=night*spot*smoothstep(1.91,2.77,d)*(1.-smoothstep(5.,29.,d));
+            result+=light*(col*.58+vec3(.225,.151,.049));
+          }
+        }
+      #endif
+     #endif
+     if(breathGlow.w>0.){
+       vec3 offset=world-breathGlow.xyz;
+       result+=breathColor*breathGlow.w*max(0.,1.-dot(offset,offset)*.006);
+     }
+     return result+grain*.015;
+   }
+ `;
+  function material(defines = {}) {
+    return new T.ShaderMaterial({
       uniforms,
-      vertexHead: 'attribute vec4 ink; varying vec4 vInk; varying vec3 vAt;' + (extra.vertexHead ?? ''),
-      world: 'vInk = ink; vAt = gfxWorld.xyz;' + (extra.world ?? ''),
-      fragmentHead: SURFACE + (extra.fragmentHead ?? ''),
-      color,
-      light: LIGHT,
-      final: FINAL,
+      defines,
+      side: T.DoubleSide,
+      vertexShader: vs,
+      fragmentShader:
+        common +
+        air +
+        `
+    #ifdef LEAF
+      varying float radius;
+    #endif
+    void main(){
+      vec3 c=colorInk;
+      #ifdef LEAF
+        vec2 p=gl_PointCoord-.5;
+        if(dot(p,p)>.24 || abs(p.x+p.y)>.54)discard;
+        c*=1.08-p.y*.22;
+        if(depth<1.)discard;
+      #else
+        vec3 norm=normalize(cross(dFdx(world),dFdy(world)));
+        float lit=max(dot(norm,sunDirection()),0.);
+        #ifdef COUNTY
+          float r=length(world.xz);
+          float angle=atan(world.x,world.z);
+          float loop=min(abs(c.x),abs(c.y));
+          float spur=min(c.z,max(abs(world.x+2.),max(68.-world.z,world.z-89.)));
+          float dist=min(loop,spur);
+          float d=n(world.xz*.19)*.32+n(world.xz*1.67)*.1+n(world.xz*5.)*.053;
+          float vign=.45+.23*sin(world.x*.055+world.z*.062)+.12*sin(world.z*.38);
+          vec3 field=mix(vec3(.26,.59,.32),vec3(.86,.87,.40),vign+d-.16);
+          field=mix(field,vec3(.94,.64,.26),.65*smoothstep(0.,.55,cos(angle*4.-3.3)));
+          field=mix(field,vec3(.21,.56,.46),.42*smoothstep(.22,.96,-sin(angle*3.)));
+          field=mix(field,vec3(.61,.45,.37),smoothstep(.19,.62,1.-norm.y)*.87);
+          field=mix(vec3(.99,.835,.56),field,smoothstep(.17,1.3,world.y));
+          field*=.90+.22*lit;
+          float inside=1.-smoothstep(4.63,4.81,dist);
+          float center=1.-smoothstep(.054,.13,dist);
+          float mark=step(0.,sin(angle*(abs(c.x)<abs(c.y)?116.:80.)));
+          if (spur<loop)mark=step(0.,sin(r*.88));
+          float edge=1.-smoothstep(.055,.126,abs(dist-4.12));
+          float fade=smoothstep(4.66,6.,max(loop,spur))*(1.-smoothstep(40.,105.,depth));
+          vec3 road=mix(vec3(.51,.428,.404),vec3(.39,.355,.37),.24+.52*cos(dist*3.2))+d*.16;
+          road=mix(road,vec3(1.,.78,.37),mark*center*fade);
+          road=mix(road,vec3(1.,.96,.81),edge*fade);
+          vec3 gravel=mix(vec3(.96,.747,.47),field,smoothstep(5.1,6.12,dist+d));
+          road+=vec3(.25,.135,.044)*dusk*smoothstep(.22,.96,dot(normalize(world-cameraPosition),sunDirection()))*(.55+d);
+          c=mix(gravel,road,inside);
+        #endif
+        #ifdef LAND
+          float detail=n(world.xz*1.9)*.055+n(world.xz*12.)*.038+n(world.xz*.31)*.055;
+          c*=(.92+lit*.23)+(detail-.07);
+          c=mix(c,vec3(.15,.55,.49),1.-smoothstep(-2.2,-.01,world.y));
+        #endif
+        #ifdef OBJECT
+          c*=mix(vec3(.80,.85,.98),vec3(1.12,1.08,.98),lit);
+        #endif
+      #endif
+      #if defined(LAND) || defined(GRASS) || defined(COUNTY)
+        float sunlit=lightAt(world.xz);
+        c=mix(c*vec3(.35,.52,.73)+vec3(.016,.038,.09),c,sunlit);
+      #endif
+      #ifdef OBJECT
+        if(depth<.85)discard;
+      #endif
+      gl_FragColor=vec4(grade(c),1.);
+    }`,
     });
-    return m;
   }
-  const solid = surface('solid', {}, 'diffuseColor.rgb = toLinear(vInk.rgb);');
-  const land = surface('land', { GROUND: 1, HOME: 1 }, LAND);
-  const north = surface('north', { GROUND: 1 }, LAND);
-  const county = surface('county', { GROUND: 1 }, COUNTY, {
-    vertexHead: 'attribute vec3 lane; varying vec3 vLane; varying float vSlope;',
-    world: 'vLane = lane; vSlope = normal.y;',
-    fragmentHead: 'varying vec3 vLane; varying float vSlope; uniform float uWet;',
-  });
-
-  const leaf = new T.ShaderMaterial({
-    name: 'island leaf',
+  const sky = new T.ShaderMaterial({
     uniforms,
-    vertexShader: /* glsl */ `
-      attribute vec4 ink;
-      uniform vec3 uSun, uSkyLight, uSoilLight, uWind; uniform float pixelScale, uLeaf;
-      varying vec4 vPaint; varying vec3 vVeil; varying vec2 vTurn;
-      ${HEAD}
-      void main(){
-        vec3 at = (modelMatrix * vec4(position, 1.)).xyz;
-        float rank = normal.w * .5 + .5;
-        float t = time * uWind.z;
-        at.x += (.05 * sin(1.4 * t + at.x * .83 + at.z * .41) + .03 * sin(4.1 * t + rank * 40.)) * uWind.z;
-        at.z += (.04 * cos(t + at.y + at.x) + .025 * cos(3.7 * t + rank * 50.)) * uWind.z;
-        vec4 mv = viewMatrix * vec4(at, 1.);
-        float d = -mv.z, far = distance(at, cameraPosition), x = clamp((far - 12.) / 88., 0., 1.);
-        float keep = (1. - .84 * x * x * (3. - 2. * x)) * uLeaf;
-        vec3 n = normalize(normal.xyz), c = toLinear(ink.rgb);
-        float sun = dot(n, uSunDir) * .62 + .38;
-        // Light shines through petals when you look towards the sun.
-        float through = pow(max(0., dot(normalize(at - cameraPosition), uSunDir)), 5.);
-        vec3 lit = mix(uSoilLight, uSkyLight, n.y * .5 + .5) * 1.12 + uSun * (max(0., sun) * .98 + through * .55);
-        vec2 pool = texture2D(uShade, at.xz / ${AREA}. + .5).rg;
-        lit += uLampTint * pool.g * night * smoothstep(13., 5., at.y) * 1.3;
-        vPaint = vec4(c * lit, 1.);
-        if (breathGlow.w > 0.) { vec3 o = at - breathGlow.xyz; vPaint.rgb += breathColor * breathGlow.w * max(0., 1. - dot(o, o) * .006) * .5; }
-        vec4 veil = hazeAt(at);
-        vVeil = veil.rgb; vPaint.a = veil.a;
-        float a = rank * 40.; vTurn = vec2(cos(a), sin(a));
-        gl_Position = projectionMatrix * mv;
-        float size = ink.w * .8 * (.78 + .22 / sqrt(max(keep, .05)) * 1.9) * smoothstep(keep, keep - .05, rank * .98);
-        gl_PointSize = d < .9 ? 0. : clamp(pixelScale * size / max(.1, d), .8, 70.);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec4 vPaint; varying vec3 vVeil; varying vec2 vTurn;
-      void main(){
-        vec2 q = gl_PointCoord - .5;
-        vec2 p = vec2(q.x * vTurn.x - q.y * vTurn.y, q.x * vTurn.y + q.y * vTurn.x);
-        // A rounded leaf with one tip.
-        float r = dot(p, p);
-        if (r > .235 || abs(p.x + p.y) > .47) discard;
-        vec3 c = vPaint.rgb * (1.1 - q.y * .34);
-        gl_FragColor = vec4(mix(c, vVeil, vPaint.a), 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
+    side: T.BackSide,
+    depthWrite: false,
+    vertexShader: vs,
+    fragmentShader:
+      common +
+      air +
+      `
+   void main(){
+     vec3 d=normalize(world-cameraPosition);
+     float s=max(0.,dot(d,sunDirection()));
+     vec3 col=mix(vec3(.82,.949,1.),vec3(.13,.617,.87),smoothstep(.01,.58,d.y));
+     col=mix(col,vec3(.08,.38,.76),smoothstep(.54,1.,d.y));
+     vec2 q=d.xz/max(.06,d.y)*2.65+vec2(time*.013,0.);
+     float f=n(q)*.55+n(q*2.7)*.29+n(q*6.8)*.115+n(q*15.3)*.045;
+     vec3 clouds=mix(vec3(.85,.913,.985),vec3(1.,.996,.935),smoothstep(.5,.685,f));
+     col=mix(col,clouds,smoothstep(.525,.603,f)*smoothstep(.028,.22,d.y));
+     col+=vec3(.33,.209,.067)*pow(s,6.)+vec3(.36,.31,.16)*pow(s,90.)+smoothstep(.9982,.9988,s);
+     float sunset=max(dot(d,normalize(vec3(.82,.19,-.53))),0.);
+     vec3 rose=mix(vec3(1.,.77,.62),vec3(.42,.56,.76),smoothstep(.03,.62,d.y));
+     rose=mix(rose,vec3(1.,.832,.704),smoothstep(.49,.65,f)*smoothstep(.055,.18,d.y));
+     rose+=vec3(.21,.128,.021)*pow(sunset,6.)+vec3(.5,.31,.16)*pow(sunset,90.)+smoothstep(.9976,.9985,sunset);
+     col=mix(col,rose,dusk);
+     float arch=1.-smoothstep(.012,.06,abs(length(d.xy-vec2(.08,-.14))-.62));
+     col+=lightAll*arch*(.10+.08*cos(d.y*118.+vec3(0.,2.,4.)));
+     vec3 evening=mix(vec3(.33,.255,.51),vec3(.035,.047,.18),smoothstep(.0,.56,d.y));
+     vec2 stars=d.xz/max(.06,d.y+.17)*98.;
+     float star=smoothstep(.957,1.,n(floor(stars)+.5))*(1.-smoothstep(.025,.165,length(fract(stars)-.5)));
+     evening+=star*smoothstep(.04,.25,d.y)*(1.+.32*cos(time*2.+stars.x));
+     evening+=vec3(.06,.6,.51)*exp(-17.*abs(d.y-.43+.075*sin(d.x*7.+time*.29)+.046*sin(d.z*10.+time*.17)));
+     evening+=vec3(.9,.95,1.)*smoothstep(.9976,.9981,s)+vec3(.29,.55,.88)*pow(s,80.);
+     evening+=vec3(.081,.046,.16)*smoothstep(.52,.65,f)*smoothstep(.028,.22,d.y);
+     float north=smoothstep(183.,247.,-cameraPosition.z);
+     vec3 heaven=mix(vec3(1.,.693,.518),vec3(.196,.156,.441),smoothstep(.0,.56,d.y));
+     float halo=max(0.,dot(d,normalize(vec3(-.25,.285,-1.))));
+     heaven+=pow(halo,8.)*vec3(.32,.213,.053)+pow(halo,90.)*vec3(.37,.45,.17);
+     heaven=mix(heaven,vec3(1.,.77,.54),smoothstep(.52,.71,f)*smoothstep(.13,.5,d.y)*.71);
+     heaven+=vec3(.6,.65,.31)*smoothstep(.994,.995,halo);
+     col=mix(col,heaven,north);
+     vec3 skyCol=mix(col,evening,night);
+     if(aurora>0.&&north>.1){
+       float wave=d.y+.094*sin(d.x*7.+time*.42)+.074*sin(d.z*9.+time*.35);
+       skyCol+=north*exp(-11.*abs(wave-.43))*vec3(.083,.61,.41)*(.82+.18*cos(d.x*64.));
+       skyCol+=north*exp(-17.*abs(wave-.54))*vec3(.52,.098,.53);
+     }
+     gl_FragColor=vec4(skyCol,1.);
+   }`,
+  });
+  const water = new T.ShaderMaterial({
+    uniforms,
+    side: T.DoubleSide,
+    vertexShader: vs,
+    fragmentShader:
+      common +
+      air +
+      `
+   void main(){
+     vec2 p=world.xz;
+     float bed=texture2D(noiseMap,p/128.+.5).g*8.-4.;
+     bed=mix(bed,texture2D(noiseMap,p/432.+.5).a*8.-4.,smoothstep(60.,65.,length(p)));
+     bed=mix(bed,-4.,smoothstep(201.,212.,length(p)));
+     float shallow=smoothstep(-3.3,.03,bed);
+     vec2 q=p*vec2(1.4,6.);
+     float ripple=n(q+vec2(time*.83,time*.54))*.61+n(q*.46-vec2(time*.41,time*.55))*.39;
+     vec3 deep=mix(vec3(.028,.29,.47),vec3(.035,.67,.734),smoothstep(-4.,-1.6,bed));
+     vec3 col=mix(deep,vec3(.49,.936,.78),shallow*.88);
+     col+=vec3(.08,.14,.12)*(ripple-.35);
+     float wave=sin(p.x*3.+sin(p.y*4.)-time*2.1)*.063;
+     float foam=smoothstep(-.23,-.04,bed+wave+.21*(ripple-.54));
+     float sunlit=pow(max(0.,dot(normalize(world-cameraPosition),normalize(vec3(-.52,-.18,-.9)))),9.);
+     float glint=smoothstep(.81-sunlit*.17,.895-sunlit*.145,ripple);
+     col=mix(col,vec3(.91,1.,.953),clamp(foam+glint,0.,1.));
+     col+=vec3(.29,.21,.067)*sunlit;
+     gl_FragColor=vec4(grade(col),1.);
+   }`,
   });
   return {
-    uniforms, shadow, lamp, land, north, county, leaf, solid, flat: solid, bake,
-    /** Send new dark patches and lamps to the graphics card. */
-    flush() {
-      if (!shade.dirty) return;
-      shade.dirty = false;
-      shade.needsUpdate = true;
-    },
-    dispose() {
-      for (const m of [solid, land, north, county, leaf]) m.dispose();
-      shade.dispose();
-      bed.dispose();
-    },
+    uniforms,
+    shadow,
+    sky,
+    water,
+    land: material({ LAND: 1 }),
+    county: material({ COUNTY: 1 }),
+    leaf: material({ LEAF: 1 }),
+    solid: material({ OBJECT: 1 }),
+    grass: material({ GRASS: 1 }),
+    flat: material({ GLOW: 1 }),
   };
 }

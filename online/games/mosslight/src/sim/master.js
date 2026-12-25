@@ -201,7 +201,7 @@ export function createMaster(s, hooks) {
     mind.begin(dt);
     if (live() && playing(q) && !q.st.out && d.think) want = d.think(g, q, dt);
     want ??= mind.idle();
-    mind.habits(want, dt);
+    mind.habits?.(want, dt); // unfinished: small habits of the Locals are not written yet
     modsOf(q.st, s.fest?.twist, s.ev?.doc.rules, mods);
     const x = p.x, y = p.y, z = p.z;
     if (p.vehicle >= 0) stepCar(p, want, mods, dt, land(), traffic(q));
