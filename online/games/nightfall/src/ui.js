@@ -10,13 +10,24 @@ import {
   clock,
   WIDTH,
   HEIGHT,
+  tasks,
+  SCREENS,
 } from './layout.js';
-import { nearStation } from './deck.js';
+import { nearStation, distance } from './deck.js';
 import { taskView } from './tasks.js';
 import { cover, miniMap, closestTask } from './scene.js';
 import { portrait } from './actors.js';
-const pictures = paints.map((_, i) => portrait(i));
-const face = (i) => '<img class="face" alt="" src="' + pictures[i] + '">';
+// Everybody as they look right now. Refreshed with every state.
+let looks = [];
+const pictures = new Map();
+function face(i, full = false) {
+  const key = i + ':' + (looks[i] ?? '') + ':' + full;
+  if (!pictures.has(key)) {
+    if (pictures.size > 60) pictures.clear();
+    pictures.set(key, portrait(i, looks[i], full));
+  }
+  return '<img class="face" alt="" src="' + pictures.get(key) + '">';
+}
 const icons = {
   sonar:
     '<circle cx="12" cy="12" r="9"/><path d="M12 12 20 5 M7 12a5 5 0 0 0 10 0M12 3v2M3 12h2"/><circle cx="10" cy="8" r="1"/>',
@@ -26,34 +37,71 @@ const icons = {
   report: '<path d="M3 19h18M5 16v-4a7 7 0 1 1 14 0v4zM12 2V1M2 5l1 1m18 0 1-1M12 9v3"/>',
   dark: '<path d="m14 2-10 12h7l-1 8 10-13h-7z"/>',
   hatch: '<path d="M4 5h16v14H4zM7 9h10M7 12h10M7 15h10"/>',
+  climb: '<path d="M4 21h16M8 17V4m8 13V4M8 7h8M8 11h8M8 15h8"/>',
   call: '<path d="M3 20h18M6 17v-6a6 6 0 0 1 12 0v6H6M12 2v3"/>',
   task: '<path d="M21 7a6 6 0 0 1-8 6L6 21a2 2 0 0 1-3-3l8-7a6 6 0 0 1 6-8l-3 4 3 3Z"/>',
   go: '<path d="M3 10 21 3l-7 18-3-8z"/>',
+  shirt: '<path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0Z"/>',
   next: '<path d="M3 12h17M13 5l7 7-7 7"/>',
+  screens: '<path d="M3 4h18v12H3zM12 4v12M3 10h18M8 20h8M12 16v4"/>',
   route: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
 };
 const svg = (k) =>
   '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   icons[k] +
   '</svg>';
-function worldMap(s, vents) {
-  const pts = vents ? hatches : stations;
-  const me = s.players[s.me];
+// What the crew still has to do. Every task a crew member fixes, any of them, is one step to the win.
+export const toWin = (s) => Math.max(0, s.target - s.score);
+function crewPlan(s) {
+  const left = toWin(s),
+    mine = Math.min(s.done.length, s.score),
+    team = s.score - mine,
+    open = tasks.length - s.done.length;
+  const cells = Array.from(
+    { length: s.target },
+    (_, i) => '<i' + (i < mine ? ' class="mine"' : i < s.score ? ' class="team"' : '') + '></i>',
+  ).join('');
+  return (
+    '<div class="eyebrow">How the crew wins</div><h2>' +
+    left +
+    ' more to win</h2><p>' +
+    (s.leak
+      ? 'First seal the red valves, or the lab floods!'
+      : open
+        ? 'Fix any <b class="todo">!</b> before time runs out' +
+          (meets(s) ? ', or vote out the killer.' : '.')
+        : 'You fixed everything you can. Your teammates must do the rest.') +
+    '</p><div class="tally"><div>' +
+    cells +
+    '</div><span class="mine">✓ You ' +
+    mine +
+    '</span><span class="team">✓ Teammates ' +
+    team +
+    '</span><span>Left ' +
+    left +
+    '</span></div>'
+  );
+}
+// Hunts never have meetings. In a bigger round the host can switch them off.
+const meets = (s) => !s.hunt && s.options.meetings === 'on';
+function worldMap(s) {
+  const me = s.players[s.me],
+    crew = s.role === 'crew',
+    // Standing at a machine, your dot sits on the corner of its label instead of covering it.
+    here = stations.findIndex((q) => distance(q, me) < 24),
+    dot = 'background:' + paints[me.i];
   const pos = (q) => 'left:' + (q.x / WIDTH) * 100 + '%;top:' + (q.y / HEIGHT) * 100 + '%';
   return (
-    '<div class="eyebrow">' +
-    (vents ? 'Service tunnels' : 'Reef lab') +
-    '</div><h2>' +
-    (vents ? 'Choose an exit' : 'Where to?') +
-    '</h2><p>' +
-    (vents
-      ? 'Travel instantly through the pipes.'
-      : s.leak
-        ? 'Seal the red valves before the lab floods.'
-        : s.scan
-          ? 'Sonar shows other divers in each room.'
-          : 'Tap a room to walk there.') +
-    '</p><div class="blueprint"><svg viewBox="0 0 420 310">' +
+    (crew && !s.scan
+      ? crewPlan(s)
+      : '<div class="eyebrow">Reef lab</div><h2>Where to?</h2><p>' +
+        (s.leak
+          ? 'Seal the red valves before the lab floods.'
+          : s.scan
+            ? 'Sonar shows other divers in each room.'
+            : 'Tap a room to walk there.') +
+        '</p>') +
+    '<div class="blueprint"><svg viewBox="0 0 420 310">' +
     [...corridors, ...rooms]
       .map(
         ([x, y, w, h]) =>
@@ -61,41 +109,35 @@ function worldMap(s, vents) {
       )
       .join('') +
     '</svg>' +
-    pts
+    stations
       .map((q, i) => {
-        const done = !vents && s.done.includes(i),
-          title = vents ? place(q) : q.name;
+        const done = s.done.includes(i);
         return (
-          '<button data-' +
-          (vents ? 'exit' : 'station') +
-          '="' +
+          '<button data-station="' +
           i +
           '" style="' +
           pos(q) +
           '" ' +
-          (vents && s.vent === i ? 'disabled' : !vents && s.leak?.sites.includes(i) ? 'class="fault"' : '') +
+          (s.leak?.sites.includes(i) ? 'class="fault"' : crew && done ? 'class="fixed"' : '') +
           '>' +
-          (vents
-            ? ''
-            : s.scan
-              ? '<i>' + s.scan[i] + '</i>'
-              : s.leak?.sites.includes(i)
-                ? '<i>!</i>'
-                : done
-                  ? '<i>✓</i>'
-                  : i === 7
-                    ? ''
-                    : '<i>!</i>') +
-          title +
+          (s.scan
+            ? '<i>' + s.scan[i] + '</i>'
+            : s.leak?.sites.includes(i)
+              ? '<i>!</i>'
+              : done
+                ? '<i>✓</i>'
+                : i >= 7
+                  ? ''
+                  : '<i>!</i>') +
+          q.name +
+          (i === here ? '<b class="here" style="' + dot + '"></b>' : '') +
+          (crew && i < 7 && !s.scan ? '<small>' + (done ? 'Fixed' : tasks[i]) + '</small>' : '') +
           '</button>'
         );
       })
       .join('') +
-    '<span style="' +
-    pos(me) +
-    ';background:' +
-    paints[me.i] +
-    '"></span></div>'
+    (here < 0 ? '<span style="' + pos(me) + ';' + dot + '"></span>' : '') +
+    '</div>'
   );
 }
 function rulesCard(s) {
@@ -128,6 +170,15 @@ function rulesCard(s) {
       ],
     ],
     [
+      'meetings',
+      'Meetings',
+      [
+        ['on', 'On'],
+        ['off', 'Off'],
+      ],
+    ],
+    // Without meetings everybody can talk all the time.
+    s.options.meetings === 'on' && [
       'radio',
       'Deduction radio',
       [
@@ -135,11 +186,15 @@ function rulesCard(s) {
         ['live', 'Live'],
       ],
     ],
-  ];
+  ].filter(Boolean);
   return (
     '<div class="eyebrow">' +
     (s.host ? 'Host controls' : 'Room rules') +
-    '</div><h2>Dive plan</h2><p>2–3 players hunt. With 4 or more, report bodies and vote.</p>' +
+    '</div><h2>Dive plan</h2><p>2–3 players hunt. ' +
+    (s.options.meetings === 'on'
+      ? 'With 4 or more, report bodies and vote.'
+      : 'With 4 or more, one hidden killer and no votes.') +
+    '</p>' +
     settings
       .map(
         ([key, label, choices]) =>
@@ -188,7 +243,7 @@ function entry() {
     '</button><small id="fallback" hidden>Open Invite in the ONVO bar to create a room.</small></div></section>'
   );
 }
-export function hud(root) {
+export function hud(root, closet) {
   root.innerHTML =
     '<style>' +
     styles +
@@ -197,7 +252,9 @@ export function hud(root) {
     '<section id="play" hidden><div id="info"><div><strong id="role"></strong><small id="timer"></small></div><div id="progress"><i></i></div><button id="objective"></button></div>' +
     '<button id="map" aria-label="Open map"><canvas id="mini" width="420" height="310"></canvas><span id="place"></span></button>' +
     '<div id="stick"><i></i></div><div id="controls">WASD &nbsp; Move &nbsp; · &nbsp; M &nbsp; Map</div>' +
-    '<div id="lobby"><strong id="seats"></strong><span id="mode"></span><button class="primary" id="start"></button></div>' +
+    '<div id="lobby"><strong id="seats"></strong><span id="mode"></span><button id="dress">' +
+    svg('shirt') +
+    'Dress up</button><button class="primary" id="start"></button></div>' +
     '<div id="actions">' +
     act('sonar', 'sonar', 'Sonar', 'C') +
     act('breach', 'breach', 'Flood', 'X') +
@@ -207,7 +264,11 @@ export function hud(root) {
     act('report', 'report', 'Report', 'R') +
     act('work', 'task', 'Use', 'E') +
     act('kill', 'kill', 'Kill', 'Q') +
-    '</div></section>' +
+    '</div><div id="pipes" hidden><strong>Hidden in the tunnel</strong><small>Nobody can see you. Pick a tunnel to move to.</small><div>' +
+    hatches
+      .map((q, i) => '<button data-pipe="' + i + '"><kbd>' + (i + 1) + '</kbd>' + place(q) + '</button>')
+      .join('') +
+    '</div></div></section>' +
     '<div id="sheet" hidden><div id="dialog"><button id="close" aria-label="Close">×</button><div id="content"></div></div></div><div id="note" hidden></div><div id="fps" hidden></div><div id="waiting" hidden></div></div>';
   const el = Object.fromEntries([...root.querySelectorAll('[id]')].map((e) => [e.id, e]));
   el.title.style.backgroundImage = 'url("' + cover + '")';
@@ -217,6 +278,7 @@ export function hud(root) {
     choice = null,
     expiry = 0,
     lastMini = 0,
+    lastScore = 0,
     miniKey = '';
   const set = (e, v) => {
     if (e.textContent !== v) e.textContent = v;
@@ -250,11 +312,13 @@ export function hud(root) {
     }
   }
   function draw(s, stats, now) {
+    looks = s.looks;
     show(el.note, now < expiry);
     show(el.waiting, false);
     const p = s.players[s.me],
       lobby = s.phase === 'lobby',
       killer = s.role === 'killer',
+      hiding = s.inside >= 0,
       dead = p?.dead;
     show(el.title, false);
     const visible = (lobby || s.phase === 'play') && !!p;
@@ -262,7 +326,7 @@ export function hud(root) {
     const v = s.vote;
     if (visible) {
       const i = nearStation(p),
-        near = i >= 0 && i !== 7 && !s.done.includes(i),
+        near = i >= 0 && i < 7 && !s.done.includes(i),
         next = near ? i : closestTask(s),
         can = next !== -1;
       set(el.place, place(p));
@@ -282,7 +346,15 @@ export function hud(root) {
         const progress = Math.min(100, (s.score / s.target) * 100).toFixed(2) + '%';
         if (el.progress.dataset.value !== progress) {
           el.progress.firstChild.style.width = progress;
+          el.progress.style.setProperty('--n', s.target);
           el.progress.dataset.value = progress;
+          // Somebody on the crew fixed something: the bar lights up for a moment.
+          if (s.score > lastScore && !killer)
+            el.progress.animate?.(
+              [{ boxShadow: '0 0 0 4px #75fa8d' }, { boxShadow: '0 0 0 0 #75fa8d00' }],
+              900,
+            );
+          lastScore = s.score;
         }
       }
       if (lobby) {
@@ -293,7 +365,7 @@ export function hud(root) {
             ? 'One hidden killer'
             : s.count === 1
               ? '2–3 hunt  ·  4–8 deduction'
-              : 'Hunt  ·  4+ for voting',
+              : 'Hunt  ·  4+ for ' + (s.options.meetings === 'on' ? 'voting' : 'a hidden killer'),
         );
         set(
           el.start,
@@ -309,7 +381,8 @@ export function hud(root) {
       }
       show(el.lobby, lobby);
       const site = s.leak?.sites.includes(i) ? i : s.leak?.sites[0];
-      const repair = !!s.leak && !killer && !dead;
+      const repair = !!s.leak && !killer && !dead,
+        screens = i === SCREENS && !repair;
       el.info.classList.toggle('crisis', !!s.leak);
       const verb = s.sealing
         ? 'Sealing valve · ' + s.sealing + 's'
@@ -326,17 +399,20 @@ export function hud(root) {
                 ? 'Edit round settings  ›'
                 : 'View round settings  ›'
               : killer
-                ? s.trail
-                  ? 'Trail · ' + s.trail
-                  : s.kill
-                    ? 'Kill ready in ' + s.kill + 's'
-                    : s.victim >= 0
-                      ? 'Kill ' + colors[s.victim]
-                      : 'Get close to kill'
+                ? hiding
+                  ? 'In the ' + place(p) + ' tunnel' + (s.kill ? ' · Kill in ' + s.kill + 's' : '')
+                  : s.trail
+                    ? 'Trail · ' + s.trail
+                    : s.kill
+                      ? 'Kill ready in ' + s.kill + 's'
+                      : s.victim >= 0
+                        ? 'Kill ' + colors[s.victim]
+                        : 'Get close to kill'
                 : can
-                  ? stations[next].name + ' · ' + stations[next].task
-                  : 'All your tasks done';
-      set(el.objective, (killer || lobby || s.leak ? '' : s.score + '/' + s.target + '   ') + verb);
+                  ? 'Next: ' + stations[next].name + ' · ' + stations[next].task
+                  : 'You fixed everything you can';
+      const team = 'Team ' + s.score + '/' + s.target + ' · ' + toWin(s) + ' more to win\n';
+      set(el.objective, (killer || lobby || s.leak || s.report >= 0 ? '' : team) + verb);
       const route = String(repair ? site : can && !killer ? next : -1);
       if (el.objective.dataset.route !== route) el.objective.dataset.route = route;
       action(
@@ -355,12 +431,23 @@ export function hud(root) {
       );
       action(el.kill, killer, !s.kill && s.victim >= 0, 'Kill', s.kill ? String(s.kill) : 'kill');
       action(el.dark, killer && !s.leak, !s.lights, 'Lights', s.lights ? String(s.lights) : 'dark');
-      action(el.hatch, killer && s.vent >= 0, !s.hatch, 'Tunnel', s.hatch ? String(s.hatch) : 'hatch');
+      action(
+        el.hatch,
+        killer && (hiding || s.vent >= 0),
+        hiding || !s.hatch,
+        hiding ? 'Climb out' : 'Hide',
+        !hiding && s.hatch ? String(s.hatch) : hiding ? 'climb' : 'hatch',
+      );
+      show(el.pipes, hiding);
+      if (hiding && el.pipes.dataset.at !== String(s.inside)) {
+        el.pipes.dataset.at = s.inside;
+        for (const b of el.pipes.querySelectorAll('button')) b.disabled = +b.dataset.pipe === s.inside;
+      }
       action(el.call, s.call);
       action(el.report, s.report >= 0);
       action(
         el.work,
-        repair || (can && ((!killer && !lobby) || near)),
+        !hiding && (repair || screens || (can && ((!killer && !lobby) || near))),
         !s.sealing,
         repair
           ? s.sealing
@@ -368,18 +455,32 @@ export function hud(root) {
             : site === i
               ? 'Seal'
               : 'To valve'
-          : near
-            ? killer
-              ? 'Fake'
-              : 'Use'
-            : 'Go to task',
-        repair && site === i ? 'breach' : near && !repair ? 'task' : 'go',
+          : screens
+            ? 'Watch'
+            : near
+              ? killer
+                ? 'Fake'
+                : 'Use'
+              : 'Go to task',
+        repair && site === i ? 'breach' : screens ? 'screens' : near && !repair ? 'task' : 'go',
       );
-      const goal = String(repair ? site : next);
+      const goal = String(repair ? site : screens ? SCREENS : next);
       if (el.work.dataset.goal !== goal) el.work.dataset.goal = goal;
       el.work.classList.toggle('repair', repair);
     }
-    const screen = s.final ? 'result' : !p ? 'watch' : v ? 'vote' : s.intro ? 'role' : s.work ? 'task' : menu;
+    const screen = s.final
+      ? 'result'
+      : !p
+        ? 'watch'
+        : v
+          ? 'vote'
+          : s.intro
+            ? 'role'
+            : s.work
+              ? 'task'
+              : s.watch
+                ? 'cams'
+                : menu;
     show(el.sheet, screen);
     if (!screen) {
       key = '';
@@ -389,30 +490,42 @@ export function hud(root) {
       const left = root.querySelector('#timeLeft');
       if (left) set(left, v.left + 's');
     }
-    const next = JSON.stringify([
-      screen,
-      screen === 'plan' ? s.options : null,
-      screen === 'map' ? [s.scan, s.leak?.sites] : null,
-      s.token,
-      s.me,
-      s.host,
-      s.work,
-      wire,
-      choice,
-      v?.cast,
-      s.count,
-      v?.id,
-      screen === 'vote' ? s.players.map((q) => q.away) : null,
-      screen === 'result' ? stats : null,
-    ]);
+    // The dressing room looks after itself. Drawing it again would lose your place in the list.
+    const next =
+      screen === 'look'
+        ? 'look' + p.i
+        : JSON.stringify([
+            screen,
+            screen === 'plan' ? s.options : null,
+            screen === 'map' ? [s.scan, s.leak?.sites, s.done, s.score, s.target] : null,
+            s.token,
+            s.me,
+            s.host,
+            s.work,
+            wire,
+            choice,
+            v?.cast,
+            s.count,
+            v?.id,
+            screen === 'vote' ? s.players.map((q) => q.away) : null,
+            screen === 'result' ? stats : null,
+          ]);
     if (next === key) return;
     key = next;
     el.sheet.className = screen;
+    if (screen === 'look') {
+      show(el.close, true);
+      closet.open(el.content, p.i);
+      return;
+    }
     el.dialog.scrollTop = 0;
     let html = '';
-    show(el.close, !!s.work || !!menu);
+    show(el.close, !!s.work || !!s.watch || !!menu);
     if (screen === 'plan') html = rulesCard(s);
-    if (screen === 'map' || screen === 'tunnel') html = worldMap(s, screen === 'tunnel');
+    if (screen === 'map') html = worldMap(s);
+    if (screen === 'cams')
+      html =
+        '<div class="eyebrow">Live cameras</div><canvas id="cctv"></canvas><p>Everyone can see the camera lights blink red while you watch. Watch your back!</p>';
     if (screen === 'task') html = taskView(s.work, wire, killer, s.work.bad > 0);
     if (screen === 'role') {
       const r = s.verdict;
@@ -421,24 +534,25 @@ export function hud(root) {
           '<div class="eyebrow">Vote results</div>' +
           (r.out < 0
             ? '<h2>No one ejected</h2><p>Skip or tied vote</p>'
-            : face(r.out) + '<h2>' + colors[r.out] + ' was crew</h2><p>The killer is still here.</p>');
+            : face(r.out, true) + '<h2>' + colors[r.out] + ' was crew</h2><p>The killer is still here.</p>');
       } else {
         html =
           '<div class="eyebrow">' +
           (s.hunt ? 'Quick hunt' : 'One hidden killer') +
           '</div>' +
-          face(p.i) +
+          face(p.i, true) +
           '<h2 class="' +
           (killer ? 'evil' : '') +
           '">' +
           (killer ? 'You’re the killer' : 'You’re crew') +
           '</h2><p>' +
           (killer
-            ? 'Get close and kill. ' + (s.hunt ? 'Leave no survivors.' : 'Don’t get caught.')
-            : 'Finish tasks marked ! ' + (s.hunt ? 'Stay alive.' : 'Report bodies. Vote out the killer.')) +
+            ? 'Get close and kill. ' +
+              (s.hunt ? 'Leave no survivors.' : meets(s) ? 'Don’t get caught.' : 'Nobody can vote you out.')
+            : 'Finish tasks marked ! ' + (meets(s) ? 'Report bodies. Vote out the killer.' : 'Stay alive.')) +
           '</p><small class="fine">' +
           (killer ? 'Flood the lab or cut the lights.' : 'Use sonar to count divers. Seal red valves.') +
-          (!s.hunt && s.options.radio === 'meetings' ? '<br>Chat and voice open at meetings.' : '') +
+          (meets(s) && s.options.radio === 'meetings' ? '<br>Chat and voice open at meetings.' : '') +
           '</small>';
       }
     }
@@ -500,7 +614,7 @@ export function hud(root) {
         '<div class="eyebrow">' +
         (p ? stats : 'Round over') +
         '</div>' +
-        face(q.i) +
+        face(q.i, true) +
         '<h2 class="' +
         (f.crew ? '' : 'evil') +
         '">' +

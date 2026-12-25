@@ -1,14 +1,17 @@
 import { nearStation } from './deck.js';
-import { hud } from './ui.js';
+import { hud, toWin } from './ui.js';
 import { scene } from './scene.js';
 import { steering } from './control.js';
 import { connect } from './link.js';
 import { audio } from './audio.js';
 import { record } from './record.js';
-import { stations } from './layout.js';
+import { closet } from './closet.js';
+import { stations, colors, SCREENS } from './layout.js';
 
 export function mount(root, game) {
-  const ui = hud(root),
+  let dressed = 0;
+  const wardrobe = closet(game, () => (dressed = 0)),
+    ui = hud(root, wardrobe),
     { el } = ui,
     stage = scene(el.world),
     music = audio(),
@@ -20,6 +23,7 @@ export function mount(root, game) {
     bottom = 0,
     auto = -1,
     autoRepair = false,
+    resume = '',
     dirty = true;
   const allowed = () => loaded && focused && state && !net.status;
   const canWalk = () =>
@@ -27,7 +31,9 @@ export function mount(root, game) {
     state.me >= 0 &&
     !ui.menu &&
     !state.work &&
+    !state.watch &&
     !state.intro &&
+    !(state.inside >= 0) &&
     (state.phase === 'lobby' || state.phase === 'play');
   const pad = steering(
     el,
@@ -54,6 +60,7 @@ export function mount(root, game) {
       s.phase !== prev.phase ||
       p?.dead !== was?.dead ||
       s.work?.id !== prev.work?.id ||
+      s.watch !== prev.watch ||
       p?.transition !== was?.transition
     ) {
       auto = -1;
@@ -67,11 +74,15 @@ export function mount(root, game) {
         music.play(394, 0.4, 0.7, 0.21);
       } else if (p?.dead && !was?.dead && s.phase === 'play') {
         music.play(102, 0.5, 0.5, 0, 'triangle');
-        ui.toast('Ghost channel · Keep working on your tasks.', 3600);
+        ui.toast('You’re a ghost · Walk around and watch. ' + colors[s.danger] + ' is the killer.', 6000);
       } else if (s.finished && prev?.work && prev.finished !== s.finished) {
         music.play(622, 0.26, 0.38);
         music.play(932, 0.26, 0.52, 0.11);
-        ui.toast(s.role === 'killer' ? 'Task faked' : 'Task complete');
+        if (s.role === 'killer') ui.toast('Task faked');
+        else {
+          stage.fixed(prev.work.i);
+          ui.toast(s.phase === 'play' ? '✓ Fixed · ' + toWin(s) + ' more to win' : '✓ Fixed', 2400);
+        }
       }
     }
     if (s.work && prev?.work?.bad < s.work.bad) music.play(132, 0.28, 0.18);
@@ -81,7 +92,13 @@ export function mount(root, game) {
       music.play(380, 0.32, 0.4);
       music.play(240, 0.4, 0.32, 0.2);
       ui.toast(s.role === 'killer' ? 'Flood started · Guard the valves' : 'Pressure breach · Tap To valve');
-    } else if (!s.leak && prev?.leak && s.phase === 'play') ui.toast('Pressure restored');
+    } else if (!s.leak && prev?.leak && s.phase === 'play') ui.toast('✓ Flood stopped');
+    if (prev?.leak && s.phase === 'play' && s.role === 'crew')
+      for (const i of prev.leak.sites) if (!s.leak?.sites.includes(i)) stage.fixed(i);
+    const inside = s.inside ?? -1,
+      before = prev?.inside ?? -1;
+    if (inside !== before && s.phase === 'play')
+      music.play(inside < 0 ? 210 : before < 0 ? 150 : 180, 0.3, 0.28);
     if (s.scan && !prev?.scan) {
       music.play(1200, 0.5, 0.28);
       ui.toast('Sonar · Room counts on your map');
@@ -91,6 +108,11 @@ export function mount(root, game) {
     stage.receive(s);
     state = s;
     dirty = true;
+    if (prev?.watch && !s.watch) {
+      // Walked away from the screens: carry on with the key that is still down.
+      if (resume && canWalk()) pad.press(resume);
+      resume = '';
+    }
     if (autoRepair && !s.leak?.sites.includes(auto)) {
       auto = -1;
       autoRepair = false;
@@ -129,7 +151,15 @@ export function mount(root, game) {
       return;
     }
     if (d.rule) {
-      send('set', d.rule, d.rule === 'radio' ? d.choice : Number(d.choice));
+      send('set', d.rule, ['radio', 'meetings'].includes(d.rule) ? d.choice : Number(d.choice));
+      return;
+    }
+    if (key === 'dress' && s.phase === 'lobby') {
+      show('look');
+      return;
+    }
+    if (key === 'doneLook') {
+      show('');
       return;
     }
     if (key === 'objective' && s.phase === 'lobby') {
@@ -145,7 +175,7 @@ export function mount(root, game) {
       return;
     }
     if (key === 'close') {
-      if (s.work) send('exit');
+      if (s.work || s.watch) send('exit');
       else show('');
       return;
     }
@@ -179,14 +209,20 @@ export function mount(root, game) {
       pad.approach(+d.station);
       return;
     }
-    if (d.exit !== undefined) {
-      show('');
-      send('hatch', +d.exit);
+    if (s.inside >= 0) {
+      if (d.pipe !== undefined) send('hatch', +d.pipe);
+      else if (key === 'hatch') send('climb');
+      else if (key === 'dark' || key === 'breach') send(key);
       return;
     }
     if (!canWalk()) return;
-    if (key === 'map' || key === 'hatch') {
-      show(key === 'map' ? 'map' : 'tunnel');
+    if (key === 'map') {
+      show('map');
+      return;
+    }
+    if (key === 'hatch') {
+      clear();
+      send('hatch', s.vent);
       return;
     }
     if (key === 'objective' && +d.route < 0) {
@@ -198,7 +234,7 @@ export function mount(root, game) {
       const repair = s.leak?.sites.includes(i) && s.role === 'crew' && !s.players[s.me].dead;
       if (i === nearStation(s.players[s.me])) {
         clear();
-        send(repair ? 'seal' : 'task');
+        send(repair ? 'seal' : i === SCREENS ? 'watch' : 'task');
       } else if (stations[i]) {
         pad.approach(i);
         auto = i;
@@ -213,11 +249,23 @@ export function mount(root, game) {
   root.addEventListener('pointerdown', music.arm, { passive: true });
   root.addEventListener('click', (e) => click(e.target.closest('button')));
   addEventListener('keydown', (e) => {
-    if (!allowed() || e.metaKey || e.altKey || e.ctrlKey || e.repeat) return;
+    if (!allowed() || e.metaKey || e.altKey || e.ctrlKey) return;
     const k = e.code;
+    if (e.repeat) {
+      // Still holding a direction after a menu, a meeting or a correction. Carry on
+      // walking instead of waiting for the key to be released and pressed again.
+      if (canWalk() && !pad.holding(k)) pad.press(k);
+      return;
+    }
     music.arm();
     if (k === 'Escape' && (state.work || ui.menu)) {
       click(el.close);
+      return;
+    }
+    if (state.watch) {
+      // Leave the screens, or simply walk off. A held direction carries on from here.
+      if (/^(Key[WASDE]|Arrow|Escape)/.test(k)) click(el.close);
+      if (/^(Key[WASD]|Arrow)/.test(k)) resume = k;
       return;
     }
     if (k === 'KeyM' && ui.menu === 'map') {
@@ -228,12 +276,19 @@ export function mount(root, game) {
       e.preventDefault();
       return;
     }
+    if (state.inside >= 0) {
+      const pipe = /^Digit[1-5]$/.test(k) && el.pipes.querySelector('[data-pipe="' + (k[5] - 1) + '"]');
+      const button = pipe || { KeyF: el.hatch, KeyX: el.breach, KeyZ: el.dark }[k];
+      if (button) click(button);
+      else if (/^(Key[WASD]|Arrow)/.test(k)) ui.toast('Press F to climb out first', 1200);
+      return;
+    }
     if (!canWalk()) return;
     if (pad.press(k)) {
       e.preventDefault();
       return;
     }
-    if (/^Digit[1-8]$/.test(k)) {
+    if (/^Digit[1-9]$/.test(k)) {
       pad.approach(+k[5] - 1);
       return;
     }
@@ -247,8 +302,12 @@ export function mount(root, game) {
       KeyX: 'breach',
       KeyF: 'hatch',
       KeyV: 'call',
+      KeyL: 'dress',
     }[k];
     if (action) click(el[action]);
+  });
+  addEventListener('keyup', (e) => {
+    if (e.code === resume) resume = '';
   });
   for (const k of ['blur', 'pagehide', 'resize']) addEventListener(k, clear);
   document.addEventListener('visibilitychange', clear);
@@ -289,6 +348,16 @@ export function mount(root, game) {
       el.waiting.textContent = net.status || 'Entering the lab…';
       return;
     }
+    // Tell the room what you wear until it knows: after joining, and after every change.
+    if (
+      wardrobe.look &&
+      state.wears &&
+      now - dressed > 900 &&
+      String(wardrobe.look) !== String(state.wears)
+    ) {
+      dressed = now;
+      net.send('dress', wardrobe.look);
+    }
     if (dirty || now - check > 170) {
       ui.draw(state, book.text, now);
       check = now;
@@ -305,14 +374,21 @@ export function mount(root, game) {
       game.positions?.(positions);
       lastMix = now;
     }
-    const covered = !focused || !el.sheet.hidden;
+    const covered = !focused || (!el.sheet.hidden && !state.watch);
     if (covered || !last || now - last > 500) {
       stats = now;
       frames = 0;
     }
     const elapsed = now - last;
     if (document.hidden || elapsed < (covered ? 138 : 10) || state.players[state.me]?.x == null) return;
-    stage.paint(state, now / 1000, Math.min(0.091, elapsed / 1000), top, bottom);
+    stage.paint(
+      state,
+      now / 1000,
+      Math.min(0.091, elapsed / 1000),
+      top,
+      bottom,
+      state.watch && root.querySelector('#cctv'),
+    );
     last = now;
     frames++;
     if (now - stats > 960) {

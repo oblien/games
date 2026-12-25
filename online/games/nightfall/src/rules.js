@@ -1,18 +1,25 @@
 // Executed by the trusted ONVO room worker. No simulation or opponent roles in the client.
-import { spawns, hatches, killRange, reportRange, hunt, minPlayers, place, area, rooms } from './layout.js';
-import { halt, pathTo, steer, step, within, distance, nearStation } from './deck.js';
+import { bare, wearable } from './wardrobe.js';
+import { spawns, hatches, killRange, reportRange, hunt, minPlayers, place, area, rooms, filmed, cameras, stations, SCREENS } from './layout.js';
+import { SPEED, clear, halt, pathTo, route, steer, step, within, sees, distance, nearStation } from './deck.js';
+// How far ahead of the referee a browser may get before it is put back. About 0.8 s of walking.
+const REACH = 35;
+// How long, in seconds, a diver stays in view after stepping behind a wall.
+const GLIMPSE = 2;
 const tidy = (x) => Math.round(x * 100) / 100;
 const index = (x, n) => Number.isInteger(x) && x >= 0 && x < n;
 const order = (n) => Array.from({ length: n }, (_, i) => i);
 const running = (g) => g.phase === 'play' || g.phase === 'vote';
 
 export function conductor({ random = Math.random, stamp = () => Math.random().toString(36).slice(2) } = {}) {
-  const options = { minutes: 4, tasks: 3, kill: 19, radio: 'meetings' };
+  const options = { minutes: 4, tasks: 3, kill: 19, meetings: 'on', radio: 'meetings' };
   let host,
     people = [],
     reserved = [],
     g,
     nonce = 0;
+  // What everybody wears, by player. It lasts for as long as the room does.
+  const wardrobe = new Map();
   const roll = (n) => Math.floor(random() * n);
   function shuffled(n) {
     const values = order(n);
@@ -23,8 +30,44 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
     return values;
   }
   function position(p, spot) {
-    Object.assign(p, spot, { face: 1, work: null, sealing: null, transition: (p.transition ?? 0) + 1 });
+    Object.assign(p, spot, {
+      face: 1,
+      work: null,
+      sealing: null,
+      inside: null,
+      watch: false,
+      transition: (p.transition ?? 0) + 1,
+    });
+    p.claim = { x: p.x, y: p.y, at: g?.t ?? 0, reach: REACH };
+    // Moved to another place at once: nobody's last glimpse follows them there.
+    p.sight = {};
+    for (const q of g?.members ?? []) if (q.sight) delete q.sight[p.i];
     halt(p);
+  }
+  // Each browser moves its own diver at once. Two separate simulations never agree
+  // exactly, and at a door frame a tiny difference leaves one of them behind a wall.
+  // Follow the reported position if the diver could have walked there in the time
+  // since the last report, at normal speed and around walls. Otherwise resynchronize.
+  function settle(p, x, y, transition) {
+    if (transition !== p.transition || !Number.isFinite(x) || !Number.isFinite(y) || !clear(x, y)) return;
+    const c = p.claim;
+    c.reach = Math.min(REACH, c.reach + (g.t - c.at) * SPEED * 1.08);
+    c.at = g.t;
+    let need = 0,
+      from = c;
+    const path = route(c, x, y);
+    for (const q of path) {
+      need += distance(from, q);
+      from = q;
+    }
+    if (!path.length || need > c.reach + 0.5) {
+      p.claim = { x: p.x, y: p.y, at: g.t, reach: REACH };
+      p.transition++;
+      return;
+    }
+    p.claim = { x, y, at: g.t, reach: c.reach - need };
+    p.x = x;
+    p.y = y;
   }
   function create(id, i) {
     const p = {
@@ -43,6 +86,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       gone: false,
       called: false,
       announced: false,
+      look: wardrobe.get(id) ?? bare,
     };
     position(p, spawns[i]);
     return p;
@@ -82,13 +126,30 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
   const livingCrew = () => alive().filter((p) => p.i !== g.killer);
   const actual = (p) => p && people.includes(p.id);
   const killer = (p) => p?.i === g.killer;
+  // Inside a tunnel the killer is out of sight and out of reach, but cannot act on the deck.
+  const hidden = (p) => p?.inside != null;
   const dark = () => g.blackout > g.t;
-  const radius = (p) => (!p ? 0 : dark() && !killer(p) && !p.dead ? 24 : 78);
-  const seen = (p, q) => p === q || (!!p && !!q && (!q.dead || p.dead) && !q.gone && within(p, q, radius(p)));
+  const meets = () => !g.hunt && options.meetings === 'on';
+  const radius = (p) => (!p ? 0 : dark() && !killer(p) && !p.dead ? 24 : 92);
+  const present = (p, q) => !!p && !!q && (!q.dead || p.dead) && !q.gone && (!hidden(q) || p.dead);
+  // Ghosts are out of the round and only watch: no wall, darkness or tunnel hides anything near them.
+  const eyes = (p, spot) => (p.dead ? distance(p, spot) <= 130 : sees(p, spot, radius(p)));
+  // A diver passing a door frame crosses the line of sight several times in a second.
+  // Keep showing them for a moment after the last clear look, so they never flicker.
+  // At the wall of screens: everything the cameras film, as long as they have power.
+  const onScreen = (p, spot) => !!p.watch && filmed(spot) && (!dark() || killer(p) || p.dead);
+  const glimpsed = (p, q) => radius(p) > 24 && g.t - (p.sight?.[q.i] ?? -Infinity) < GLIMPSE;
+  const seen = (p, q) => p === q || (present(p, q) && (eyes(p, q) || onScreen(p, q) || glimpsed(p, q)));
+  function look() {
+    for (const p of g.members)
+      for (const q of g.members) if (p !== q && present(p, q) && eyes(p, q)) (p.sight ??= {})[q.i] = g.t;
+  }
   const stop = () =>
     g.members.forEach((p) => {
       p.work = null;
       p.sealing = null;
+      p.inside = null;
+      p.watch = false;
       halt(p);
     });
   function end(crew, reason, cancelled = false) {
@@ -128,6 +189,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
           halt(p);
           p.sealing = null;
           p.work = null;
+          p.watch = false;
         }
         if (!reserved.includes(p.id) && !p.gone) {
           p.gone = true;
@@ -149,7 +211,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
     }
   }
   function nearest(p, list, range) {
-    if (!p || p.dead) return;
+    if (!p || p.dead || hidden(p)) return;
     let best,
       d = range;
     for (const q of list) {
@@ -163,7 +225,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
   const target = (p) => (killer(p) ? nearest(p, livingCrew().filter(actual), killRange) : undefined);
   const tunnel = (p) => hatches.findIndex((h) => within(p, h, 10));
   function meeting(p, body) {
-    if (g.hunt || p.dead) return;
+    if (!meets() || p.dead) return;
     stop();
     g.blackout = 0;
     g.flash = null;
@@ -282,15 +344,23 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
   }
   function command(id, msg) {
     if (!Array.isArray(msg) || msg[0] !== g.token || !people.includes(id)) return;
-    const [, op, a, b, serial] = msg;
+    const [, op, a, b, serial, x, y, transition] = msg;
     if (op === 'set' && host === id && g.phase === 'lobby') {
       const choices = {
         minutes: [3, 4, 6],
         tasks: [2, 3, 4],
         kill: [12, 19, 26],
+        meetings: ['on', 'off'],
         radio: ['meetings', 'live'],
       };
       if (typeof a === 'string' && Object.hasOwn(choices, a) && choices[a].includes(b)) options[a] = b;
+      return;
+    }
+    if (op === 'dress' && wearable(a)) {
+      wardrobe.set(id, [...a]);
+      const q = find(id);
+      // Nobody changes clothes in the middle of a round. Then it counts from the next one.
+      if (q && !running(g)) q.look = wardrobe.get(id);
       return;
     }
     if (op === 'begin' && host === id && !running(g) && people.length >= minPlayers && people.length <= 8) {
@@ -329,6 +399,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
     if (op === 'exit') {
       p.sealing = null;
       p.work = null;
+      p.watch = false;
       return;
     }
     if (op === 'key') {
@@ -336,14 +407,39 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       return;
     }
     if (p.work) return;
+    if (op === 'watch') {
+      if (hidden(p) || p.sealing || nearStation(p) !== SCREENS) return;
+      halt(p);
+      p.watch = true;
+      return;
+    }
+    // Doing anything with your hands or feet means looking away from the screens.
+    // A late or repeated stop is not a step.
+    const still = op === 'walk' && !a && !b;
+    if (!still && !['breach', 'dark', 'sonar'].includes(op)) p.watch = false;
+    if (hidden(p)) {
+      // Move along the pipes as often as you like, then climb out where you are.
+      if (op === 'hatch' && index(a, hatches.length) && a !== p.inside) {
+        position(p, hatches[a]);
+        p.inside = a;
+      }
+      if (op === 'climb') {
+        p.inside = null;
+        p.transition++;
+        g.hatch = g.t + 5;
+      }
+      if (op !== 'breach' && op !== 'dark') return;
+    }
     if (op === 'walk' || op === 'go') {
       if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isSafeInteger(serial) || serial <= 0) return;
       p.sealing = null;
       if (op === 'go') {
         if (a < -200 || b < -200 || a > 620 || b > 510) return;
+        settle(p, x, y, transition);
         pathTo(p, a, b);
       } else {
         if (Math.abs(a) > 1 || Math.abs(b) > 1) return;
+        settle(p, x, y, transition);
         steer(p, a, b, g.t);
       }
       p.ack = serial;
@@ -359,7 +455,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       const body = bodyAt(p);
       if (body) meeting(p, body);
     }
-    if (op === 'call' && !g.leak && !p.called && !g.hunt && nearStation(p) === 7 && g.t > 8) {
+    if (op === 'call' && !g.leak && !p.called && meets() && nearStation(p) === 7 && g.t > 8) {
       p.called = true;
       meeting(p);
     }
@@ -382,6 +478,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       q.dead = true;
       q.sealing = null;
       q.work = null;
+      q.watch = false;
       halt(q);
       g.blade = g.t + (g.hunt ? Math.min(options.kill, 12) : options.kill);
       check();
@@ -392,9 +489,9 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
     }
     if (op === 'hatch' && g.t >= g.hatch) {
       const i = tunnel(p);
-      if (i < 0 || !index(a, hatches.length) || i === a) return;
-      position(p, hatches[a]);
-      g.hatch = g.t + 9;
+      if (i < 0) return;
+      position(p, hatches[i]);
+      p.inside = i;
     }
   }
   function tick(dt) {
@@ -422,7 +519,13 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       } else if (g.leak.until <= g.t) return end(false, 'The pressure breach flooded the lab.');
     }
     for (const p of g.members)
-      if (actual(p) && !p.work && (p.dir || p.vertical || p.path.length)) step(p, dt, g.t);
+      if (actual(p) && !p.work && (p.dir || p.vertical || p.path.length)) {
+        // On a tapped route the referee leads, so it also moves the reference point.
+        const guided = p.path.length > 0;
+        step(p, dt, g.t);
+        if (guided) Object.assign(p.claim, { x: p.x, y: p.y });
+      }
+    look();
   }
   function snapshot(id) {
     const p = find(id),
@@ -448,7 +551,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
         alias: q.alias,
         away: !actual(q),
         gone: q.gone,
-        dead: q === p || g.final || q.announced ? q.dead : false,
+        dead: q === p || p?.dead || g.final || q.announced ? q.dead : false,
       };
       if ((!inPlay && g.phase !== 'lobby') || !seen(p, q)) return pub;
       return {
@@ -461,6 +564,8 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
         vx: tidy(q.vx),
         vy: tidy(q.vy),
         ...(q === p ? { busy: !!q.work } : {}),
+        ...(q !== p && hidden(q) ? { low: true } : {}),
+        ...(p?.watch && q !== p && q.work ? { doing: true } : {}),
       };
     });
     let scan = null;
@@ -468,10 +573,19 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       scan = rooms.map(() => 0);
       for (const other of g.members) {
         const i = area(other);
-        if (other !== p && actual(other) && !other.dead && i >= 0) scan[i]++;
+        if (other !== p && actual(other) && !other.dead && !hidden(other) && i >= 0) scan[i]++;
       }
     }
-    const flash = g.flash?.until > g.t && p && within(p, g.flash, radius(p)) ? g.flash.i : -1;
+    // Anyone who can see the wall of screens sees people move on it, but not who they are.
+    // Sorted by place, so the order says nothing either.
+    const wall =
+      (inPlay || g.phase === 'lobby') && p && !p.watch && (!dark() || k || p.dead) && sees(p, stations[SCREENS], 92)
+        ? g.members
+            .filter((q) => actual(q) && !q.dead && !q.gone && !hidden(q) && filmed(q))
+            .map((q) => [cameras.findIndex((c) => c.room === area(q)), tidy(q.x), tidy(q.y), +!!(q.vx || q.vy), q.face])
+            .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])
+        : null;
+    const flash = g.flash?.until > g.t && p && (eyes(p, g.flash) || onScreen(p, g.flash)) ? g.flash.i : -1;
     return {
       token: g.token,
       phase: g.phase,
@@ -482,6 +596,10 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       ack: p?.ack ?? 0,
       time: members.some((q) => q.move) ? Math.round(g.t * 1000) : 0,
       players: members,
+      looks: g.members.map((q) => q.look ?? bare),
+      // What the server has on file for this player, which may be for the next round.
+      wears: wardrobe.get(id) ?? bare,
+      wall,
       hunt: g.hunt,
       options: g.options,
       scan,
@@ -499,11 +617,14 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       flash,
       bodies:
         inPlay && p
-          ? g.bodies.filter((b) => within(p, b, radius(p))).map(({ x, y, i }) => ({ x, y, i }))
+          ? g.bodies.filter((b) => eyes(p, b) || onScreen(p, b)).map(({ x, y, i }) => ({ x, y, i }))
           : [],
-      report: active && !g.hunt ? (bodyAt(p)?.i ?? -1) : -1,
-      call: !!(active && !g.leak && !g.hunt && !p.called && g.t > 8 && nearStation(p) === 7),
+      report: active && meets() ? (bodyAt(p)?.i ?? -1) : -1,
+      call: !!(active && !g.leak && meets() && !p.called && g.t > 8 && nearStation(p) === 7),
       dark: remaining(g.blackout),
+      watch: !!p?.watch,
+      // The light on every camera, for everybody to see.
+      watched: g.members.some((q) => q.watch && actual(q)),
       vote,
       verdict: g.verdict,
       final: g.final,
@@ -515,9 +636,11 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
             lights: remaining(g.lights),
             hatch: remaining(g.hatch),
             vent: tunnel(p),
+            inside: p.inside ?? -1,
             trail: g.hunt && g.t % 9 < 3 && g.t > 15 ? place(livingCrew()[0] ?? p) : null,
           }
         : {}),
+      ...(inPlay && p?.dead ? { danger: g.killer } : {}),
       ...(active && !k && g.hunt ? { danger: seen(p, g.members[g.killer]) ? g.killer : -1 } : {}),
     };
   }
@@ -537,6 +660,7 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       nonce = saved.nonce;
       g = structuredClone(saved.game);
       if (g.meeting) g.meeting.ballots = new Map(g.meeting.ballots);
+      for (const p of g.members) if (wearable(p.look) && !wardrobe.has(p.id)) wardrobe.set(p.id, p.look);
       Object.assign(options, g.options);
       g.options = options;
       // The room service supplies fresh connectivity and host information.

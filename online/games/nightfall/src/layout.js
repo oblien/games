@@ -13,6 +13,7 @@ export const rooms = [
   [150, 230, 120, 70, 'Dock', '#aaa9da', '#9771ff'],
   [310, 170, 100, 80, 'Med bay', '#9acec9', '#2bd5ad'],
   [170, 100, 100, 100, 'Control', '#80bcd2', '#29d5fc'],
+  [110, 180, 50, 40, 'Cameras', '#8d98b8', '#ff5f74'],
 ];
 export const corridors = [
   [110, 40, 40, 20],
@@ -28,6 +29,8 @@ export const corridors = [
   [270, 230, 40, 20],
   [360, 250, 20, 40],
   [260, 270, 100, 20],
+  [150, 180, 30, 20],
+  [120, 220, 20, 20],
 ];
 const covers = ([l, t, w, h], x, y) => x >= l && x < l + w && y >= t && y < t + h;
 const floor = [...rooms, ...corridors];
@@ -71,7 +74,10 @@ export const furniture = [
   [1, 247, 118, 20],
   [5, 184, 119, 16],
   [6, 165, 55, 15],
+  [9, 135, 193, 42],
 ];
+// The wall of screens is drawn by the game, not taken from the equipment atlas.
+export const SCREENS = 8;
 export const tasks = [
   'Clear bubbles',
   'Track signals',
@@ -81,14 +87,24 @@ export const tasks = [
   'Fuel sub',
   'Check pulse',
 ];
-export const stations = furniture.slice(0, 8).map(([type, x, y], id) => ({
+export const stations = [...furniture.slice(0, 8), furniture.at(-1)].map(([type, x, y], id) => ({
   x,
   y: y + 4,
   id,
   type,
   name: rooms[id][4],
-  task: tasks[id] ?? 'Call meeting',
+  task: tasks[id] ?? (id === SCREENS ? 'Watch the cameras' : 'Call meeting'),
 }));
+// One camera high on the north wall of each of these rooms: room, x and y of its mount.
+export const cameras = [
+  [0, 98, 20],
+  [1, 228, 10],
+  [2, 388, 20],
+  [4, 88, 200],
+  [5, 258, 230],
+  [6, 398, 170],
+].map(([room, x, y]) => ({ room, x, y }));
+export const filmed = (p) => cameras.some((q) => q.room === area(p));
 export const hatches = [
   { x: 92, y: 35 },
   { x: 377, y: 64 },
@@ -125,7 +141,8 @@ const offsets = [
   [25, 1],
 ];
 export function approachPoint(n, station) {
-  const [dx, dy] = offsets[n],
+  // The camera room is narrow.
+  const [dx, dy] = station === SCREENS && n === 7 ? [-20, 2] : offsets[n],
     q = stations[station];
   return { x: q.x + dx, y: q.y + dy };
 }

@@ -22,7 +22,8 @@ export default function create(room) {
         g.members.some((p) => p.dead) ||
         g.members.length > 2 ||
         players.some((id) => !g.members.some((p) => p.id === id)));
-    const quiet = !g.hunt && g.phase === 'play' && g.options.radio === 'meetings';
+    const quiet =
+      !g.hunt && g.phase === 'play' && g.options.meetings === 'on' && g.options.radio === 'meetings';
     const signature = split
       ? g.token + Number(quiet) + g.members.map((p) => (p.gone ? '-' : p.dead ? 'x' : 'o')).join('')
       : '';

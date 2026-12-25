@@ -1,9 +1,12 @@
-import { SPEED, slide, distance, pathTo, step } from './deck.js';
+import { SPEED, slide, stride, distance, pathTo, step } from './deck.js';
 import { clamp } from './layout.js';
 // Only the local seat gets prediction. Peers use a short timestamped history.
-// Dropping sight of a diver immediately drops their samples as well.
+// Dropping sight of a diver immediately drops their samples as well. What fades out
+// after that is only the last thing this browser was shown.
+const FADE = 0.6;
 export function motion() {
-  const actors = [];
+  const actors = [],
+    leaving = [];
   let serial = 0,
     stamp = 0,
     dispatch = 0,
@@ -27,21 +30,36 @@ export function motion() {
     const k = s.token + '-' + s.reset + '-' + s.phase;
     if (k !== key) {
       actors.length = 0;
+      leaving.length = 0;
       key = k;
       intent(0, 0);
     }
     if (s.ack && s.ack === serial && ack !== serial) {
       ack = serial;
-      lag = clamp(0.65 * lag + 0.35 * (t - dispatch) * 0.5, 0.008, 0.14);
+      // The acknowledged position is a full round trip old by the time it is drawn.
+      lag = clamp(0.65 * lag + 0.35 * (t - dispatch), 0.008, 0.4);
     }
     stamp = t;
 
     for (const p of s.players) {
       if (p.x == null) {
+        const b = actors[p.i];
+        // Walked round a wall: carry on for a moment and fade. A body replaces its owner at once.
+        if (
+          b?.view &&
+          t - b.last < 0.3 &&
+          p.i !== s.me &&
+          !p.gone &&
+          !p.dead &&
+          !s.bodies.some((q) => q.i === p.i)
+        )
+          leaving[p.i] = { b, x: b.x, y: b.y, shown: b.shown, last: t };
+        else if (b) leaving[p.i] = null;
         actors[p.i] = null;
         continue;
       }
-      const b = (actors[p.i] ??= { samples: [] });
+      const b = (actors[p.i] ??= { samples: [], shown: leaving[p.i]?.shown ?? 0 });
+      leaving[p.i] = null;
       const h = b.samples;
       if (!s.time || !h.at(-1)?.time || h.at(-1).time > s.time || p.transition !== b.transition) h.length = 0;
       if (h.length && h.at(-1).time === s.time) h.pop();
@@ -50,7 +68,7 @@ export function motion() {
     }
   }
   function pose(p, s, dt, time) {
-    const b = (actors[p.i] ??= { samples: [] }),
+    const b = (actors[p.i] ??= { samples: [], shown: 0 }),
       own = p.i === s.me;
     let face = p.face,
       move = p.move;
@@ -60,14 +78,14 @@ export function motion() {
       s.intro ||
       p.busy ||
       !b.last ||
-      time - b.last > 0.3 ||
+      time - b.last > (own ? 1 : 0.3) ||
       p.dead !== b.dead ||
       p.transition !== b.transition;
     if (snap) {
       b.x = p.x;
       b.y = p.y;
     } else if (own) {
-      const pending = serial !== 0 && serial !== s.ack && time - dispatch < 0.42;
+      const pending = serial !== 0 && serial !== s.ack && time - dispatch < 1.2;
       // Tap movement follows the same collision-aware path as the referee.
       // Keep predicting through the gap before the first server sample.
       if (destination && !pending && !p.move) destination = null;
@@ -86,7 +104,7 @@ export function motion() {
       } else if (local) {
         const x = b.x,
           y = b.y;
-        slide(b, dx * SPEED * dt, dy * SPEED * dt);
+        stride(b, dx * SPEED * dt, dy * SPEED * dt);
         if (dx) face = Math.sign(dx);
         move = distance(b, { x, y }) > 0.005;
       }
@@ -96,8 +114,10 @@ export function motion() {
         const goal = { x: p.x, y: p.y };
         slide(goal, p.vx * (age + lag), p.vy * (age + lag));
         const error = distance(goal, b);
-        const ratio = error > 16 ? 1 : 1 - Math.exp(-dt * (local ? 6 : 34));
-        if (!local || error > 0.55) slide(b, (goal.x - b.x) * ratio, (goal.y - b.y) * ratio);
+        const ratio = error > 24 ? 1 : 1 - Math.exp(-dt * (local ? 6 : 34));
+        // The referee follows this diver's own reports, so small differences while
+        // walking are only network jitter. Correcting them is what looked like rubber.
+        if (!local || error > (destination ? 9 : 5)) slide(b, (goal.x - b.x) * ratio, (goal.y - b.y) * ratio);
       } else if (!local) move = false;
     } else {
       const history = b.samples;
@@ -131,7 +151,30 @@ export function motion() {
     b.last = time;
     b.dead = p.dead;
     b.transition = p.transition;
-    return { p: { ...p, move, face }, b, x: b.x, y: b.y, own };
+    b.shown = own ? 1 : Math.min(1, b.shown + dt / 0.16);
+    b.view = { ...p, move, face };
+    return { p: b.view, b, x: b.x, y: b.y, own, shown: b.shown };
   }
-  return { receive, pose, intent };
+  // Divers who just went out of view, on their way out.
+  function fading(dt) {
+    const out = [];
+    for (const [i, a] of leaving.entries()) {
+      if (!a) continue;
+      a.shown -= dt / FADE;
+      if (a.shown <= 0) {
+        leaving[i] = null;
+        continue;
+      }
+      const p = a.b.view;
+      if (p.move) slide(a, (p.vx ?? 0) * dt, (p.vy ?? 0) * dt);
+      out.push({ p, b: a.b, x: a.x, y: a.y, own: false, shown: a.shown });
+    }
+    return out;
+  }
+  // Where this browser currently draws a diver, reported along with each input.
+  function where(i) {
+    const b = actors[i];
+    return b?.x == null ? null : { x: b.x, y: b.y, transition: b.transition };
+  }
+  return { receive, pose, fading, intent, where };
 }

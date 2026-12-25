@@ -1,9 +1,22 @@
 import assets from 'onboard:art';
-import { rooms, corridors, stations, hatches, paints, colors, clamp, WIDTH, HEIGHT } from './layout.js';
+import {
+  rooms,
+  corridors,
+  stations,
+  hatches,
+  cameras,
+  paints,
+  colors,
+  clamp,
+  WIDTH,
+  HEIGHT,
+  SCREENS,
+} from './layout.js';
 import { motion } from './motion.js';
-import { distance } from './deck.js';
-import { sheet, sprite } from './actors.js';
+import { distance, sees, shadows } from './deck.js';
+import { sheet, sprite, stamp, fallen, lift } from './actors.js';
 import { scale, margin, scenery, furnish, oval, box } from './environment.js';
+import { lens, monitor, screenWall, wallScreens } from './cameras.js';
 export const cover = assets[0];
 export function closestTask(s) {
   const p = s.players[s.me];
@@ -28,6 +41,7 @@ const img = async (src) => {
 };
 const ink = '#0b1b38';
 const underwater = [...rooms, ...corridors];
+const shade = '#06122e70';
 function insideDeck(x, y) {
   return underwater.some(([l, t, w, h]) => x >= l - 4 && x <= l + w + 4 && y >= t - 10 && y <= t + h + 6);
 }
@@ -38,6 +52,7 @@ export function miniMap(canvas, s) {
   const me = s.players[s.me];
   for (const q of stations.slice(0, 7))
     if (!s.done.includes(q.id)) oval(c, q.x, q.y, 10, 10, '#ffd344', ink, 3);
+    else if (s.role === 'crew') oval(c, q.x, q.y, 10, 10, '#4fe07a', ink, 3);
   if (s.leak)
     for (const i of s.leak.sites) {
       const q = stations[i];
@@ -67,10 +82,12 @@ export function scene(canvas) {
     cam,
     flash = -1,
     hitAt = 0;
+  const fixedAt = new Map();
+  let behind = 0;
   const ready = Promise.all(assets.slice(1).map(img)).then(async ([reef, atlas]) => {
     const floor = scenery(reef);
     sea = typeof createImageBitmap === 'function' ? await createImageBitmap(floor).catch(() => floor) : floor;
-    items = furnish(atlas);
+    items = furnish(atlas, screenWall);
   });
   // Use one reusable stamp per visual variant. Text shaping and vector
   // tessellation are particularly expensive on software rasterizers.
@@ -85,6 +102,19 @@ export function scene(canvas) {
     }
     return out;
   }
+  // The same tint as the floor below it, for equipment in a place out of view.
+  const dimmed = (it) =>
+    (it.dim ??= (() => {
+      const out = sheet(it.tex.width, it.tex.height),
+        pen = out.getContext('2d');
+      pen.drawImage(it.tex, 0, 0);
+      pen.globalCompositeOperation = 'source-atop';
+      pen.fillStyle = shade;
+      pen.fillRect(0, 0, out.width, out.height);
+      return out;
+    })());
+  const deckFloor = new Path2D();
+  for (const [x, y, w, h] of underwater) deckFloor.rect(x, y, w, h);
   const bubble = texture('bubble', 32, 32, (pen) => {
     oval(pen, 16, 16, 13, 13, '#ccffff30', '#ceffff89', 3);
     oval(pen, 12, 10, 3, 2, '#efffffaf');
@@ -124,7 +154,28 @@ export function scene(canvas) {
     });
     c.drawImage(stamp, x - 5, y + Math.sin(t * 4) * 0.68 - 4.6, 10, 11);
   }
-  function paint(s, time, dt, top, bottom) {
+  // The sign on something fixed: it pops up, then stays as a small green check.
+  function check(x, y, age) {
+    const stamp = texture('check', 100, 100, (pen) => {
+      pen.translate(50, 50);
+      oval(pen, 0, 0, 40, 40, '#35c964', '#fff', 7);
+      pen.beginPath();
+      pen.moveTo(-18, 1);
+      pen.lineTo(-5, 15);
+      pen.lineTo(19, -13);
+      pen.strokeStyle = '#fff';
+      pen.lineWidth = 10;
+      pen.lineCap = pen.lineJoin = 'round';
+      pen.stroke();
+    });
+    const pop = age < 0.18 ? (age / 0.18) * 1.4 : 1 + 0.4 * clamp((1.5 - age) / 0.35, 0, 1);
+    const size = 4.2 * pop,
+      rise = age < 1.5 ? 1.5 : 1.5 * clamp((1.8 - age) / 0.3, 0, 1);
+    if (age < 0.7)
+      oval(c, x, y - rise, 3 + age * 8, 3 + age * 8, null, 'rgba(95,255,140,' + (0.7 - age) + ')', 0.6);
+    c.drawImage(stamp, x - size / 2, y - rise - size / 2, size, size);
+  }
+  function paint(s, time, dt, top, bottom, screens) {
     if (s.players[s.me]?.x == null) return;
     const w = innerWidth,
       h = innerHeight;
@@ -136,8 +187,16 @@ export function scene(canvas) {
       canvas.width = pw;
       canvas.height = ph;
     }
-    const actors = s.players.filter((v) => v.x != null).map((p) => track.pose(p, s, dt, time));
+    const actors = [
+      ...s.players.filter((v) => v.x != null).map((p) => track.pose(p, s, dt, time)),
+      ...track.fading(dt),
+    ];
     const self = actors.find((a) => a.own);
+    if (s.watch && screens) {
+      monitor(screens, s, { sea, items, actors, time, dt });
+      // The room behind the screens is mostly covered. Refresh it now and then.
+      if (behind++ % 10) return;
+    }
     const u = Math.max(w / 246, h / 210, Math.min(w / 82, Math.max(3.9, h / 99)));
     const left = self.x - (w * 0.5) / u,
       topEdge = self.y - (h * 0.54 + top * 0.3 - bottom * 0.4) / u;
@@ -147,6 +206,19 @@ export function scene(canvas) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(sea, (left + margin) * scale, (topEdge + margin) * scale, W * scale, H * scale, 0, 0, pw, ph);
     c.setTransform(u * ratio, 0, 0, u * ratio, -left * u * ratio, -topEdge * u * ratio);
+    // Walls end the view. Darken the floor behind them, so it is clear why nobody shows there.
+    // A ghost sees through them.
+    const ghost = self.p.dead;
+    c.save();
+    c.clip(deckFloor);
+    c.beginPath();
+    for (const shape of ghost ? [] : shadows(self)) {
+      shape.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+    }
+    c.fillStyle = shade;
+    c.fill();
+    c.restore();
     // Outside the windows, bubbles rise with a slight sideways drift.
     for (let n = 0; n < (quality < 0.85 ? 18 : 34); n++) {
       const x = (n * 59.7 - left * 0.84) % W;
@@ -175,25 +247,53 @@ export function scene(canvas) {
       oval(c, x, y, 8.2, 3.45, '#8e2348aa', '#8b253c', 0.48);
       for (let n = 0; n < 6; n++)
         oval(c, x + Math.sin(i + n * 45) * 9, y + Math.cos(n * 16) * 3, 0.45 + n * 0.08, 0.42, '#92133e');
-      c.drawImage(sprite(i, -1), x - 9.2, y - 14.2, 18.3, 16);
+      fallen(c, i, s.looks[i], x, y);
     }
     const visible = items.filter(
       (o) => o.x + o.w / 2 > left && o.x - o.w / 2 < left + W && o.y >= topEdge && o.y - o.h < topEdge + H,
     );
-    const entries = [...visible, ...actors.map((a) => ({ ...a, depth: a.y + (a.own ? 6 : 0) }))].sort(
-      (a, b) => a.depth - b.depth,
-    );
+    const eyes = cameras.map((q) => ({ ...q, camera: true, depth: q.y }));
+    const entries = [
+      ...visible,
+      ...eyes,
+      ...actors.map((a) => ({ ...a, depth: a.y + (a.own ? 6 : 0) })),
+    ].sort((a, b) => a.depth - b.depth);
     for (const it of entries) {
       const { x, y } = it;
+      if (it.camera) {
+        lens(c, it, time, s.watched);
+        continue;
+      }
       if (it.tex) {
-        const hide = self.y < it.depth && self.y > y - it.h - 2 && Math.abs(self.x - x) < it.w * 0.52 + 3;
-        if (hide) c.globalAlpha = 0.48;
-        c.drawImage(it.tex, x - it.w * 0.5, y - it.h, it.w, it.h);
+        // See-through while anybody in view is behind it, not only you.
+        const hide = actors.some(
+          (a) => a.y < it.depth && a.y > y - it.h - 2 && Math.abs(a.x - x) < it.w * 0.5 + 6,
+        );
+        it.veil = clamp((it.veil ?? 0) + (hide ? dt : -dt) / 0.12, 0, 1);
+        const alpha = 1 - 0.6 * it.veil,
+          lit = ghost || sees(self, it, Infinity);
+        it.lit = clamp((it.lit ?? +lit) + (lit ? dt : -dt) / 0.2, 0, 1);
+        c.globalAlpha = alpha;
+        if (it.lit < 1) c.drawImage(dimmed(it), x - it.w * 0.5, y - it.h, it.w, it.h);
+        c.globalAlpha = alpha * it.lit;
+        if (it.lit > 0) c.drawImage(it.tex, x - it.w * 0.5, y - it.h, it.w, it.h);
         c.globalAlpha = 1;
+        if (it.live) wallScreens(c, it, s, { sea, items, time, lit: it.lit, alpha });
         continue;
       }
       const { p, own, b } = it;
+      if (p.low || (own && s.inside >= 0)) {
+        // Only the hidden killer and ghosts see it: the open hatch, with a pair of eyes looking out.
+        oval(c, x, y, 7.6, 5.5, '#020a18', '#ff334d', 0.7);
+        if ((time * 0.9) % 4 > 0.14)
+          for (const side of [-2, 2]) {
+            oval(c, x + side, y - 0.4, 1.35, 1.6, '#fff');
+            oval(c, x + side + Math.sin(time * 0.8) * 0.5, y - 0.2, 0.62, 0.85, '#ff2553');
+          }
+        continue;
+      }
       const target = s.victim === p.i || s.danger === p.i;
+      c.globalAlpha = it.shown;
       oval(c, x, y, 5.45, 2.1, '#0e224571');
       if (own || target) oval(c, x, y, 6.25, 2.56, null, target ? '#ff203c' : '#fff', target ? 0.78 : 0.46);
       if (target) oval(c, x, y, 7.2 + dot, 3.2 + dot * 0.3, null, '#ed184877', 0.42);
@@ -203,31 +303,36 @@ export function scene(canvas) {
       c.save();
       c.translate(x, y + (p.dead ? -3 + Math.sin(time * 3) : 0));
       c.scale(p.face || 1, 1);
-      if (p.dead || p.away) c.globalAlpha = 0.54;
+      if (p.dead || p.away) c.globalAlpha = 0.54 * it.shown;
       const vy = y - (b.prevY ?? y);
       if (!p.move) b.back = false;
       if (Math.abs(vy) > 0.02 || Math.abs(x - (b.prevX ?? x)) > 0.03)
         b.back = vy < -0.03 && Math.abs(vy) > Math.abs(x - b.prevX) * 1.6;
       b.prevX = x;
       b.prevY = y;
-      c.drawImage(sprite(p.i, frame, b.back), -9.1, -15.85 + bob, 18.2, 17.4 - bob);
+      stamp(c, sprite(p.i, frame, b.back, s.looks[p.i]), 0.0875, 0.087 - bob / 200, 0, 0.158 + bob * 0.08);
       if (p.dead) oval(c, 0, -18, 3, 0.75, null, '#ffff94', 0.48);
       c.restore();
+      c.globalAlpha = 1;
     }
     for (const a of actors.sort((a, b) => a.own - b.own)) {
       const { x, y, own, p } = a;
       if (!own && Math.abs(self.y - y) < 5 && Math.abs(self.x - x) < 10) continue;
+      // Your own label would cover the screens you came to look at.
+      if (own && !ghost && distance(self, stations[SCREENS]) < 20) continue;
       const target = s.victim === p.i || s.danger === p.i;
-      const dy = p.dead ? 25 : 17.3;
+      const dy = (p.dead ? 25 : 17.3) + lift(s.looks[p.i]);
+      c.globalAlpha = a.shown;
       badge(
         x,
         y - dy,
-        p.away ? 'Away' : own ? 'You' : colors[p.i],
+        p.away ? 'Away' : own ? (s.inside >= 0 ? 'Hidden' : ghost ? 'You · Ghost' : 'You') : colors[p.i],
         target ? '#fff' : own ? ink : '#fff',
         target ? '#de1745' : own ? '#fff' : ink,
         clamp(15 / u, 2.05, 3),
       );
     }
+    c.globalAlpha = 1;
     if (s.scan) oval(c, self.x, self.y, 5 + dot * 65, 5 + dot * 65, null, '#3effe878', 0.6);
     if (s.leak) {
       const size = 1.2 + Math.sin(time * 5) * 0.6;
@@ -235,7 +340,7 @@ export function scene(canvas) {
       c.lineWidth = size;
       c.strokeRect(left, topEdge, W, H);
     }
-    if (s.dark && !(k || self.p.dead)) {
+    if (s.dark && !(k || ghost)) {
       const g = c.createRadialGradient(self.x, self.y, 9, self.x, self.y, 28);
       g.addColorStop(0, '#00031600');
       g.addColorStop(0.71, '#040a20bd');
@@ -255,11 +360,17 @@ export function scene(canvas) {
         ping(x + it.w * 0.34, y - it.h * 0.78, '#ff334d', '!', time);
         continue;
       }
-      if (it.id > 6 || s.done.includes(it.id)) continue;
+      if (it.id > 6) continue;
       if (!k && s.dark && distance(it, self) > 27) continue;
+      const age = Math.max(0, time - (fixedAt.get(it.id) ?? -Infinity)),
+        done = s.done.includes(it.id);
+      if (!k && (done || age < 2.4)) check(it.x + it.w * 0.34, it.y - it.h * 0.78, age);
+      if (done || (!k && age < 2.4)) continue;
       ping(it.x + it.w * 0.34, it.y - it.h * 0.78, '#ffdb3a', '!', time);
     }
-    for (const q of s.bodies) if (!s.hunt && !self.p.dead) ping(q.x - 5, q.y - 12, '#ff526a', '!', time);
+    // Something to report. Without meetings a body is only a warning.
+    if (!s.hunt && s.options.meetings === 'on' && !self.p.dead)
+      for (const q of s.bodies) ping(q.x - 5, q.y - 12, '#ff526a', '!', time);
     if (s.flash !== flash) {
       flash = s.flash;
       if (flash >= 0) hitAt = time;
@@ -290,7 +401,9 @@ export function scene(canvas) {
     ready,
     paint,
     receive: track.receive,
+    where: track.where,
     configure: (q) => (quality = q),
+    fixed: (i) => fixedAt.set(i, performance.now() / 1000),
     intent(x, y, no) {
       dest = null;
       track.intent(x, y, no);

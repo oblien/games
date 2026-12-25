@@ -39,3 +39,30 @@ test('The motion stream reconstructs each private view, including loss of sight 
   assert.ok(bytes < raw * 0.6);
   assert.equal(unpack(view, { base: 'old', motion: [] }), null);
 });
+test('A ghost keeps seeing the killer in a tunnel through the motion stream', () => {
+  const row = (low) => ({
+    i: 1,
+    alias: 'B',
+    dead: false,
+    gone: false,
+    away: false,
+    x: 5,
+    y: 6,
+    vx: 0,
+    vy: 0,
+    move: false,
+    face: 1,
+    transition: 2,
+    ...(low ? { low } : {}),
+  });
+  const me = (x) => ({ ...row(), i: 0, alias: 'A', dead: true, x, busy: false });
+  const at = (x, low) => ({ token: 't', time: x, ack: 0, players: [me(x), row(low)] });
+  let prior = null,
+    view = null;
+  for (const state of [at(1), at(2, true), at(3, true), at(4)]) {
+    const frame = encode(state, prior, 0);
+    view = unpack(view, structuredClone(frame.packet));
+    prior = frame;
+    assert.deepEqual(view, state);
+  }
+});

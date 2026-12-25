@@ -31,6 +31,40 @@ for (const { l, t, r, b } of voids)
   solid((l + r) / 2, (t + b) / 2, (r - l) / 2 + LOW, (b - t) / 2 + LOW, true);
 export const props = furniture.map(([type, x, y, w]) => ({ ...solid(x, y - 4, w * 0.41 + 1.6, 6), type, w }));
 export const within = (a, b, r) => distance(a, b) <= r && openLine(a, b, true);
+// Eyes go over the furniture. Only a wall takes a diver out of view.
+export const sees = (a, b, r) => distance(a, b) <= r && openLine(a, b, true, true);
+// The floor an eye cannot see: one shadow for each wall edge that faces it.
+export function shadows(eye) {
+  const out = [],
+    far = 1.2 * (WIDTH + HEIGHT);
+  const cast = (ax, ay, bx, by) => {
+    const m = Math.hypot(ax - eye.x, ay - eye.y),
+      n = Math.hypot(bx - eye.x, by - eye.y),
+      turn = (bx - ax) * (eye.y - ay) - (by - ay) * (eye.x - ax);
+    if (Math.abs(turn) < 0.01) return;
+    const u = [(ax - eye.x) / m, (ay - eye.y) / m],
+      v = [(bx - eye.x) / n, (by - eye.y) / n],
+      half = Math.hypot(u[0] + v[0], u[1] + v[1]);
+    const reach = (x, y) => [eye.x + x * far, eye.y + y * far];
+    // The point halfway keeps the far side beyond the deck, even for a long wall close by.
+    const shape = [
+      [ax, ay],
+      [bx, by],
+      reach(...v),
+      reach((u[0] + v[0]) / half, (u[1] + v[1]) / half),
+      reach(...u),
+    ];
+    // All shadows wind the same way, so overlapping ones fill as a single shape.
+    out.push(turn > 0 ? shape : shape.reverse());
+  };
+  for (const { l, t, r, b } of voids) {
+    if (eye.x < l) cast(l, t, l, b);
+    if (eye.x > r) cast(r, t, r, b);
+    if (eye.y < t) cast(l, t, r, t);
+    if (eye.y > b) cast(l, b, r, b);
+  }
+  return out;
+}
 export function nearStation(p) {
   return stations.findIndex((q) => {
     const dx = Math.abs(p.x - q.x),
@@ -81,10 +115,11 @@ function closest(x, y) {
 }
 // Segment against open rectangles. The edges are walkable so players can
 // slide along a wall and reach the mouth of a connecting passage.
-export function openLine(a, b, sight = false) {
+export function openLine(a, b, sight = false, over = false) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
   for (const q of boxes) {
+    if (over && !q.wall) continue;
     const inset = sight ? (q.wall ? LOW : 1.5) : 0.00001;
     const lo = q.l + inset,
       hi = q.r - inset,
@@ -206,6 +241,30 @@ export function slide(p, dx, dy) {
     p.y = y;
   }
 }
+// Walking straight at a door frame or the corner of a prop used to stop a diver dead.
+// If there is a way through within a few units to either side, ease towards it.
+export function stride(p, dx, dy) {
+  const x = p.x,
+    y = p.y,
+    length = Math.hypot(dx, dy);
+  if (!length) return;
+  slide(p, dx, dy);
+  if (distance(p, { x, y }) > length * 0.3) return;
+  if (Math.min(Math.abs(dx), Math.abs(dy)) > length * 0.4) return;
+  const flat = Math.abs(dx) > Math.abs(dy),
+    u = flat ? Math.sign(dx) * 5 : 0,
+    v = flat ? 0 : Math.sign(dy) * 5;
+  for (let o = 1; o <= 9; o++)
+    for (const n of [-o, o]) {
+      const side = { x: p.x + (flat ? 0 : n), y: p.y + (flat ? n : 0) };
+      const ahead = { x: side.x + u, y: side.y + v };
+      if (!clear(side.x, side.y) || !clear(ahead.x, ahead.y)) continue;
+      if (!openLine(p, side) || !openLine(side, ahead)) continue;
+      const nudge = Math.sign(n) * Math.min(o, length);
+      slide(p, flat ? 0 : nudge, flat ? nudge : 0);
+      return;
+    }
+}
 export function step(p, dt, t) {
   const x = p.x,
     y = p.y;
@@ -214,7 +273,7 @@ export function step(p, dt, t) {
       halt(p);
       return;
     }
-    slide(p, p.dir * SPEED * dt, p.vertical * SPEED * dt);
+    stride(p, p.dir * SPEED * dt, p.vertical * SPEED * dt);
     p.to = p.x;
     p.goalY = p.y;
   } else {

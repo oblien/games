@@ -294,8 +294,16 @@ const bounds = [
   [421, 838, 417, 388],
   [833, 858, 410, 357],
 ];
-export function furnish(img) {
+export function furnish(img, screens) {
   return furniture.map(([type, x, y, w], id) => {
+    if (!bounds[type]) {
+      const h = w * 0.81,
+        tex = sheet(Math.round(9 * w), Math.round(9 * h)),
+        pen = tex.getContext('2d');
+      pen.scale(9, 9);
+      screens(pen, w, h);
+      return { x, y, w, h, tex, id, depth: y - 4, live: true };
+    }
     const [a, b, u, v] = bounds[type],
       h = (w * v) / u;
     const tex = sheet(Math.round(9 * w), Math.round(9 * h));

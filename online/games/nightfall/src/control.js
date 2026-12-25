@@ -11,6 +11,8 @@ const axes = {
 };
 // A tap chooses a path. A drag becomes a floating joystick from that contact.
 // A second finger can always use the action bar.
+// Rooms accept about 20 messages a second. Stay below that so none are discarded.
+const PACE = 55;
 export function steering(el, stage, read, allowed, send) {
   const down = new Set(),
     pad = el.stick,
@@ -22,7 +24,16 @@ export function steering(el, stage, read, allowed, send) {
     aimX = 0,
     aimY = 0,
     changed = false,
-    walkingTo = false;
+    walkingTo = false,
+    stopId = 0,
+    stopped = 0,
+    retries = 0;
+  const walk = () => {
+    const id = send('walk', x, y, stage.where(read()?.me));
+    stopId = x || y ? 0 : id;
+    stopped = performance.now();
+    return id;
+  };
   function transmit(now) {
     if (!allowed()) return;
     if (x === aimX && y === aimY && now - last < 205) {
@@ -34,17 +45,18 @@ export function steering(el, stage, read, allowed, send) {
     y = aimY;
     last = now;
     changed = false;
-    stage.intent(x, y, send('walk', x, y));
+    retries = 0;
+    stage.intent(x, y, walk());
   }
-  function set(u, v, urgent = false) {
+  function set(u, v) {
     const mag = Math.max(1, Math.hypot(u, v));
     aimX = Math.round((u / mag) * 100) / 100;
     aimY = Math.round((v / mag) * 100) / 100;
     changed = true;
     const now = performance.now();
     // Update local prediction on every finger change. Throttle only the packets.
-    if (!urgent && x * x + y * y > 0 && (aimX !== x || aimY !== y)) stage.intent(aimX, aimY, -1);
-    if (urgent || now - last >= 50 || (!x && !y) || (!aimX && !aimY)) transmit(now);
+    if (aimX !== x || aimY !== y) stage.intent(aimX, aimY, -1);
+    if (now - last >= PACE) transmit(now);
   }
   function release() {
     if (touch && el.world.hasPointerCapture(touch.id)) el.world.releasePointerCapture(touch.id);
@@ -55,20 +67,22 @@ export function steering(el, stage, read, allowed, send) {
     knob.style.transform = '';
   }
   function reset(stop = true) {
-    const held = x || y || walkingTo;
+    const held = x || y || aimX || aimY || walkingTo;
     walkingTo = false;
     down.clear();
     release();
     x = y = aimX = aimY = 0;
     changed = false;
     last = 0;
-    stage.intent(0, 0, stop && held ? send('walk', 0, 0) : 0);
+    retries = 0;
+    stopId = 0;
+    stage.intent(0, 0, stop && held ? walk() : 0);
   }
   function move(point) {
     if (!allowed() || !point) return;
     reset(false);
     walkingTo = true;
-    stage.destination(point, send('go', point.x, point.y));
+    stage.destination(point, send('go', point.x, point.y, stage.where(read().me)));
   }
   function approach(i) {
     move(approachPoint(read().me, i));
@@ -80,7 +94,7 @@ export function steering(el, stage, read, allowed, send) {
       u += axes[k][0];
       v += axes[k][1];
     }
-    set(clamp(u, -1, 1), clamp(v, -1, 1), true);
+    set(clamp(u, -1, 1), clamp(v, -1, 1));
   }
   function press(k) {
     if (!axes[k]) return false;
@@ -142,6 +156,7 @@ export function steering(el, stage, read, allowed, send) {
     });
   return {
     press,
+    holding: (k) => down.has(k),
     approach,
     move,
     reset,
@@ -153,7 +168,15 @@ export function steering(el, stage, read, allowed, send) {
         if (touch || x || y || down.size) reset();
         return;
       }
-      if ((changed && now - last >= 50) || ((x || y) && now - last >= 205)) transmit(now);
+      if ((changed && now - last >= PACE) || ((x || y) && now - last >= 205)) transmit(now);
+      // A stop is sent once. Repeat it if the referee never confirmed it, or the
+      // diver would carry on walking there after the key was released.
+      else if (stopId && read().ack >= stopId) stopId = 0;
+      else if (stopId && !walkingTo && retries < 6 && now - Math.max(last, stopped) >= 260) {
+        last = now;
+        retries++;
+        stage.intent(0, 0, walk());
+      }
     },
   };
 }

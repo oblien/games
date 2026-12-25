@@ -73,6 +73,51 @@ button:disabled {
   opacity: 0.63;
   cursor: default;
 }
+#pipes {
+  position: absolute;
+  bottom: 112px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 11px 14px 14px;
+  border-radius: 20px;
+  background: var(--pane);
+  color: white;
+  text-align: center;
+  pointer-events: auto;
+}
+#pipes strong,
+#pipes small {
+  display: block;
+}
+#pipes small {
+  margin: 2px 0 9px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+#pipes div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+#pipes button {
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  color: white;
+  background: linear-gradient(#344e84, #132041);
+}
+#pipes button:disabled {
+  opacity: 1;
+  background: #c21f47;
+}
+#pipes kbd {
+  margin-right: 6px;
+  opacity: 0.65;
+}
 @media (hover: hover) {
   button:hover:enabled {
     filter: brightness(1.13);
@@ -219,6 +264,20 @@ p {
   border-radius: 6px;
   transition: width 0.26s;
 }
+/* One notch for each task the crew needs. */
+#progress {
+  position: relative;
+}
+#progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--n, 1) - 2px),
+    #0c2243 0 calc(100% / var(--n, 1))
+  );
+}
 #objective {
   background: transparent;
   min-height: 22px;
@@ -282,8 +341,8 @@ p {
   transform: translateX(-50%);
   display: grid;
   align-items: center;
-  grid-template-columns: 1fr auto;
-  column-gap: 18px;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 12px;
   padding: 10px 11px 15px 18px;
   border-radius: 21px;
   white-space: nowrap;
@@ -299,8 +358,15 @@ p {
   color: #c3d6e9;
 }
 #start {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+#dress {
   grid-column: 2;
   grid-row: 1/3;
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 #actions {
   position: absolute;
@@ -446,6 +512,7 @@ p {
   object-fit: contain;
   display: block;
   margin: 8px auto;
+  max-height: 34vh;
 }
 .role #dialog,
 .result #dialog {
@@ -501,8 +568,7 @@ p {
   outline: 3px solid var(--yellow);
   background: #3662a0;
 }
-.map #dialog,
-.tunnel #dialog {
+.map #dialog {
   width: min(96vw, 600px, calc((100vh - var(--t) - 173px) * 1.35 + 46px));
 }
 .blueprint {
@@ -521,7 +587,8 @@ p {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.blueprint span {
+.blueprint span,
+.blueprint .here {
   border-radius: 50%;
   box-shadow: 0 0 0 2px white;
   width: 11px;
@@ -547,6 +614,57 @@ p {
 }
 .blueprint button:enabled:hover {
   background: #233251;
+}
+.blueprint .here {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+}
+.blueprint button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b9cbe4;
+}
+.blueprint .fixed {
+  background: #0e5b3ad9;
+}
+.blueprint .fixed i,
+.blueprint .fixed small,
+.tally .mine {
+  color: #75fa8d;
+}
+.todo {
+  color: var(--yellow);
+}
+.tally {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.tally div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+.tally i {
+  flex: 1;
+  height: 12px;
+  border-radius: 4px;
+  background: #365173;
+}
+.tally i.mine {
+  background: #4fe07a;
+}
+.tally i.team {
+  background: #41c6ff;
+}
+.tally .team {
+  color: #6fd4ff;
+}
+.tally span {
+  margin: 0 9px;
+  white-space: nowrap;
 }
 .puzzle {
   background: #041a39;
@@ -801,9 +919,14 @@ p {
     padding: 9px 9px 13px 12px;
     column-gap: 6px;
   }
-  #start {
+  #start,
+  #dress {
     font-size: 13px;
     padding: 12px;
+  }
+  #dress svg {
+    width: 20px;
+    height: 20px;
   }
   #seats {
     font-size: 15px;
@@ -956,7 +1079,6 @@ p {
     font-size: 10px;
   }
   .map #dialog,
-  .tunnel #dialog,
   .task #dialog {
     width: min(600px, 94vw);
   }
@@ -965,8 +1087,7 @@ p {
     top: 6px;
   }
   .task #content,
-  .map #content,
-  .tunnel #content {
+  .map #content {
     margin-right: 37px;
     display: grid;
     grid-template-columns: 1fr 1.4fr;
@@ -1024,7 +1145,32 @@ p {
     bottom: 8px;
   }
 }
+@media (pointer: coarse) {
+  #pipes kbd {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #pipes {
+    bottom: 86px;
+    padding: 7px;
+  }
+  #pipes strong,
+  #pipes small {
+    display: none;
+  }
+}
 @media (max-width: 740px) and (orientation: portrait) {
+  #pipes {
+    bottom: 198px;
+    padding: 8px 10px 10px;
+  }
+  #pipes small {
+    display: none;
+  }
+  #pipes strong {
+    margin-bottom: 7px;
+  }
   #lobby ~ #actions,
   #lobby[hidden] ~ #actions {
     bottom: 30px;
@@ -1130,5 +1276,260 @@ p {
   #kill {
     width: 61px;
     height: 61px;
+  }
+}
+
+@media (max-width: 740px) and (orientation: portrait) {
+  .blueprint button small {
+    display: none;
+  }
+  .tally {
+    font-size: 12px;
+  }
+  .tally span {
+    margin: 0 6px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .blueprint button small {
+    display: none;
+  }
+  .map #content {
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+  .tally {
+    margin: 0;
+    font-size: 11px;
+  }
+  .tally div {
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+  .tally i {
+    height: 8px;
+  }
+  .tally span {
+    margin: 0 4px;
+  }
+}
+
+.cams #dialog {
+  width: min(96vw, 940px, calc((100vh - var(--t) - 150px) * 2 + 46px));
+}
+#cctv {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  margin: 8px 0 10px;
+}
+.cams #dialog p {
+  margin: 0;
+  font-size: 13px;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .cams #dialog {
+    width: 96vw;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  #cctv {
+    aspect-ratio: 0.86;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .cams #dialog {
+    width: min(94vw, calc((100vh - var(--t) - 62px) * 2 + 32px));
+  }
+  .cams #dialog p {
+    display: none;
+  }
+  #cctv {
+    margin: 4px 0 0;
+  }
+}
+/* The dressing room */
+.look #dialog {
+  width: min(820px, 100%);
+  padding: 18px 20px;
+  overflow: hidden;
+  display: flex;
+}
+.look #content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.closet {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 16px;
+  margin: 6px 0 14px;
+}
+.mirror {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 20px;
+  padding: 10px;
+  background: radial-gradient(circle at 50% 38%, #4fb4d8, #14507f 62%, #0b3159);
+}
+.mirror canvas {
+  width: 190px;
+  max-width: 100%;
+  height: auto;
+}
+.mirror div {
+  display: flex;
+  gap: 6px;
+}
+.mirror button {
+  font-size: 12px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.rack {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-bottom: 9px;
+}
+.tabs button {
+  flex: none;
+  font-size: 13px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #0d2748;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.tabs button[aria-selected='true'] {
+  color: #102547;
+  background: #6af2d8;
+}
+.items {
+  height: min(390px, calc(100vh - var(--t) - var(--b) - 262px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 7px;
+  padding: 3px;
+}
+.items h3 {
+  grid-column: 1/-1;
+  margin: 6px 2px 0;
+  font-size: 14px;
+  text-align: left;
+  color: #8fe9ff;
+}
+.items button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 3px 7px;
+  border-radius: 14px;
+  background: #1b4670;
+  box-shadow: none;
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: white;
+}
+.items i,
+.items canvas {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+.items button[aria-pressed='true'] {
+  background: #2f7d8f;
+  outline: 3px solid #6af2d8;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .look #dialog {
+    padding: 14px 12px;
+  }
+  .closet {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 9px;
+  }
+  .mirror {
+    flex-direction: row;
+    padding: 6px;
+  }
+  .mirror canvas {
+    width: 118px;
+  }
+  .mirror div {
+    flex-direction: column;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .items {
+    height: min(420px, calc(100vh - var(--t) - var(--b) - 400px));
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  }
+  .items i,
+  .items canvas {
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .look #dialog {
+    padding: 8px 12px;
+  }
+  .look #dialog h2,
+  .look #dialog .eyebrow {
+    display: none;
+  }
+  .closet {
+    grid-template-columns: 150px 1fr;
+    margin: 0 0 8px;
+  }
+  .mirror {
+    gap: 5px;
+    padding: 6px;
+  }
+  .mirror canvas {
+    width: 104px;
+  }
+  .mirror div {
+    flex-direction: column;
+    width: 100%;
+  }
+  .mirror button {
+    padding: 6px;
+    min-height: 36px;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 46px;
+  }
+  .items {
+    height: calc(100vh - var(--t) - var(--b) - 152px);
+  }
+  #doneLook {
+    padding: 8px 22px;
   }
 }
