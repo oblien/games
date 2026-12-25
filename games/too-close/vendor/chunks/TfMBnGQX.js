@@ -1,0 +1,1 @@
+import{S as e}from"./VKNegrXY.js";import{t}from"./am9TgVTD.js";import{t as n}from"./qT_TQS2d.js";var r=class extends t{constructor(t=new n,r=new e({color:Math.random()*0xffffff})){super(t,r),this.isLine2=!0,this.type=`Line2`}};export{r as t};

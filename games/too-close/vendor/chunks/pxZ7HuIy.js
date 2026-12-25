@@ -1,0 +1,1 @@
+var e=e=>e.flipY!==e.isRenderTargetTexture;export{e as t};

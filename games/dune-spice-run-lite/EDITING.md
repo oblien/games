@@ -74,7 +74,7 @@ The game also helps itself: when it stays below about 30 pictures per second for
 | `screen.mjs`, `style.css`, `index.html` | Numbers, bars and markers / their looks / their texts |
 | `engine-tuning.mjs` | Small speed-ups inside the drawing engine |
 | `sound.mjs`, `leaderboard.mjs`, `tune.json` | Exactly the same files as in the original |
-| `vendor/`, `__mb/` | The drawing engine (Three.js) and the player of the original site. Leave them alone |
+| `vendor/` | The drawing engine (Three.js). Leave it alone |
 | `tools/` | The starter, a check and the model maker. Not part of the game |
 
 ## Check it after an edit

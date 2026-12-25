@@ -1,14 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="manifest" href="/__mb/app/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/__mb/app/icon-180.png">
-
+<!-- Original publisher listed in the game metadata: mindblown (https://mindblown.ai). -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>League of Football (LOF): Galactic 3v3 Soccer Game Unblocked</title>
-<meta name="description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
-
 <script type="importmap">
 {
   "imports": {
@@ -43,7 +39,6 @@
     user-select: none;
   }
   canvas { display: block; touch-action: none; outline: none; }
-
   /* ---- Full-Screen Key-Art Loading Cover (F0CPR2SN9B5) + Glowing Cyan Progress Loader ---- */
   #loading-screen {
     position: fixed;
@@ -134,7 +129,6 @@
     box-shadow: 0 0 16px rgba(72, 226, 245, 0.85);
     transition: width 0.18s ease;
   }
-
   /* ---- Top-Center Bespoke Mindy Arcane Hextech Broadcast Scoreboard ---- */
   #hud-top {
     position: fixed;
@@ -278,7 +272,6 @@
     background: linear-gradient(90deg, #2de6ff, #ffcf4a);
     transition: width 0.2s ease;
   }
-
   /* ---- Top-Right Collapsed Help Button & Drawer ---- */
   #hud-help-wrap {
     position: fixed;
@@ -411,7 +404,6 @@
     font-size: 10px;
     font-weight: 900;
   }
-
   /* ---- V31 Arcane Hextech ESC Pause Menu (#pause-menu) ---- */
   #pause-menu {
     position: fixed;
@@ -688,7 +680,6 @@
     color: #fff;
     font: 800 9.5px/15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-
   /* ---- Bottom-Left Bespoke Mindy Arcane Hextech Striker Plate ---- */
   #hud-player {
     position: fixed;
@@ -854,7 +845,6 @@
     transition: width 0.04s linear;
   }
   .hint-mobile { display: none; }
-
   /* ---- Bottom-Right Desktop Bespoke Hextech Ability Bar (4 Hex Sockets + Glowing Circular ULT Medallion) ---- */
   #hud-ability-bar {
     position: fixed;
@@ -1144,7 +1134,6 @@
     from { transform: scale(1.0); }
     to { transform: scale(1.055); }
   }
-
   /* ---- Essential Touch / Small-Screen Controls ONLY (Hidden on Desktop!) ---- */
   /* ---- V22 Hextech Mobile Controls (Left: Compact Plate + Joystick; Right: 4+1 Hextech Medallions) ---- */
   #touch-left-cluster {
@@ -1318,7 +1307,6 @@
     filter: drop-shadow(0 0 16px var(--hero-accent, #ffd84d)) drop-shadow(0 0 6px #ffffff) brightness(1.22) !important;
     animation: ultMedallionGlow 1.1s ease-in-out infinite alternate;
   }
-
   #ult-screen-flash {
     position: fixed;
     inset: 0;
@@ -1332,7 +1320,6 @@
     opacity: 1;
     transition: opacity 0.05s ease-in;
   }
-
   /* ---- V19 Roblox-Simple POV 1-Line Translucent Bottom Control Bar ---- */
   #pov-bar {
     display: none;
@@ -1356,7 +1343,6 @@
   }
   body.pov-active #pov-bar { display: flex; }
   body.picker-open #pov-bar { display: none !important; }
-
   /* ---- Crisp Cartoon Broadcast Action Toast (High-Contrast Dark Pill + Outline) ---- */
   #toast {
     position: fixed;
@@ -1387,7 +1373,6 @@
     z-index: 25;
   }
   #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-
   /* ---- V27 Subtle Cyan AUTO-CHASE HUD Tag ---- */
   #auto-chase-tag {
     display: none;
@@ -1405,7 +1390,6 @@
     pointer-events: none;
   }
   #auto-chase-tag.visible { display: inline-block; }
-
   /* ---- V26 Arcane Hextech Full-Time & Play Again Overlay ---- */
   #fulltime-overlay {
     display: none;
@@ -1484,7 +1468,6 @@
     text-align: center;
     line-height: 1.15;
   }
-
   /* ---- V21 Full-Height 3-Panel Arcane Splash-Art Character Select Screen ---- */
   #char-picker {
     position: fixed;
@@ -1763,7 +1746,6 @@
     color: #eef6ff;
     border-color: rgba(145, 200, 255, 0.55);
   }
-
   /* ---- V16 Non-Blocking Solo Tutorial HUD ---- */
   #tutorial-hud {
     position: fixed;
@@ -1864,7 +1846,6 @@
     font-size: 12px;
   }
   #tut-enter-match-btn.show { display: inline-block; }
-
   #btn-open-picker {
     margin-top: 10px;
     width: 100%;
@@ -1881,7 +1862,6 @@
     cursor: pointer;
   }
   #btn-open-picker:hover { filter: brightness(1.12); }
-
   @media (max-width: 760px), (pointer: coarse) {
     #touch-left-cluster { display: flex; }
     #hud-touch { display: block; }
@@ -2075,19 +2055,6 @@
   body.picker-open .mobile-top-pills { opacity: 0; pointer-events: none; }
   body.controls-open #hud-help-wrap { opacity: 1 !important; pointer-events: auto !important; z-index: 55 !important; }
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "League of Football", "alternateName": "LOF", "description": "Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.", "url": "https://mindblown.ai/games/league-of-football", "sameAs": ["https://league-of-football.mindblown.ai/"], "image": "https://league-of-football.mindblown.ai/thumb.webp", "genre": ["Soccer", "Sports"], "gamePlatform": ["Web browser", "Mobile browser"], "applicationCategory": "Game", "operatingSystem": "Any", "playMode": ["SinglePlayer", "MultiPlayer"], "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "mindblown", "url": "https://mindblown.ai"}}</script>
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="mindblown">
-<meta property="og:title" content="League of Football">
-<meta property="og:description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
-<meta property="og:image" content="https://league-of-football.mindblown.ai/thumb.webp">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="675">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="League of Football">
-<meta name="twitter:description" content="Play League of Football (LOF), a free galactic 3v3 soccer game in your browser. Pass, shoot and fire special moves. Soccer games unblocked, no download.">
-<meta name="twitter:image" content="https://league-of-football.mindblown.ai/thumb.webp">
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
 </head>
 <body>
   <!-- Full-Screen Key-Art Loading Cover with Glowing Cyan Progress Loader -->

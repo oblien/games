@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Tramontane</title>
+  <link rel="preload" href="./assets/jeu-CvlMCR9p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/jeu-Bw73c5y2.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/jeu-DXjG1Gv0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="./assets/moteur-CbFMVrrj.js">
+  
+  <meta name="theme-color" content="#16332f">
+  
+  <script type="module" crossorigin src="./assets/jeu-B6rSYFbL.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/jeu-iyVNIftb.css">
+<style>#voir, #a-voir, [data-facon="ligne"], [data-facon="amis"] { display:none!important; }</style>
+</head>
+<body data-mode="chargement">
+  <canvas id="jeu" aria-label="Vue depuis le vélo"></canvas>
+  <div id="fond" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="un-pilote" viewBox="0 0 25 26" width="25" height="26" overflow="visible"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.500" cy="19.500" r="4.600"/><circle cx="19.500" cy="19.500" r="4.600"/><path d="M5.500 19.500L10.500 13.500L16.500 13.500L19.500 19.500M12 19L10.500 13.500M16.500 13.500L15.800 10.500"/><path stroke-width="3" d="M9.200 9.500L13.800 5.800L16.200 10.200M9.200 9.500L12.400 13.600L12 18.500"/></g><circle cx="16.200" cy="3.200" r="2.900" fill="currentColor"/></symbol></svg>
+
+  <section id="accueil" hidden>
+    <button id="voir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5v-6.2h5.6v6.2M9.2 20.5V8.5h5.6v12M15.4 20.5v-4.4H21v4.4M12 2.4l.9 1.9 2 .2-1.5 1.4.4 2.1-1.8-1-1.8 1 .4-2.1-1.5-1.4 2-.2z"/></svg><span>Classement</span></button>
+    <button id="ouvrir-carnet" type="button"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M20 5L5 15L11 28L17 25V52H47V25L53 28L59 15L44 5C41 11 23 11 20 5Z"/></svg><span>Carnet</span></button>
+    <button id="son" type="button" aria-pressed="true" aria-label="Son"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="corps" d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z"/><path class="ondes" d="M15.6 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="barre" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <header><h1 class="titre">Tramontane</h1><div id="souffle"></div><p class="devise">Le vent descend de la montagne. Toi aussi.</p></header>
+    <div id="facon"><div role="group" aria-label="Façon de jouer">
+      <button type="button" data-facon="seul" aria-pressed="true"><svg viewBox="0 0 40 26" aria-hidden="true"><use href="#un-pilote" x="8"/></svg><span>Seul</span></button>
+      <button type="button" data-facon="ligne" aria-pressed="false"><svg viewBox="0 0 56 26" aria-hidden="true"><use href="#un-pilote" x="0" opacity=".55"/><use href="#un-pilote" x="15" opacity=".78"/><use href="#un-pilote" x="31"/></svg><span>En ligne</span><i id="presents" hidden></i></button>
+      <button type="button" data-facon="amis" aria-pressed="false"><svg viewBox="0 0 40 26" aria-hidden="true"><use href="#un-pilote" x="0" opacity=".7"/><use href="#un-pilote" x="16"/></svg><span>Entre amis</span></button></div>
+      <form id="a-code" hidden><input id="code" maxlength="8" placeholder="Code reçu" aria-label="Code d’une course" autocomplete="off" autocapitalize="characters" spellcheck="false"><button aria-label="Rejoindre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M12 5L19 12L12 19"/></svg></button></form></div>
+    <div id="pistes" role="group" aria-label="Choisis un lieu pour partir"></div>
+    <footer>
+      <dl class="touches" id="aide-clavier">
+        <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>tourner</dd></div>
+        <div><dt><kbd>↑</kbd></dt><dd>pédaler</dd></div>
+        <div><dt><kbd>↓</kbd></dt><dd>freiner</dd></div>
+        <div><dt><kbd class="large">Maj</kbd></dt><dd>sprinter</dd></div>
+        <div><dt><kbd class="large">Espace</kbd></dt><dd>tenir, puis lâcher pour sauter</dd></div>
+      </dl>
+      <p id="aide-pouce">À gauche, tourne. À droite, sprinte, freine, ou tiens le saut puis lâche.</p>
+      <p class="signature">Créé par <a data-source="https://freudix.games/" target="_blank" rel="noopener">freudix.games</a></p>
+    </footer>
+  </section>
+
+  <div id="tableau" hidden>
+    <div class="parcours"><svg id="profil" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"></svg><i id="repere"></i></div>
+    <div class="chrono"><output id="temps">0:00,0</output><span id="ecart"></span></div>
+    <div class="allure"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="fond" pathLength="1" d="M26.7 98.5A50 50 0 1 1 93.3 98.5"/><path class="plein" id="aiguille" pathLength="1" d="M26.7 98.5A50 50 0 1 1 93.3 98.5"/><path class="souffle" id="souffle-jauge" pathLength="1" d="M34.6 87.6A39.5 39.5 0 1 1 85.4 87.6"/></svg><output id="vitesse">0</output><span>km/h</span></div>
+  </div>
+  <div id="style" hidden aria-hidden="true"><p id="st-total">0</p><div id="st-chaine"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="st-reste" cx="22" cy="22" r="19" pathLength="1"/></svg><b id="st-multi"></b><span id="st-somme"></span></div></div>
+  <p id="st-vol" aria-hidden="true"></p><div id="st-gains" role="status"></div>
+  <svg id="virage" viewBox="0 0 90 70" aria-hidden="true"><path d="M12 62C12 34 26 24 60 24M46 8L64 24L46 40"/></svg>
+  <svg id="detente" viewBox="0 0 220 130" aria-hidden="true"><path class="sol" d="M10 120H210"/><path class="arc" id="arc" d=""/><circle id="bond" r="7" cx="30" cy="120"/></svg>
+  <p id="annonce" role="status"></p>
+
+  <div id="pouces">
+    <div id="p-guidon" aria-label="Tourner"><span></span></div>
+    <button id="p-frein" type="button">Frein</button><button id="p-saut" type="button"><i></i><span>Saut</span></button><button id="p-sprint" type="button"><i></i><span>Sprint</span></button><button id="p-pause" type="button" aria-label="Pause"><i></i><i></i></button>
+  </div>
+
+  <section id="pause" class="voile" hidden><div class="feuille">
+    <div class="bandeau" data-affiche></div>
+    <h2>Pause</h2>
+    <div class="actions"><button type="button" class="plein" data-action="reprendre">Reprendre</button><button type="button" data-action="recommencer">Recommencer</button><button type="button" data-action="accueil">Autre lieu</button></div>
+    <div class="reglages">
+      <label><span>Son</span><input type="checkbox" id="r-son"></label>
+      <label><span>Secousses de la caméra</span><input type="checkbox" id="r-secousses"></label>
+      <label><span>Effets de vitesse</span><input type="checkbox" id="r-flou"></label>
+      <label><span>Sang à l’écran</span><input type="checkbox" id="r-sang"></label>
+      <label><span>Image allégée, si ça saccade</span><input type="checkbox" id="r-leger"></label>
+    </div>
+  </div></section>
+
+  <section id="arrivee" class="voile" hidden><div class="feuille large">
+    <div class="bandeau" data-affiche></div>
+    <div class="volet"><div id="fleurs"></div>
+    <h2 id="verdict"></h2>
+    <p id="temps-final"></p>
+    <p id="conseil"></p>
+    <ol id="passages"></ol>
+    <dl id="bilan"></dl></div>
+    <div class="volet"><div id="recompense"><div class="grade"><span id="r-maillot"></span><p><b id="r-gagnes"></b><span id="r-detail"></span></p></div><div class="jauge"><i></i></div><p id="r-suite"></p></div>
+    <form id="a-form" class="inscrire"><label for="a-nom">Ton nom, pour entrer au classement</label><div><input id="a-nom" name="nom" maxlength="16" autocomplete="nickname" spellcheck="false" required><button id="a-ok">Inscrire mon temps</button></div></form>
+    <p id="a-rang" role="status"></p><p id="a-note" class="note" role="status"></p>
+    <div class="actions"><button type="button" class="plein" data-action="recommencer">Repartir</button><button type="button" data-action="accueil">Autre lieu</button><button type="button" id="a-voir">Classement</button></div>
+    </div>
+  </div></section>
+
+  <section id="classement" class="voile" role="dialog" aria-labelledby="c-titre" hidden><div class="feuille registre">
+    <div class="bandeau" id="c-bandeau"></div>
+    <button id="c-fermer" type="button" aria-label="Fermer le classement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="c-lieux" role="group" aria-label="Lieu"></div>
+    <div class="entete"><h2 id="c-titre"></h2><p id="c-compte"></p></div>
+    <p id="c-vide" hidden>Personne n’a encore laissé son temps ici. La première place est à prendre.</p>
+    <ol id="c-liste"></ol>
+    <form id="c-form" class="inscrire"><label for="c-nom">Ton nom, pour y entrer</label><div><input id="c-nom" name="nom" maxlength="16" autocomplete="nickname" spellcheck="false" required><button id="c-ok">Valider</button></div></form>
+    <p id="c-qui" hidden>Tu cours sous le nom de <b id="c-moi"></b>. <button type="button" id="c-changer">Changer</button></p>
+    <p id="c-note" class="note" role="status"></p>
+  </div></section>
+
+  <section id="attente" aria-live="polite" hidden><div id="grande"></div><div class="mot"><p class="titre" id="ou"></p><p id="etape"></p><div class="jauge"><i></i></div></div></section>
+  <section id="panne" class="voile" hidden><div class="feuille"><h2>Le jeu ne peut pas démarrer</h2><p id="panne-texte"></p></div></section>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -43 360 360" role="img" aria-labelledby="title">
+  <title id="title">Rim Rush basketball with double wave</title>
+  <defs>
+    <clipPath id="panels"><circle cx="175" cy="146" r="122"/></clipPath>
+    <clipPath id="horizon">
+      <path d="M0 0H360V188L348 185C342 166 319 153 285 153C242 152 190 177 136 192C80 208 42 202 12 161H0Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#horizon)">
+    <circle cx="175" cy="146" r="138" fill="#ffe6b7" stroke="#12213b" stroke-width="8"/>
+    <circle cx="175" cy="146" r="122" fill="#ff681e"/>
+    <g clip-path="url(#panels)">
+      <g transform="translate(175 146) rotate(-36)" stroke="#12213b" fill="none" stroke-width="11">
+        <path d="M0 -124C10 -68 10 68 0 124M-127 0C-85 -40 85 -40 127 0"/>
+        <path d="M-95 -96C-23 -55 -23 55 -95 96M96 -96C29 -56 29 56 96 96"/>
+      </g>
+    </g>
+  </g>
+  <g fill="#12213b" stroke="#12213b" stroke-width="16" stroke-linejoin="round">
+    <path d="M12 161C42 202 80 208 136 192C190 177 242 152 285 153C319 153 342 166 348 185C316 163 280 167 239 180C178 200 132 233 83 233C42 233 17 205 12 161Z"/>
+    <path d="M59 242C129 268 213 180 286 184C307 184 325 191 331 203C285 180 222 218 176 241C127 266 85 267 59 242Z"/>
+  </g>
+  <g fill="#ffe6b7"><path d="M12 161C42 202 80 208 136 192C190 177 242 152 285 153C319 153 342 166 348 185C316 163 280 167 239 180C178 200 132 233 83 233C42 233 17 205 12 161Z"/>
+    <path d="M59 242C129 268 213 180 286 184C307 184 325 191 331 203C285 180 222 218 176 241C127 266 85 267 59 242Z"/></g>
+</svg>

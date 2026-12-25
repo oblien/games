@@ -1,3 +1,4 @@
+import { gameFolder } from './library.mjs';
 import { createHash } from 'node:crypto';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -71,7 +72,7 @@ export async function verify() {
     bytes = 0;
   for (const id of Object.keys(games)) {
     media.set(id, []);
-    const folder = resolve(root, 'games', id);
+    const folder = resolve(root, 'games', gameFolder(id, games[id]));
     const site = await serve(id);
     const before = issues.length;
     let count = 0;
@@ -81,7 +82,7 @@ export async function verify() {
         if (!entry.isFile() || entry.name === '.DS_Store') continue;
         const filename = resolve(entry.parentPath, entry.name);
         const relative = filename.slice(folder.length + 1);
-        const name = 'games/' + id + '/' + relative;
+        const name = 'games/' + gameFolder(id, games[id]) + '/' + relative;
         try {
           const data = await readFile(filename);
           const sha = digest(data);
@@ -93,11 +94,7 @@ export async function verify() {
             await access(filename, constants.X_OK);
             continue;
           }
-          if (
-            /\.(webp|png|svg|jpe?g|woff2?|ico|gif)$/i.test(relative) ||
-            (id === 'bicycle-kicks' && relative === 'card')
-          )
-            media.get(id).push(relative);
+          if (/\.(webp|avif|png|svg|jpe?g|woff2?|ico|gif)$/i.test(relative)) media.get(id).push(relative);
           const url = site.origin + '/' + relative.split('/').map(encodeURIComponent).join('/');
           const res = await fetch(url, { redirect: 'error' });
           if (res.status !== 200 || sha !== digest(Buffer.from(await res.arrayBuffer()))) {

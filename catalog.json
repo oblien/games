@@ -1,74 +1,197 @@
 {
   "ants-of-empire": {
     "title": "Ants of Empire",
-    "source": "https://ants-of-empire.vercel.app/"
+    "source": "https://ants-of-empire.vercel.app/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "testing"
   },
   "archery": {
     "title": "Archery",
-    "source": "https://archery.mindblown.ai/"
+    "source": "https://archery.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "bicycle-kicks": {
     "title": "Bicycle Kicks",
-    "source": "https://bicycle-kicks-e179jl.uat.rive.to/"
+    "source": "https://bicycle-kicks-e179jl.uat.rive.to/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "claudecraft-arena": {
     "title": "ClaudeCraft Arena",
-    "source": "https://claudecraft-arena.pages.dev/"
+    "source": "https://claudecraft-arena.pages.dev/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "dune-spice-run": {
     "title": "Dune Spice Run",
-    "source": "https://dune-spice-run.mindblown.ai/"
+    "source": "https://dune-spice-run.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "dune-spice-run-lite": {
     "title": "Dune Spice Run Lite",
-    "source": "https://dune-spice-run.mindblown.ai/"
+    "source": "https://dune-spice-run.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "galop": {
     "title": "Galop",
-    "source": "https://play.bogosavljevic.me/galop"
+    "source": "https://play.bogosavljevic.me/galop",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "katun-3d": {
     "title": "Katun 3D",
-    "source": "https://katun.bogosavljevic.me/"
+    "source": "https://katun.bogosavljevic.me/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "katun/3d"
   },
   "katun-pc": {
     "title": "Katun PC",
-    "source": "https://play.bogosavljevic.me/katun-pc"
+    "source": "https://play.bogosavljevic.me/katun-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "katun/pc"
   },
   "league-of-football": {
     "title": "League of Football",
-    "source": "https://league-of-football.mindblown.ai/"
+    "source": "https://league-of-football.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "odbrana-3d": {
     "title": "Odbrana 3D",
-    "source": "https://play.bogosavljevic.me/odbrana-3d"
+    "source": "https://play.bogosavljevic.me/odbrana-3d",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "odbrana/3d"
   },
   "odbrana-pc": {
     "title": "Odbrana PC",
-    "source": "https://play.bogosavljevic.me/odbrana-pc"
+    "source": "https://play.bogosavljevic.me/odbrana-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "odbrana/pc"
   },
   "posljednji-junak-3d": {
     "title": "Posljednji Junak 3D",
-    "source": "https://play.bogosavljevic.me/posljednji-junak-3d"
+    "source": "https://play.bogosavljevic.me/posljednji-junak-3d",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "posljednji-junak/3d"
   },
   "posljednji-junak-pc": {
     "title": "Posljednji Junak PC",
-    "source": "https://play.bogosavljevic.me/posljednji-junak-pc"
+    "source": "https://play.bogosavljevic.me/posljednji-junak-pc",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started",
+    "folder": "posljednji-junak/pc"
   },
   "relic-runner": {
     "title": "Relic Runner",
-    "source": "https://relic-runner.mindblown.ai/"
+    "source": "https://relic-runner.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "special-ops": {
     "title": "Special Ops",
-    "source": "https://special-ops.mindblown.ai/"
+    "source": "https://special-ops.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "store-clerk": {
     "title": "Store Clerk",
-    "source": "https://store-clerk.mindblown.ai/"
+    "source": "https://store-clerk.mindblown.ai/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   },
   "vojvoda": {
     "title": "Vojvoda",
-    "source": "https://play.bogosavljevic.me/vojvoda"
+    "source": "https://play.bogosavljevic.me/vojvoda",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "too-close": {
+    "title": "Too Close",
+    "source": "https://85618478.spawnite.net/v/13/e/0.2.2/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "dragonsong-siege": {
+    "title": "Dragonsong Siege",
+    "source": "https://wuxiasol.app/index.html?game=defence&mod=poe2&lang=en",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "formica": {
+    "title": "Formica",
+    "source": "https://freudix.games/jouer/formica",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "nacre": {
+    "title": "Nacre",
+    "source": "https://nacre.freudix.studio/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "tramontane": {
+    "title": "Tramontane",
+    "source": "https://tramontane.freudix.studio/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "crystal-garden": {
+    "title": "Crystal Garden",
+    "source": "https://crystal-garden.thrivingreindeer8.chatgpt.site/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "rainbow-mower": {
+    "title": "Rainbow Mower",
+    "source": "https://vkhrystych.dev/ideas/rainbow-mower/",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "minus-34": {
+    "title": "−34° Endless Rally",
+    "source": "https://imperatoranton.itch.io/minus-34",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
+  },
+  "rim-rush": {
+    "title": "Rim Rush · Quick Play",
+    "source": "https://rimrush.app/#quick-play",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

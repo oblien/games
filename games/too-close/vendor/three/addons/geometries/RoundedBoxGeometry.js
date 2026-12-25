@@ -1,0 +1,1 @@
+export{t as RoundedBoxGeometry}from"../../../chunks/_lZmMNkn.js";

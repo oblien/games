@@ -1,0 +1,1 @@
+var e={hour:10,environment:{intensity:.9},sun:.25,fill:.5,exposure:1.4,fog:{color:`#b8bec4`,near:10,far:120},postProcessing:!0,bloom:!1,ambientOcclusion:{radius:2.5,intensity:2.5},vignette:{offset:.3,darkness:.3},grading:{hue:0,saturation:-.15,brightness:0,contrast:-.05},characterLight:{intensity:.8,color:`#fff1e4`,yawRadians:.35,pitchRadians:.26}};export{e as overcast};

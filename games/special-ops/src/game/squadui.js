@@ -9,7 +9,7 @@
 import { boxOf, pageW } from '../engine/turn.js';
 import { rankBadge } from './rankart.js';
 
-const MENUS = new Set(['main', 'play', 'offline', 'online', 'create', 'leaderboard', 'record', 'credits', 'settings', 'found', 'after', 'news']);
+const MENUS = new Set(['main', 'play', 'offline', 'online', 'create', 'leaderboard', 'record', 'credits', 'settings', 'found', 'after']);
 const SEATS = 5;
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>';
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

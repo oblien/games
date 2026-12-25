@@ -1,92 +1,53 @@
 <!doctype html>
 <html lang="nb" data-kamp="a3fe87dafb">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World of Claudecraft</title>
-<meta name="description" content="Classic-style 3D arena duels in your browser. Pick a class and duel other players 1v1, or fight computer opponents. Free, no download.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="World of Claudecraft">
-<meta property="og:description" content="Online 3D arena duels, right in your browser. Free, no download.">
-<meta property="og:url" content="https://claudecraft-arena.pages.dev/">
-<meta property="og:image" content="https://claudecraft-arena.pages.dev/assets/kort.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="World of Claudecraft">
-<meta name="twitter:description" content="Online 3D arena duels, right in your browser. Free, no download.">
-<meta name="twitter:image" content="https://claudecraft-arena.pages.dev/assets/kort.jpg">
-<meta property="og:image:width" content="2400">
-<meta property="og:image:height" content="1260">
-<meta name="twitter:image:alt" content="An orc shaman hurls lightning at a paladin in a 3D arena">
-<link rel="preload" as="image" href="/assets/forside.webp" media="(orientation: landscape)" fetchpriority="high">
-<link rel="preload" as="image" href="/assets/forside-tlf.webp" media="(orientation: portrait)" fetchpriority="high">
-<meta name="theme-color" content="#1a100a">
-<link rel="icon" type="image/webp" href="/assets/ui/icons/orc-warrior.webp">
-<link rel="preload" href="/assets/ui/fonts/Rubik.woff2" as="font" type="font/woff2" crossorigin>
-<style>html,body{overscroll-behavior:none;background:#1a100a;height:100%;margin:0;overflow:hidden}#scene{touch-action:none;outline:0;width:100%;height:100%;display:block;position:fixed;inset:0}#ui{pointer-events:none;position:fixed;inset:0}</style>
-  <script type="module" crossorigin src="/assets/index-BX0p6PQs.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/preload-helper-BX4g8YCu.js">
-</head>
-<body>
-<canvas id="scene" tabindex="-1"></canvas>
-<div id="ui"></div>
-<style>
-  @font-face { font-family: Rubik; src: url(/assets/ui/fonts/Rubik.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
-  #forside, #f-film { --gull: #f3c64b; --bein: #efe9dc; --svak: #b9b0a0; font: 400 clamp(17px, .94vw, 24px)/1.5 Rubik, system-ui, sans-serif; color: var(--bein); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
-  #forside { position: fixed; inset: 0; z-index: 3000; overflow: hidden auto; background: #120b07; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .28s cubic-bezier(.16, 1, .3, 1); }
-  #forside.ut { opacity: 0; pointer-events: none; }
-  #f-bilde { position: absolute; inset: 0; z-index: -1; } #f-bilde img, #f-klipp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; } #f-klipp { opacity: 0; transition: opacity .5s; } #f-klipp.gaar { opacity: 1; }
-  #f-bilde::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a121c66, #0a121c00 26%), linear-gradient(#120b0700 48%, #120b07b8 68%, #120b07f2 86%, #120b07); }
-  #f-logo { width: clamp(230px, min(25vw, 42vh), 26em); height: auto; margin-top: clamp(16px, 3.4vh, 44px); filter: drop-shadow(0 3px 12px #0009); }
-  .f-tekst { margin-top: auto; padding: 24px 24px clamp(14px, 2.6vh, 26px); display: flex; flex-direction: column; align-items: center; }
-  .f-tekst h1 { margin: 0; font-size: clamp(27px, min(3vw, 5vh), 2.8em); line-height: 1.12; font-weight: 500; letter-spacing: -.02em; color: #fff; text-wrap: balance; text-shadow: 0 2px 10px #000a; }
-  .f-tekst p { margin: 10px 0 0; max-width: 56ch; text-wrap: pretty; text-shadow: 0 1px 4px #000c; }
-  .f-knapper { display: flex; flex-wrap: wrap; justify-content: center; gap: .8em; margin-top: clamp(16px, 2.6vh, 26px); }
-  .f-knapper button { min-height: 3.05em; padding: 0 1.6em; border-radius: 7px; border: 1px solid #b08a3e; font: 500 1.12em/1 Rubik, system-ui, sans-serif; color: var(--gull); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #f-spill { min-width: 10.8em; min-height: 2.55em; font-size: 1.35em; background: linear-gradient(#97201a, #6c100d 55%, #560b09); box-shadow: 0 0 0 1px #000, inset 0 1px #ffffff30, 0 10px 34px #000a; text-shadow: 0 1px 2px #000a; }
-  #f-se { display: inline-flex; align-items: center; gap: 11px; background: #0e0b09cc; box-shadow: 0 0 0 1px #000; color: var(--bein); border-color: #7a6236; } #f-se svg { width: .7em; height: .8em; fill: var(--gull); }
-  .f-knapper button:active { translate: 0 1px; filter: brightness(.94); } #forside :focus-visible, #f-film :focus-visible { outline: 2px solid var(--gull); outline-offset: 3px; }
-  @media (hover: hover) { .f-knapper button:hover { filter: brightness(1.22); } }
-  #f-merk { min-height: 1.5em; margin-top: .9em; font-size: .9em; color: var(--svak); }
-  #forside footer { margin-top: clamp(10px, 2.2vh, 22px); font-size: max(13px, .76em); line-height: 1.45; color: #a0968a; max-width: 92ch; text-wrap: balance; }
-  #f-film { width: min(94vw, calc(86vh * 16 / 9), 1600px); max-width: none; padding: 0; border: 0; border-radius: 8px; background: #000; box-shadow: 0 0 0 1px #4a3520, 0 30px 90px #000; overflow: visible; } #f-film::backdrop { background: #080503e6; }
-  #f-film:focus { outline: 0; } #f-film video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
-  #f-lukk { position: absolute; right: 0; top: -52px; width: 44px; height: 44px; border: 0; background: none; color: var(--bein); cursor: pointer; } #f-lukk svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  /* Lave vinduer og telefoner: mørk bunn følger teksten, så den aldri ligger rett på figurene */
-  @media (orientation: portrait), (max-height: 720px) { .f-tekst { align-self: stretch; padding-top: 84px; background: linear-gradient(#120b0700, #120b07d9 84px, #120b07 60%); } }
-  /* Telefon: bildet øverst, teksten under. Spillet trenger tastatur og mus, så knappen sender lenka videre. */
-  @media (orientation: portrait) {
-    #f-bilde { bottom: auto; height: 62vh; height: max(62svh, 380px); } #f-bilde img, #f-klipp { object-position: 50% 0; } #f-bilde::after { background: linear-gradient(#0a121c66, #0a121c00 30%), linear-gradient(#120b0700 62%, #120b07); }
-    #f-logo { width: min(66vw, 420px); margin: max(18px, env(safe-area-inset-top)) 0 max(24svh, 150px); } .f-tekst { padding: 84px max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); } .f-knapper { flex-direction: column; align-self: center; width: min(100%, 440px); } .f-knapper button { justify-content: center; }
-  }
-  @media (orientation: portrait) and (max-height: 620px) { .f-tekst h1 + p { display: none; } }
-  @media (orientation: landscape) and (max-height: 460px) { #forside { font-size: 15px; } .f-tekst h1 { font-size: 23px; } .f-tekst h1 + p { display: none; } #f-logo { width: 200px; margin-top: 10px; } .f-tekst { padding-top: 60px; } }
-  @media (prefers-reduced-motion: reduce) { #forside { transition: none; } }
-</style>
-<main id="forside">
-  <div id="f-bilde"><picture><source media="(orientation: portrait)" srcset="/assets/forside-tlf.webp"><img src="/assets/forside.webp" alt="" fetchpriority="high" width="2560" height="1440"></picture><video id="f-klipp" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" tabindex="-1" aria-hidden="true"></video></div>
-  <img id="f-logo" src="/assets/ui/frames/logo.webp" alt="World of Claudecraft">
-  <div class="f-tekst">
-    <h1 data-no="Arenadueller på nett, rett i nettleseren">Online 3D arena duels, right in your browser</h1>
-    <p data-no="Velg blant fem klasser og møt andre spillere 1&nbsp;mot&nbsp;1, eller slåss mot datastyrte alene eller med lag. Gratis, uten noe å installere.">Pick one of five classes and duel other players 1v1, or fight computer opponents solo or with a team. Free, nothing to install.</p>
-    <div class="f-knapper"><button id="f-spill" type="button" data-no="Spill nå">Play now</button><button id="f-se" type="button"><svg viewBox="0 0 13 15" aria-hidden="true"><path d="M1 1.200v12.600a.8.8 0 0 0 1.220.68l10-6.300a.8.8 0 0 0 0-1.360l-10-6.300A.8.8 0 0 0 1 1.200Z"/></svg><span data-no="Se traileren">Watch the trailer</span></button></div>
-    <p id="f-merk" role="status" data-no="Spilles med tastatur og mus">Played with keyboard and mouse</p>
-    <footer data-no="Et uavhengig spill, ikke tilknyttet Blizzard, Anthropic eller nettrollespillet World of ClaudeCraft. Vi teller besøk anonymt, uten informasjonskapsler. Møter du andre spillere, lagrer vi navnet du velger og resultatene til topplista.">An independent game, not affiliated with Blizzard, Anthropic or the World of ClaudeCraft MMO. We count visits anonymously, without cookies. If you play other people, we store the name you pick and your results for the leaderboard.</footer>
-  </div>
-</main>
-<dialog id="f-film" aria-label="Trailer" tabindex="-1" autofocus><button id="f-lukk" type="button" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17"/></svg></button><video controls playsinline preload="none" poster="/assets/trailer.jpg"></video></dialog>
-<script>
-  // Før noe tegnes: hvilken maskin det er, språket (engelsk for alle til noen velger norsk selv; lagres, så src/shared/lang.js gjør det samme), og rett forbi forsiden for den som laster spillet på nytt.
-  (() => {
-    const d = document, h = d.documentElement, side = d.getElementById('forside'), m = (q) => matchMedia(q).matches, tlf = m('(pointer: coarse)') && !m('(any-pointer: fine)');
-    h.dataset.nett = tlf ? 'tlf' : 'pc';
-    if (new URLSearchParams(location.search).has('spill') || (location.hash === '#play' && !tlf)) { side.remove(); d.getElementById('f-film').remove(); return; }
-    for (const id of ['f-spill', 'f-se']) d.getElementById(id).onclick = () => { window.__tidlig = id; };   // trykket før skriptet er hentet, på tregt nett: forside.js tar det derfra
-    let valgt = new URLSearchParams(location.search).get('lang'); try { valgt ||= localStorage.getItem('tuskgard.sprak'); if (!valgt) localStorage.setItem('tuskgard.sprak', 'en'); } catch { /* privat vindu */ }
-    if (/[?&]duell=[a-z0-9]{8}\b/.test(location.search)) { const [t, p] = side.querySelectorAll('h1, .f-tekst > p'), k = d.getElementById('f-spill'), sett = (e, no, en) => { e.dataset.no = no; e.textContent = en; }; sett(t, 'Du er utfordret til duell', 'You\'ve been challenged to a duel'); sett(p, 'En venn venter på deg i arenaen. Velg en klasse og ta imot. Gratis, uten noe å installere.', 'A friend is waiting for you in the arena. Pick a class and accept. Free, nothing to install.'); sett(k, 'Møt vennen din', 'Face your friend'); }
-    if (valgt === 'nb') { for (const e of d.querySelectorAll('[data-no]')) e.textContent = e.dataset.no; d.getElementById('f-lukk').ariaLabel = 'Lukk'; } else h.lang = 'en';
-  })();
-</script>
-<!-- Eneste faste tekst på siden. Uten skript kan ikke språket velges, så begge står her. Ellers setter src/shared/lang.js språket før noe vises. -->
-<noscript><p>World of Claudecraft trenger JavaScript og en ny nettleser.</p><p lang="en">World of Claudecraft needs JavaScript and an up-to-date browser.</p></noscript>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World of Claudecraft</title>
+    <!-- An independent game, not affiliated with Blizzard, Anthropic or the World of ClaudeCraft MMO. -->
+    <meta name="theme-color" content="#1a100a" />
+    <link rel="preload" href="/assets/ui/fonts/Rubik.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      html,
+      body {
+        overscroll-behavior: none;
+        background: #1a100a;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      #scene {
+        touch-action: none;
+        outline: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        position: fixed;
+        inset: 0;
+      }
+      #ui {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+      }
+    </style>
+    <link rel="stylesheet" href="./assets/parts-RimlRJyS.css" />
+    <link rel="stylesheet" href="./assets/main-DLx5onHO.css" />
+    <script type="module" src="./assets/main-DzB_M-Hh.js"></script>
+  </head>
+  <body>
+    <canvas id="scene" tabindex="-1"></canvas>
+    <div id="ui"></div>
+    <script>
+      const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+      document.documentElement.dataset.nett = touch ? 'tlf' : 'pc';
+      try {
+        if (!localStorage.getItem('tuskgard.sprak')) localStorage.setItem('tuskgard.sprak', 'en');
+      } catch {}
+    </script>
+    <noscript
+      ><p>World of Claudecraft trenger JavaScript og en ny nettleser.</p>
+      <p lang="en">World of Claudecraft needs JavaScript and an up-to-date browser.</p></noscript
+    >
+  </body>
 </html>

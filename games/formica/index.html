@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101915"><title>FORMICA — Under the Surface</title>
+
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body>
+<main id="game"><canvas id="view" aria-label="Monde de FORMICA"></canvas><div id="vignette"></div><div id="fade"></div>
+<div id="hud" class="hidden">
+<header><div class="brand">FORMICA <small>UNDER THE SURFACE</small></div><div id="zone" class="zone">SURFACE · SOUS-BOIS</div><button id="pause" aria-label="Pause">Ⅱ</button></header>
+<div class="mission"><small id="mission-label">OBJECTIF 01 / 03</small><strong id="mission-text">Cherche une graine à rapporter au nid.</strong><div class="colony-data" id="colony-score">Nourriture 0 / 6 · 0 / 4 lieux</div><div class="population" id="population">Colonie</div><div class="meter"><i id="progress"></i></div><div class="stamina"><span>ENDURANCE</span><i><b id="stamina-fill"></b></i></div></div>
+<div id="crosshair"><span></span></div><div id="hint"></div>
+<div class="bottom"><div class="status"><span id="cargo">MANDIBULES LIBRES</span><span id="trail">TRACE : ACTIVE</span></div><div class="keys desktop"><b>ZQSD</b> avancer · <b>SOURIS</b> regarder librement · <b>E</b> interagir · <b>M</b> carte · <b>MAJ</b> courir</div><canvas id="map" width="170" height="170" aria-label="Carte"></canvas></div>
+<div id="touch"><div id="stick"><i></i></div><button id="action">E<br><small>Agir</small></button><button id="touch-map">Carte</button></div>
+</div>
+<section id="menu"><div class="menu-content"><h1>FORMICA<span>.</span></h1><div class="subtitle">UNDER THE SURFACE</div><p>Il suffit de changer d’échelle pour découvrir un autre monde. Ravitaille la colonie, explore les sentiers du sous-bois et cartographie les chambres secrètes du nid.</p><div id="loading" role="status" style="font-size:13px;color:#c7dec0;margin:0 0 10px">Préparation du monde…</div><button id="start" disabled>Entrer dans le monde <span>✦</span></button><div class="notes"><span>Exploration en vue subjective</span><span>·</span><span>Surface & nid</span></div><div class="settings"><button id="quality">Rendu : élevé</button><button id="sound">Son : désactivé</button></div></div></section>
+<div id="toast" role="status"></div><div id="error" hidden></div>
+</main><script type="module">import("./game.js").catch(e=>{console.error(e);document.querySelector("#loading").textContent="Erreur de chargement. Actualise la page.";document.querySelector("#error").hidden=false;document.querySelector("#error").textContent="FORMICA : "+e.message;});</script>
+
+</body></html>

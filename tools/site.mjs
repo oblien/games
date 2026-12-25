@@ -1,3 +1,4 @@
+import { gameFolder } from './library.mjs';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
@@ -18,6 +19,7 @@ const types = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
+  avif: 'image/avif',
   png: 'image/png',
   gif: 'image/gif',
   ico: 'image/x-icon',
@@ -30,12 +32,18 @@ const types = {
   woff: 'font/woff',
   ttf: 'font/ttf',
   glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  gz: 'application/gzip',
 };
 const policy =
   "default-src 'self' data: blob:; connect-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";
 export async function serve(id, onMiss = console.warn) {
   if (!Object.hasOwn(games, id)) throw Error('Unknown game ' + id);
-  const dir = await realpath(resolve(root, 'games', id));
+  return serveDirectory(resolve(root, 'games', gameFolder(id, games[id])), onMiss, id === 'bicycle-kicks');
+}
+
+async function serveDirectory(folder, onMiss, isolate = false) {
+  const dir = await realpath(folder);
   let origin;
   const server = createServer(async (req, res) => {
     const fail = (code) => {
@@ -52,7 +60,7 @@ export async function serve(id, onMiss = console.warn) {
     let path;
     try {
       path = decodeURIComponent(new URL(req.url, origin).pathname);
-      if (path === '/') path = '/index.html';
+      if (path.endsWith('/')) path += 'index.html';
       if (path.split('/').some((s) => s.startsWith('.')) || path.endsWith('.command')) return fail(403);
       const file = await realpath(resolve(dir, '.' + path));
       if (!file.startsWith(dir + sep)) return fail(403);
@@ -68,8 +76,7 @@ export async function serve(id, onMiss = console.warn) {
         'content-type': types[ext] || 'application/octet-stream',
         'x-dns-prefetch-control': 'off',
       };
-      if (id === 'bicycle-kicks') {
-        if (path === '/card') headers['content-type'] = 'image/png';
+      if (isolate) {
         headers['cross-origin-opener-policy'] = 'same-origin';
         headers['cross-origin-embedder-policy'] = 'require-corp';
       }
@@ -110,7 +117,15 @@ export async function serve(id, onMiss = console.warn) {
 }
 
 export async function offline(browser, id, onMiss = console.warn, viewport = { width: 1440, height: 900 }) {
-  const site = await serve(id, onMiss);
+  return offlineSite(browser, await serve(id, onMiss), onMiss, viewport);
+}
+
+export async function offlineAtlas(browser, onMiss = console.warn, viewport = null) {
+  const site = await serveDirectory(resolve(root, 'maps/lotrproject'), onMiss);
+  return offlineSite(browser, site, onMiss, viewport);
+}
+
+async function offlineSite(browser, site, onMiss, viewport) {
   const context = await browser.newContext({
     offline: true,
     serviceWorkers: 'block',

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rim Rush</title>
+    <meta name="theme-color" content="#101932" />
+    <link rel="icon" href="./ball.svg" />
+    <script>
+      history.replaceState(null, '', location.pathname + location.search + '#quick-play');
+    </script>
+    <script type="module" crossorigin src="./assets/game.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B4vkeAsz.css" />
+  </head>
+  <body>
+    <svg id="crest-ink" aria-hidden="true">
+      <defs>
+        <filter id="crest-edge">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="1" result="edge" />
+          <feFlood flood-color="currentColor" result="ink" />
+          <feComposite in="ink" in2="edge" operator="in" result="outline" />
+          <feComposite in="SourceGraphic" in2="outline" operator="over" />
+        </filter>
+      </defs>
+    </svg>
+    <canvas id="court" aria-label="Rim Rush, 2 on 2 basketball" hidden></canvas>
+    <div class="loading-indicator" id="loading" role="status" hidden>Warming up…</div>
+    <div id="hud" hidden>
+      <div id="stick-zone"></div>
+      <div id="scores">
+        <div class="team">
+          <span class="crest"></span>
+          <span class="who"
+            ><b></b><span class="heat" aria-hidden="true"><i></i><i></i></span
+          ></span>
+          <span class="tally"><strong>00</strong></span>
+        </div>
+        <div id="flash" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="clock">
+          <span><span id="period" hidden></span><time>2:00</time></span>
+          <span id="possession"><span>12</span></span>
+        </div>
+        <div class="team">
+          <span class="crest"></span>
+          <span class="who"
+            ><b></b><span class="heat" aria-hidden="true"><i></i><i></i></span
+          ></span>
+          <span class="tally"><strong>00</strong></span>
+        </div>
+      </div>
+      <div id="call" aria-live="polite" aria-atomic="true" hidden></div>
+      <div id="interval" aria-live="polite" aria-atomic="true" hidden></div>
+      <div id="opener" hidden>
+        <div class="bill">
+          <span class="side"><b></b><abbr></abbr></span>
+          <span class="crests"></span>
+          <span class="side"><b></b><abbr></abbr></span>
+        </div>
+        <p><span class="place"></span><span class="rules"></span></p>
+      </div>
+      <div id="wipe" aria-hidden="true" hidden></div>
+      <div id="options">
+        <button id="sound" aria-label="Mute sound" title="Mute sound (M)">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+            <path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          </svg>
+        </button>
+        <button id="pause" aria-label="Pause game" title="Pause game (Esc)"></button>
+      </div>
+      <div id="tag" class="tag"><i></i><span>P1</span></div>
+      <div id="boost" class="boost"><i></i></div>
+      <div id="aim" class="aim" hidden><i></i><b></b></div>
+      <div id="rival" hidden>
+        <div class="tag"><span>P2</span></div>
+        <div class="boost"><i></i></div>
+        <div class="aim" hidden><i></i><b></b></div>
+      </div>
+      <div id="pick-read" class="tag" hidden></div>
+      <div id="tip" role="status" hidden></div>
+      <div id="showcase" hidden>
+        <div aria-live="polite"><strong></strong><span></span></div>
+        <button id="next" type="button">Next</button>
+        <button id="return" type="button">Play</button>
+      </div>
+      <div id="legend" class="control-hints" role="group" aria-label="On-screen controls"></div>
+      <div id="pad" role="group" aria-label="Touch controls">
+        <div id="stick"><div></div></div>
+        <div id="pad-actions">
+          <button type="button" data-key="screen" aria-label="Screen" hidden></button>
+          <button type="button" data-key="contact" aria-label="Push" hidden></button>
+          <button type="button" data-key="skill" aria-label="Cross"></button>
+          <button type="button" data-key="shoot" aria-label="Shoot"></button>
+          <button type="button" data-key="boost" aria-label="Turbo"></button>
+          <button type="button" data-key="pass" aria-label="Pass"></button>
+        </div>
+      </div>
+    </div>
+    <dialog aria-labelledby="title" id="menu">
+      <h1 id="title">Paused</h1>
+      <div id="sheet"></div>
+      <div id="actions"></div>
+    </dialog>
+  </body>
+</html>
