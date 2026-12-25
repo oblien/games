@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="manifest" href="/__mb/app/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/__mb/app/icon-180.png">
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b19a75">
+  <meta name="description" content="Ride a colossal sandworm or pilot an ornithopter over the endless desert. Hunt aircraft, shoot worms, and evade their breaches in full 3D.">
+  <title>Dune · Spice Run</title>
+  <link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindblown">
+<meta property="og:title" content="Dune · Spice Run">
+<meta property="og:description" content="Ride a colossal sandworm or pilot an ornithopter over the endless desert. Hunt aircraft, shoot worms, and evade their breaches in full 3D.">
+<meta property="og:image" content="https://dune-spice-run.mindblown.ai/thumb.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dune · Spice Run">
+<meta name="twitter:description" content="Ride a colossal sandworm or pilot an ornithopter over the endless desert. Hunt aircraft, shoot worms, and evade their breaches in full 3D.">
+<meta name="twitter:image" content="https://dune-spice-run.mindblown.ai/thumb.webp">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
+</head>
+<body>
+  <main id="game" aria-label="Dune Spice Run, a 3D sandworm and aircraft game">
+    <div id="viewport"></div>
+    <div id="loader" class="loading-screen">
+      <div class="eyebrow">A JOURNEY ACROSS THE DESERT</div>
+      <div class="loading-mark" aria-hidden="true">◌</div>
+      <div id="loading-label">Awakening the desert</div>
+      <div class="loading-track"><span id="loading-fill"></span></div>
+      <button id="load-retry" class="text-button" hidden>Try again</button>
+    </div>
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Dune Spice Run home">D U N E <span>SPICE RUN</span></a>
+      <div class="top-controls">
+        <button id="leaderboard" class="icon-button" aria-label="Open leaderboard" title="Leaderboard · L"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4M12 14v6m-4 1h8"/></svg></button>
+        <button id="sound" class="icon-button" aria-label="Turn sound on" title="Sound · M"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 5 5 9H2v6h3l6 4V5Z"/><path id="sound-waves" d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/></svg></button>
+        <button id="camera" class="icon-button" aria-label="Change camera" title="Camera · C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4"/></svg></button>
+        <button id="pause" class="icon-button" aria-label="Pause game" title="Pause · Esc" hidden><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+    </header>
+    <section id="intro" class="intro" hidden>
+      <div class="eyebrow"><span class="small-line"></span> THE DESERT · DEEP DESERT</div>
+      <h1>THE DESERT<br>IS YOURS.</h1>
+      <p>An endless desert. Two sides of the hunt.<br>Rule the sand. Or take the sky.</p>
+      <div class="mode-choices"><button id="start" class="primary-button">RIDE THE WORM <span>↗</span></button><button id="start-flight" class="primary-button flight-choice">FLY THE AIRCRAFT <span>↗</span></button></div>
+      <div class="intro-controls"><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>↑</kbd><kbd>↓</kbd> CLIMB / DIVE</span><span><kbd>C</kbd> CAMERA</span></div>
+      <div id="personal-best" class="personal-best"></div>
+    </section>
+    <div id="intro-bottom" class="intro-bottom" hidden><span>THE SPICE MUST FLOW</span><span>A DUNE-INSPIRED FAN GAME</span><span>FULL 3D · HEADPHONES RECOMMENDED</span></div>
+    <section id="hud" class="hud" hidden aria-label="Game status">
+      <div class="journey"><div><span class="label">ENDLESS DESERT</span><span id="distance">0.0 km</span></div><div class="compass"><span id="bearing">N · 000°</span></div></div>
+      <div class="stats"><div class="spice-stat"><span id="score-label" class="label">SPICE</span><strong id="spice">000</strong><span id="spice-feedback">MELANGE HARVEST</span></div></div>
+      <div class="hunt-stat"><span id="hunt-label" class="label">PLANES SWALLOWED</span><strong id="planes">00</strong></div><div id="target" class="target" hidden aria-label="Aircraft position"><i></i></div><div id="intercept" class="intercept" hidden aria-label="Aircraft intercept position"><i></i></div>
+      <div id="hunt-hint" class="hunt-hint" hidden>
+        <svg class="radar" viewBox="-50 -50 100 100" aria-label="Aircraft compass. The top shows the direction of the worm."><circle r="44"/><circle r="22"/><path d="M0-46V46M-46 0H46"/><line id="radar-line" x1="0" y1="0" x2="0" y2="-30"/><circle id="radar-0" class="plane-dot" r="3"/><circle id="radar-1" class="plane-dot" r="3"/><circle id="radar-2" class="plane-dot" r="3"/><circle id="radar-3" class="plane-dot" r="3"/><circle id="radar-4" class="plane-dot" r="3"/><circle id="radar-5" class="plane-dot" r="3"/><path class="self" d="M0-7 4 5 0 2-4 5Z"/></svg>
+      </div>
+      <div id="worm-health" class="worm-health" hidden aria-label="Worm health"><span id="worm-health-fill"></span></div>
+      <div class="vitals"><div class="vital"><span id="stamina-label" class="label">STAMINA</span><div class="meter"><span id="stamina-fill"></span></div><span id="stamina">100</span></div><div class="vital"><span id="health-label" class="label">RIDER</span><div class="meter"><span id="health-fill"></span></div><span id="health">100</span></div><div class="vital"><span id="energy-label" class="label">SURGE</span><div class="meter"><span id="energy-fill"></span></div><span id="energy">100</span></div></div>
+      <div class="speed"><strong id="speed">0</strong><span>KM/H</span><small id="depth">SURFACE</small></div>
+      <div id="message" class="message" role="status"></div>
+      <div id="warning" class="warning" hidden><span>⌖</span> BOMB LOCK · DIVE DEEP</div>
+      <div id="tutorial" class="tutorial"><span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> steer</span><span>Hold <kbd>SPACE</kbd> to surge</span><span><kbd>↑</kbd> fly · <kbd>↓</kbd> dive · Return to restore stamina</span><span class="touch-hint">Drag up to fly · Return to restore stamina</span></div>
+      <div id="flight-reticle" class="flight-reticle" aria-label="Rocket crosshair" hidden><i></i></div>
+      <div id="shot-feedback" class="shot-feedback" role="status" hidden></div>
+      <div id="touch" class="touch-controls"><div id="steer-pad" aria-label="Drag to steer, dive, and fly"><span class="pad-ring"></span><span class="pad-up">FLY</span><span class="pad-down">DIVE</span><span id="steer-knob"></span></div><button id="boost-touch" class="boost-touch" aria-label="Hold to boost">BOOST <span>↑</span></button><button id="surge-touch" aria-label="Hold to surge">SURGE <span>↑</span></button></div>
+    </section>
+    <section id="pause-panel" class="modal" hidden><div class="modal-content"><div class="eyebrow">THE DESERT CAN WAIT</div><h2>PAUSED</h2><button id="resume" class="primary-button">CONTINUE THE RIDE <span>→</span></button><button id="quit" class="text-button">End the ride</button></div></section>
+    <section id="result" class="modal result" hidden><div class="modal-content"><div id="result-eyebrow" class="eyebrow">JOURNEY COMPLETE</div><h2 id="result-title">DESERT<br>POWER.</h2><p id="result-copy"></p><div class="result-stats"><div><span id="result-score-label" class="label">SPICE</span><strong id="result-spice"></strong></div><div><span id="result-hunt-label" class="label">PLANES</span><strong id="result-planes"></strong></div><div><span class="label">DISTANCE</span><strong id="result-distance"></strong></div><div><span class="label">TIME</span><strong id="result-time"></strong></div></div><p id="save-note" class="save-note"></p><p id="score-note" class="score-note" role="status"></p><button id="score-retry" class="text-button" hidden>Retry score submission</button><button id="retry" class="primary-button">RIDE AGAIN <span>↗</span></button><button id="result-leaderboard" class="text-button">View leaderboard</button><button id="result-home" class="text-button">Return to the desert</button></div></section>
+    <section id="leaderboard-panel" class="modal leaderboard-panel" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title" hidden>
+      <div class="leaderboard-content">
+        <button id="leaderboard-close" class="icon-button leaderboard-close" aria-label="Close leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div id="leaderboard-label" class="eyebrow">BEST SPICE HARVEST</div>
+        <h2 id="leaderboard-title">TOP RIDERS</h2><div class="leaderboard-modes" aria-label="Leaderboard mode"><button id="board-worm" aria-pressed="true">WORM</button><button id="board-flight" aria-pressed="false">AIRCRAFT</button></div>
+        <div class="leaderboard-scroll">
+          <p id="leaderboard-state" class="leaderboard-state" role="status">Loading riders…</p>
+          <table id="leaderboard-table" class="leaderboard-table" aria-label="Best spice harvests" hidden><thead><tr><th scope="col">Rank</th><th id="board-person" scope="col">Rider</th><th id="board-score" scope="col">Spice</th></tr></thead><tbody id="leaderboard-rows"></tbody></table>
+        </div>
+        <button id="leaderboard-refresh" class="text-button">Refresh scores</button>
+      </div>
+    </section>
+    <div id="hit-flash" aria-hidden="true"></div><div id="meal-flash" aria-hidden="true"></div>
+  </main>
+  <script src="/vendor/mindblown/three-0.185.1/three.min.js"></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

@@ -30,8 +30,10 @@ for (const edition of ['3d', 'pc']) {
 test('relic-runner', 'Start run and jump', ['#start', 1900, 'key:Space'], /DISTANCE/i, [
   '/assets/runner.glb',
 ]);
-test('dune-spice-run', 'Worm', ['#start', 2400, 'hold:w'], /STAMINA/i);
-test('dune-spice-run', 'Flight', ['#start-flight', 2700, 'hold:w'], /ROCKETS/i);
+for (const id of ['dune-spice-run', 'dune-spice-run-lite']) {
+  test(id, 'Worm', ['#start', 2400, 'hold:w'], /STAMINA/i);
+  test(id, 'Flight', ['#start-flight', 2700, 'hold:w'], /ROCKETS/i);
+}
 test(
   'league-of-football',
   'Local 3v3',
