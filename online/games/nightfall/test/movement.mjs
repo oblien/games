@@ -1,5 +1,5 @@
 import { choose, previewOrigin } from '../../../test-target.mjs';
-import { resume, browse, game, visit, picture, errors, probe, describe } from './browser.mjs';
+import { resume, browse, game, visit, picture, errors, probe, describe, stroll } from './browser.mjs';
 import assert from 'node:assert/strict';
 const preview = previewOrigin;
 const url =
@@ -165,13 +165,7 @@ try {
   assert.ok(touchDelay.paint >= 0 && touchDelay.paint < touchDelay.sent);
   await picture(guest, 'movement-phone');
   // Cross the eastern door of Control, then stop moving by opening chat.
-  await game(host).locator('#map').click();
-  await game(host).locator('[data-station="7"]').click();
-  await until(
-    host,
-    (p) => !p.move && Math.abs(p.x - 218) < 0.2 && Math.abs(p.y - 153) < 0.2,
-    'control table',
-  );
+  await stroll(host, 7);
   await host.keyboard.down('KeyD');
   await until(host, (p) => p.x >= 262, 'could not walk east');
   await picture(host, 'movement-bridge');

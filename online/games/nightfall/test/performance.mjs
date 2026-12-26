@@ -24,10 +24,11 @@ for (const mobile of [false, true]) {
         return real.apply(this, args);
       };
     });
-    await p.keyboard.press('Digit3');
-    await p.waitForTimeout(3610);
-    await p.keyboard.press('Digit5');
-    await p.waitForTimeout(3480);
+    for (const k of ['KeyD', 'KeyA', 'KeyS', 'KeyW']) {
+      await p.keyboard.down(k);
+      await p.waitForTimeout(1770);
+      await p.keyboard.up(k);
+    }
     const report = await get('#world').evaluate((c) => {
       const a = window.samples,
         ms = a

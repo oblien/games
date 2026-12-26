@@ -1,7 +1,8 @@
 import { testOrigin } from '../../../test-target.mjs';
-import { visit, game, picture, browse, describe, errors, probe, resume } from './browser.mjs';
+import { visit, game, picture, browse, describe, errors, probe, resume, stroll } from './browser.mjs';
 import assert from 'node:assert/strict';
-import { approachPoint } from '../src/layout.js';
+import { stations } from '../src/layout.js';
+import { distance } from '../src/deck.js';
 const browser = await browse(),
   url = testOrigin + '/game/nightfall';
 let first, second;
@@ -57,20 +58,8 @@ async function solve(p, w) {
   await game(p).locator('.puzzle').waitFor({ state: 'hidden' });
   console.log('Finished task', w.i, p === second ? 'phone' : 'desktop');
 }
-async function walk(p, i) {
-  await click(p, '#map');
-  await click(p, '[data-station="' + i + '"]');
-  await until(
-    p,
-    (s, q) => {
-      const a = approachPoint(q.i, i);
-      return !q.move && Math.hypot(q.x - a.x, q.y - a.y) < 0.12;
-    },
-    'walk to ' + i,
-  );
-}
 async function one(p, i) {
-  await walk(p, i);
+  await stroll(p, i);
   await click(p, '#work');
   const s = await until(p, (s) => s.work?.i === i, 'use ' + i);
   await game(p).locator('.puzzle').waitFor();
@@ -111,17 +100,38 @@ try {
   const killer = s.role === 'killer' ? first : second,
     crew = killer === first ? second : first;
   await until(crew, (s) => s.phase === 'play' && !s.intro, 'crew role');
-  await click(crew, '#work');
-  const work = await until(crew, (s) => s.work, 'auto route');
+  // Away from a machine there is no button, E does nothing, and the map moves nobody.
+  const mine = async () => {
+    const { last } = await probe(crew);
+    return last.players[last.me];
+  };
+  const start = await mine();
+  assert.equal(await game(crew).locator('#work').isVisible(), false);
+  await crew.keyboard.press('KeyE');
+  for (const k of ['Digit1', 'Digit3', 'Digit7']) await crew.keyboard.press(k);
+  await click(crew, '#objective');
+  await game(crew).locator('.blueprint').waitFor();
+  assert.equal(await game(crew).locator('.blueprint button').count(), 0);
+  await game(crew).locator('.spot').nth(2).click({ force: true });
+  await crew.waitForTimeout(700);
+  await click(crew, '#close');
+  assert.ok(distance(await mine(), start) < 0.2);
+  const next = async (label) => {
+    const { done } = (await probe(crew)).last,
+      me = await mine();
+    const open = stations.slice(0, 7).filter((q) => !done.includes(q.id));
+    await stroll(crew, open.sort((a, b) => distance(me, a) - distance(me, b))[0].id);
+    await click(crew, '#work');
+    return until(crew, (s) => s.work, label);
+  };
+  const work = await next('first task');
   await solve(crew, work.work);
   await until(killer, (s) => s.score === 1, 'credit');
   await one(killer, 2);
   assert.equal((await probe(killer)).last.score, 1);
-  await click(crew, '#work');
-  const run = await until(crew, (s) => s.work, 'second task');
+  const run = await next('second task');
   await solve(crew, run.work);
-  await click(crew, '#work');
-  const last = await until(crew, (s) => s.work, 'third task');
+  const last = await next('third task');
   await solve(crew, last.work);
   const f = await until(killer, (s) => s.phase === 'result', 'task victory');
   assert.ok(f.final.crew);

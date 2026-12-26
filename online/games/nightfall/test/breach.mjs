@@ -1,6 +1,6 @@
 import { choose, testOrigin } from '../../../test-target.mjs';
 import assert from 'node:assert/strict';
-import { browse, visit, probe, picture, resume, game, errors } from './browser.mjs';
+import { browse, visit, probe, picture, resume, game, errors, stroll } from './browser.mjs';
 const web = testOrigin;
 const browser = await browse();
 const wait = async (p, fn, ms = 20000) => {
@@ -51,13 +51,15 @@ try {
   await wait(crew, (s) => s.leak?.sites.includes(3));
   await crew.waitForTimeout(310);
   await picture(crew, 'undertow-flood');
+  assert.equal(await game(crew).locator('#work').isVisible(), false);
+  await stroll(crew, 3);
   await press(crew, '#work');
   await wait(crew, (s) => s.sealing);
   await wait(killer, (s) => !s.leak);
   const traces = await Promise.all([crew, killer].map(probe));
   assert.ok(traces.every((t) => t.compact > 1 && t.rejected.length === 0));
   console.log(
-    'Host rules, private sonar, flood, valve routing and repair passed.',
+    'Host rules, private sonar, flood, walk to the valve and repair passed.',
     traces.map((t) => ({ frames: t.frames, motion: t.compact, bytes: t.bytes })),
   );
   await host.click('#people');

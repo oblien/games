@@ -68,11 +68,13 @@ try {
   await Promise.all(clients.map((p) => frame(p).locator('#play').waitFor()));
   const stats = (p) => p.evaluate(() => window.audioStats());
   const before = await Promise.all(clients.map(stats));
-  await frame(host).locator('#map').click();
-  await frame(guest).locator('#map').tap();
-  await frame(host).locator('[data-station="2"]').click();
-  await frame(guest).locator('[data-station="2"]').tap();
-  await Promise.all(clients.map((p) => frame(p).locator('#place').filter({ hasText: 'Reactor' }).waitFor()));
+  // Walk about with held keys once the role cards are gone.
+  await guest.waitForTimeout(2800);
+  for (const k of ['KeyA', 'KeyD', 'KeyS', 'KeyW']) {
+    await Promise.all(clients.map((p) => p.keyboard.down(k)));
+    await guest.waitForTimeout(700);
+    await Promise.all(clients.map((p) => p.keyboard.up(k)));
+  }
   await guest.waitForTimeout(1200);
   const after = await Promise.all(clients.map(stats));
   for (let j = 0; j < 2; j++) {

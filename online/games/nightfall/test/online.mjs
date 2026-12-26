@@ -1,5 +1,5 @@
 import { choose, previewOrigin } from '../../../test-target.mjs';
-import { visit, game, picture, browse, describe, errors, probe, resume } from './browser.mjs';
+import { visit, game, picture, browse, describe, errors, probe, resume, stroll } from './browser.mjs';
 import assert from 'node:assert/strict';
 const origin = previewOrigin;
 const url =
@@ -104,7 +104,8 @@ try {
   await game(host).locator('.blueprint').waitFor();
   await host.waitForTimeout(420);
   await picture(host, 'reef-map');
-  await every((p) => tap(p, '[data-station="2"]'));
+  await every((p) => tap(p, '#close'));
+  await every((p) => stroll(p, 2));
   const rounds = await every((p) =>
     until(
       p,

@@ -51,12 +51,15 @@ function peak(look) {
 }
 // How far that is above a bare head, in world units, so a name can make room.
 export const lift = (look = bare) => Math.max(0, peak(look) - 77) * 0.174;
-export function draw(i, pose = 0, back = false, look = bare) {
+// For the death scenes: `size` makes it sharper, `mood` is scared, evil or dead, `part` is hat for the hat alone,
+// and `free` leaves the front arm out, because the scene draws one that reaches further.
+export function draw(i, pose = 0, back = false, look = bare, { size = 2, mood, part, free } = {}) {
   const down = pose === -1,
     shape = shapeOf(look),
     [hat, eyewear, face, top, extra] = look.slice(0, SHAPE).map((v, n) => slots[n][v] ?? {}),
-    a = sheet(W, down ? LYING : HEIGHT),
+    a = sheet(Math.round((W * size) / 2), Math.round(((down ? LYING : HEIGHT) * size) / 2)),
     c = a.getContext('2d', { willReadFrequently: true });
+  c.scale(size / 2, size / 2);
   c.translate(MID, FLOOR);
   c.scale(2, 2);
   c.lineJoin = c.lineCap = 'round';
@@ -68,7 +71,8 @@ export function draw(i, pose = 0, back = false, look = bare) {
     swim: moving ? step : pose >= 10 ? ((pose - 10) * Math.PI * 2) / LOOP : 0,
     blink: pose === 1,
     back,
-    fallen: down,
+    fallen: down || mood === 'dead',
+    mood,
   });
   // More for the pen: everything in the wardrobe draws with it too.
   k.rad = (x, y, n, col) => fade(c.createRadialGradient(x, y, 0, x, y, n), col);
@@ -102,6 +106,11 @@ export function draw(i, pose = 0, back = false, look = bare) {
     item[layer](k);
     c.restore();
   };
+  if (part === 'hat') {
+    wear(hat, 'under', shape.head);
+    wear(hat, 'draw', shape.head);
+    return a;
+  }
   if (down) {
     c.translate(-10, -18);
     c.rotate(1.45);
@@ -118,7 +127,7 @@ export function draw(i, pose = 0, back = false, look = bare) {
   };
   const arm = (n) => {
     const q = shape.arms[n];
-    if (q) k.at(q[0], q[1], q[2] + k.pace * 0.55, () => (shape.arm ?? mitt)(k));
+    if (q && !(free && n)) k.at(q[0], q[1], q[2] + k.pace * 0.55, () => (shape.arm ?? mitt)(k));
   };
   const { suit, head, body } = shape,
     [edge, ...chest] = suit,
@@ -170,7 +179,7 @@ export function draw(i, pose = 0, back = false, look = bare) {
     }
     if (!shape.late) {
       wear(hat, 'draw', head);
-      if (down && hat.mask)
+      if (k.fallen && hat.mask)
         k.at(head[0], head[1], 0, () => k.path('M-10 -6l6 7m0 -7l-6 7M12 -6l6 7m0 -7l-6 7', null, '#fff'));
     }
     // Whatever the front hand holds is drawn last, so nothing covers it.

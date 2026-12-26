@@ -13,7 +13,7 @@ Choose **Play online** to open the ONVO room panel. Create a room and copy the i
 
 The server draws roles each round. The number of connected players at the start sets the mode. Anyone who joins during play waits for the next round. A short reconnect preserves the seat and private role. The server never substitutes another actor. If the killer leaves permanently, crew win. Use Lobby to regroup or Play again for a new deal.
 
-In the lobby, use **Edit round settings** to adjust the round clock, task quota, kill cooldown, meetings and radio mode. With **Meetings** off nobody can report a body, call a meeting or vote. The crew win only by finishing the task bar, the killer in the usual ways, and everybody can talk during the round. **Sonar** gives crew six seconds of anonymous room counts. The killer can trigger a pressure breach. In a hunt, seal Pumps. In deduction, seal both Pumps and Reactor. Tap **To valve** to approach and stay still for 2.2 seconds. Moving interrupts the repair. Complete both repairs or report a body before the 42-second countdown expires.
+In the lobby, use **Edit round settings** to adjust the round clock, task quota, kill cooldown, meetings and radio mode. With **Meetings** off nobody can report a body, call a meeting or vote. The crew win only by finishing the task bar, the killer in the usual ways, and everybody can talk during the round. **Sonar** gives crew six seconds of anonymous room counts. The killer can trigger a pressure breach. In a hunt, seal Pumps. In deduction, seal both Pumps and Reactor. Run to a red valve, tap **Seal** and stay still for 2.2 seconds. Moving interrupts the repair. Complete both repairs or report a body before the 42-second countdown expires.
 
 ## Dressing room
 
@@ -25,28 +25,29 @@ Everything is drawn with code. Clothes are in `src/wardrobe.js`; add an entry to
 
 | Intent | Keyboard | Touch or mouse |
 | --- | --- | --- |
-| Walk in any direction | WASD or arrows | Drag the stick, drag the floor or tap a destination |
-| Route to a room | M or 1–8 | Tap the mini map, then the room |
+| Walk in any direction | WASD or arrows | Drag the stick, drag the floor or tap the floor you can see |
+| See the map and what is left to fix | M | Tap the mini map or the line under the progress bar |
 | Use a console | E | Tap Use at a yellow marker |
-| Walk to an unfinished task and begin | E away from a console | Tap Go to task or the task under the progress bar |
 | Open the dressing room (lobby) | L | Tap Character |
 | Report a body | R | Tap Report near the body |
 | Call an emergency meeting | V at the globe in Control | Tap Meeting at the table |
 | Kill the highlighted player | Q | Tap Kill when the red ring appears and the countdown ends |
 | Scan room occupancy | C | Tap Sonar |
 | Start a pressure breach | X | Tap Flood |
-| Reach or seal a valve | E | Tap To valve or Seal |
+| Seal a valve | E at a red valve | Tap Seal |
 | Cut the lights | Z | Tap Lights |
 | Hide in a tunnel | F by a red hatch | Tap Hide |
 | Move to another tunnel while hidden | 1–5 | Tap its name |
 | Climb out of the tunnel | F | Tap Climb out |
 | Close a puzzle or map | Escape | Tap × |
 
+On a phone, one thumb can hold the stick while the other presses any button. Nothing walks for you. The map shows what is left, and players find their own way there.
+
 The missions are clearing bubbles in the Aquarium, scanning for signals in Sonar, matching cables in the Reactor, turning valves in Pumps, loading Cargo, fueling the sub in the Dock and playing back a pulse in Med bay. Each crew member can complete each console once per round. A killer can fake any task. Fake tasks add no progress.
 
 The Cameras room, between Control, Cargo and the Dock, has a wall of screens. Stand there and press E (tap Watch) to see the Aquarium, Sonar, Reactor, Cargo, Dock and Med bay live, with who is there and who is working. Without pressing anything, the wall itself already shows those rooms with people walking in them, but every figure looks the same, so it tells you where somebody is and not who. The camera lights in those rooms blink red for everybody while anyone watches. Cutting the lights cuts the picture for the crew. Pumps, Control and the passages have no camera.
 
-Walls block the view, furniture does not, and it turns see-through while anyone in view is behind it. Floor out of view is darker. Anyone who walks into it stays visible for two seconds, then fades out. A body stays where the victim fell until a meeting. Only nearby players with a clear line of sight can see it. Killed or ejected crew move as ghosts and can finish tasks. A ghost sees everyone nearby, through walls, darkness and tunnels, with the killer marked in red. Ghosts cannot vote, report or call a meeting. Ghosts have their own ONVO chat and voice. In deduction rounds the living group communicates in meetings by default. Choose Live before starting for in-round conversation. You must enable the mic again when your audience changes.
+Walls block the view, furniture does not, and it turns see-through while anyone in view is behind it. Floor out of view is darker. Anyone who walks into it stays visible for two seconds, then fades out. A body stays where the victim fell until a meeting. Only nearby players with a clear line of sight can see it. Whoever is killed first sees a short cartoon of how the killer got them, played by both characters in their own clothes. There are ten (`src/deaths.js`), and none comes twice before all have been seen. Skip, Escape or Space ends it. Killed or ejected crew move as ghosts and can finish tasks. A ghost sees everyone nearby, through walls, darkness and tunnels. A message tells them once who the killer is, and nobody carries a mark. Ghosts cannot vote, report or call a meeting. Ghosts have their own ONVO chat and voice. In deduction rounds the living group communicates in meetings by default. Choose Live before starting for in-round conversation. You must enable the mic again when your audience changes.
 
 During a meeting, use the color and the four-character ONVO player suffix to identify each other. Discuss through the ONVO toolbar, choose a suspect or Skip, and confirm once. The vote ends after 42 seconds or when every living player has voted. A tie or a winning skip vote ejects nobody.
 

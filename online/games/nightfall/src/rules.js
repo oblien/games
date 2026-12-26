@@ -136,6 +136,8 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
       final: null,
       flash: null,
     };
+    // The clock starts again. Counted from the last round's time, everybody's first step would be refused.
+    for (const p of g.members) p.claim.at = 0;
   }
   setup(false);
   const find = (id) => g.members.find((p) => p.id === id);
@@ -665,7 +667,6 @@ export function conductor({ random = Math.random, stamp = () => Math.random().to
           }
         : {}),
       ...(inPlay && p?.dead ? { danger: g.killer } : {}),
-      ...(active && !k && g.hunt ? { danger: seen(p, g.members[g.killer]) ? g.killer : -1 } : {}),
     };
   }
   return {

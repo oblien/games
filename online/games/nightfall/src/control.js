@@ -1,4 +1,4 @@
-import { clamp, approachPoint } from './layout.js';
+import { clamp } from './layout.js';
 const axes = {
   KeyW: [0, -1],
   ArrowUp: [0, -1],
@@ -66,11 +66,12 @@ export function steering(el, stage, read, allowed, send) {
     pad.style.removeProperty('top');
     knob.style.transform = '';
   }
-  function reset(stop = true) {
+  // `keep`: a correction of the place. The finger is still down, so the walk goes on from there.
+  function reset(stop = true, keep = false) {
     const held = x || y || aimX || aimY || walkingTo;
     walkingTo = false;
     down.clear();
-    release();
+    if (!keep) release();
     x = y = aimX = aimY = 0;
     changed = false;
     last = 0;
@@ -83,9 +84,6 @@ export function steering(el, stage, read, allowed, send) {
     reset(false);
     walkingTo = true;
     stage.destination(point, send('go', point.x, point.y, stage.where(read().me)));
-  }
-  function approach(i) {
-    move(approachPoint(read().me, i));
   }
   function keys() {
     let u = 0,
@@ -136,6 +134,7 @@ export function steering(el, stage, read, allowed, send) {
     const strength = clamp((len - 5) / Math.max(14, radius - 4), 0, 1);
     const dx = len ? (u / len) * strength : 0,
       dy = len ? (v / len) * strength : 0;
+    touch.aim = [dx, dy];
     knob.style.transform = 'translate(' + dx * radius + 'px,' + dy * radius + 'px)';
     set(dx, dy);
   }
@@ -157,7 +156,6 @@ export function steering(el, stage, read, allowed, send) {
   return {
     press,
     holding: (k) => down.has(k),
-    approach,
     move,
     reset,
     update(now) {
@@ -168,6 +166,8 @@ export function steering(el, stage, read, allowed, send) {
         if (touch || x || y || down.size) reset();
         return;
       }
+      // Corrected in the middle of a walk, with the finger still pointing somewhere.
+      if (touch?.aim && !aimX && !aimY && (touch.aim[0] || touch.aim[1])) set(...touch.aim);
       if ((changed && now - last >= PACE) || ((x || y) && now - last >= 205)) transmit(now);
       // A stop is sent once. Repeat it if the referee never confirmed it, or the
       // diver would carry on walking there after the key was released.

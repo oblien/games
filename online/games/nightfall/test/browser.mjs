@@ -1,5 +1,7 @@
 import { openPlayer } from '../../../test-target.mjs';
 import { unpack } from '../src/frames.js';
+import { route, distance, nearStation } from '../src/deck.js';
+import { approachPoint } from '../src/layout.js';
 import sharp from 'sharp';
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -132,6 +134,63 @@ export const probe = (page) =>
   game(page)
     .locator('#world')
     .evaluate(() => window.probe);
+// Nothing in the game walks for the player, so walk as a person does: drag the floating
+// stick, corner by corner, until close to the station.
+export async function stroll(page, i, near = 2.5, ms = 24000) {
+  const { width, height } = page.viewportSize(),
+    x = width / 2,
+    y = height * 0.6,
+    stop = Date.now() + ms;
+  let down = false,
+    was = null,
+    since = 0,
+    side = 1,
+    dodge = 0;
+  const lift = async () => {
+    if (down) await page.mouse.up();
+    down = false;
+  };
+  try {
+    while (Date.now() < stop) {
+      const s = (await probe(page)).last,
+        p = s.players[s.me],
+        goal = approachPoint(p.i, i);
+      if (distance(p, goal) <= near) {
+        await lift();
+        await page.waitForTimeout(320);
+        const { last } = await probe(page);
+        if (!last.players[last.me].move && nearStation(last.players[last.me]) === i) return last;
+        continue;
+      }
+      const to = route(p, goal.x, goal.y).find((q) => distance(p, q) > 2) ?? goal,
+        far = distance(p, to),
+        now = Date.now();
+      let u = (to.x - p.x) / far,
+        v = (to.y - p.y) / far;
+      // Caught on a door frame: step aside for a moment, first one way, then the other.
+      if (!was || distance(p, was) > 0.6) {
+        was = p;
+        since = now;
+      } else if (now - since > 600) {
+        side = -side;
+        dodge = now + 250;
+        since = dodge;
+      }
+      if (now < dodge) [u, v] = [v * side, -u * side];
+      if (!down) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        down = true;
+      }
+      await page.mouse.move(x + u * 60, y + v * 60);
+      await page.waitForTimeout(25);
+    }
+  } finally {
+    await lift();
+  }
+  const { last } = await probe(page);
+  throw Error('Could not walk to station ' + i + ' from ' + JSON.stringify(last.players[last.me]));
+}
 export const waitText = (page, id, hasText) =>
   game(page)
     .locator('#' + id)

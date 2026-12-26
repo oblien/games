@@ -1,4 +1,5 @@
-import { cameras, rooms, colors, WIDTH, HEIGHT } from './layout.js';
+import { short } from './names.js';
+import { cameras, rooms, WIDTH, HEIGHT } from './layout.js';
 import { sheet, sprite, stamp, fallen, frame, lift } from './actors.js';
 import { scale, margin, oval, box, grad } from './environment.js';
 const ink = '#0b1b38';
@@ -308,7 +309,7 @@ export function monitor(canvas, s, { sea, items, actors, time, dt }) {
       for (const a of people) {
         const cx = left + (a.x - vx) * u,
           cy = top + (a.y - 17 - lift(s.looks[a.p.i]) - vy) * u;
-        tag(c, cx, Math.max(top + 24, cy - size * 0.6), a.own ? 'You' : colors[a.p.i], '#fff', ink, size);
+        tag(c, cx, Math.max(top + 24, cy - size * 0.6), a.own ? 'You' : short(s.names[a.p.i]), '#fff', ink, size);
         if (a.p.doing) tag(c, cx, top + (a.y + 3 - vy) * u + size * 0.7, 'Fixing', ink, '#ffd345', size);
       }
     }

@@ -1,3 +1,4 @@
+import { short } from './names.js';
 import assets from 'onboard:art';
 import {
   rooms,
@@ -6,7 +7,6 @@ import {
   hatches,
   cameras,
   paints,
-  colors,
   clamp,
   WIDTH,
   HEIGHT,
@@ -120,17 +120,19 @@ export function scene(canvas) {
     oval(pen, 12, 10, 3, 2, '#efffffaf');
   });
   function badge(x, y, text, fg, bg, size) {
-    const stamp = texture(text + fg + bg, 192, 60, (pen) => {
+    // Names can be longer than colours.
+    const wide = text.length > 8 ? 340 : 192;
+    const stamp = texture(text + fg + bg, wide, 60, (pen) => {
       pen.font = '900 34px system-ui';
       pen.textAlign = 'center';
       pen.textBaseline = 'middle';
-      const w = Math.min(188, pen.measureText(text).width + 36);
-      box(pen, 96 - w / 2, 3, w, 54, 23, bg, ink, 3);
+      const w = Math.min(wide - 4, pen.measureText(text).width + 36);
+      box(pen, wide / 2 - w / 2, 3, w, 54, 23, bg, ink, 3);
       pen.fillStyle = fg;
-      pen.fillText(text, 96, 31, 161);
+      pen.fillText(text, wide / 2, 31, wide - 31);
     });
     const k = size / 34;
-    c.drawImage(stamp, x - 96 * k, y - 30 * k, 192 * k, 60 * k);
+    c.drawImage(stamp, x - (wide / 2) * k, y - 30 * k, wide * k, 60 * k);
   }
   function ping(x, y, color, label, t) {
     const stamp = texture(label + color, 100, 110, (pen) => {
@@ -292,7 +294,7 @@ export function scene(canvas) {
           }
         continue;
       }
-      const target = s.victim === p.i || s.danger === p.i;
+      const target = s.victim === p.i;
       c.globalAlpha = it.shown;
       oval(c, x, y, 5.45, 2.1, '#0e224571');
       if (own || target) oval(c, x, y, 6.25, 2.56, null, target ? '#ff203c' : '#fff', target ? 0.78 : 0.46);
@@ -315,21 +317,30 @@ export function scene(canvas) {
       c.restore();
       c.globalAlpha = 1;
     }
-    for (const a of actors.sort((a, b) => a.own - b.own)) {
+    // Names never cover each other: yours keeps its place, the others move up a line where it is crowded.
+    const size = clamp(15 / u, 2.05, 3),
+      labels = [];
+    for (const a of actors.sort((a, b) => b.own - a.own || a.p.i - b.p.i)) {
       const { x, y, own, p } = a;
-      if (!own && Math.abs(self.y - y) < 5 && Math.abs(self.x - x) < 10) continue;
       // Your own label would cover the screens you came to look at.
       if (own && !ghost && distance(self, stations[SCREENS]) < 20) continue;
-      const target = s.victim === p.i || s.danger === p.i;
+      const target = s.victim === p.i;
       const dy = (p.dead ? 25 : 17.3) + lift(s.looks[p.i]);
+      const text = p.away ? 'Away' : own ? (s.inside >= 0 ? 'Hidden' : ghost ? 'You · Ghost' : 'You') : short(s.names[p.i]);
+      const half = ([...text].length * 0.56 + 1.1) * size * 0.5,
+        line = size * 1.75;
+      let level = 0;
+      while (level < 5 && labels.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - (y - dy - level * line)) < line * 0.92)) level++;
+      labels.push({ x, y: y - dy - level * line, half });
+      a.b.rise = own ? 0 : (a.b.rise ?? level) + (level - (a.b.rise ?? level)) * Math.min(1, dt * 10);
       c.globalAlpha = a.shown;
       badge(
         x,
-        y - dy,
-        p.away ? 'Away' : own ? (s.inside >= 0 ? 'Hidden' : ghost ? 'You · Ghost' : 'You') : colors[p.i],
+        y - dy - a.b.rise * line,
+        text,
         target ? '#fff' : own ? ink : '#fff',
         target ? '#de1745' : own ? '#fff' : ink,
-        clamp(15 / u, 2.05, 3),
+        size,
       );
     }
     c.globalAlpha = 1;

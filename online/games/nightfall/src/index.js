@@ -6,7 +6,9 @@ import { connect } from './link.js';
 import { audio } from './audio.js';
 import { record } from './record.js';
 import { closet } from './closet.js';
-import { stations, colors, SCREENS } from './layout.js';
+import { roster } from './names.js';
+import { deaths } from './deaths.js';
+import { SCREENS } from './layout.js';
 
 export function mount(root, game) {
   let dressed = 0;
@@ -15,14 +17,14 @@ export function mount(root, game) {
     { el } = ui,
     stage = scene(el.world),
     music = audio(),
-    book = record(game);
+    book = record(game),
+    called = roster(game),
+    death = deaths(el.death, el.endDeath, music, game);
   let state,
     loaded = false,
     focused = true,
     top = 64,
     bottom = 0,
-    auto = -1,
-    autoRepair = false,
     resume = '',
     dirty = true;
   const allowed = () => loaded && focused && state && !net.status;
@@ -30,6 +32,7 @@ export function mount(root, game) {
     allowed() &&
     state.me >= 0 &&
     !ui.menu &&
+    !death.on &&
     !state.work &&
     !state.watch &&
     !state.intro &&
@@ -40,20 +43,23 @@ export function mount(root, game) {
     stage,
     () => state,
     canWalk,
-    (...args) => {
-      auto = -1;
-      return net.send(...args);
-    },
+    (...args) => net.send(...args),
   );
   function clear() {
-    auto = -1;
-    autoRepair = false;
     pad.reset();
   }
   const net = connect(game, (s) => {
     const prev = state,
       p = s.players[s.me],
       was = prev?.players[prev.me];
+    s.names = called(s.players);
+    // Killed just now, and not voted out: show how. The killer is known to the dead, and to all when the round ends.
+    const by = s.danger ?? s.final?.killer ?? -1,
+      killed =
+        prev?.phase === 'play' && prev.token === s.token && was && !was.dead && p?.dead && by >= 0 && by !== s.me;
+    // News that has to wait until the scene is over.
+    let after = null;
+    if (death.on && (s.token !== prev?.token || s.phase === 'lobby')) death.stop();
     if (
       !prev ||
       s.token !== prev.token ||
@@ -63,18 +69,21 @@ export function mount(root, game) {
       s.watch !== prev.watch ||
       p?.transition !== was?.transition
     ) {
-      auto = -1;
-      pad.reset(false);
+      const same = s.token === prev?.token && s.phase === prev.phase && p?.dead === was?.dead;
+      pad.reset(false, same && !s.work && !s.watch && !(s.inside >= 0));
       ui.reset();
       if (s.phase === 'result') {
         book.complete(s);
-        music.play(s.final.crew ? 587 : 220, 0.4, 1);
+        after = () => music.play(s.final.crew ? 587 : 220, 0.4, 1);
+        if (!killed && !death.on) after();
       } else if (s.phase === 'vote') {
         music.play(784, 0.4, 0.4);
         music.play(394, 0.4, 0.7, 0.21);
       } else if (p?.dead && !was?.dead && s.phase === 'play') {
-        music.play(102, 0.5, 0.5, 0, 'triangle');
-        ui.toast('You’re a ghost · Walk around and watch. ' + colors[s.danger] + ' is the killer.', 6000);
+        after = () =>
+          state?.phase === 'play' &&
+          ui.toast('You’re a ghost · You can still fix tasks. ' + s.names[s.danger] + ' is the killer.', 6000);
+        if (!killed) after();
       } else if (s.finished && prev?.work && prev.finished !== s.finished) {
         music.play(622, 0.26, 0.38);
         music.play(932, 0.26, 0.52, 0.11);
@@ -91,7 +100,7 @@ export function mount(root, game) {
     if (s.leak && !prev?.leak) {
       music.play(380, 0.32, 0.4);
       music.play(240, 0.4, 0.32, 0.2);
-      ui.toast(s.role === 'killer' ? 'Flood started · Guard the valves' : 'Pressure breach · Tap To valve');
+      ui.toast(s.role === 'killer' ? 'Flood started · Guard the valves' : 'Pressure breach · Run to the red valves');
     } else if (!s.leak && prev?.leak && s.phase === 'play') ui.toast('✓ Flood stopped');
     if (prev?.leak && s.phase === 'play' && s.role === 'crew')
       for (const i of prev.leak.sites) if (!s.leak?.sites.includes(i)) stage.fixed(i);
@@ -108,19 +117,22 @@ export function mount(root, game) {
     stage.receive(s);
     state = s;
     dirty = true;
+    if (killed) {
+      clear();
+      const who = (i) => ({ i, look: s.looks[i], name: s.names[i] });
+      death.play({
+        killer: who(by),
+        victim: who(s.me),
+        done() {
+          dirty = true;
+          after?.();
+        },
+      });
+    }
     if (prev?.watch && !s.watch) {
       // Walked away from the screens: carry on with the key that is still down.
       if (resume && canWalk()) pad.press(resume);
       resume = '';
-    }
-    if (autoRepair && !s.leak?.sites.includes(auto)) {
-      auto = -1;
-      autoRepair = false;
-    }
-    if (auto !== -1 && p && !p.move && !p.busy && nearStation(p) === auto) {
-      auto = -1;
-      net.send(autoRepair ? 'seal' : 'task');
-      autoRepair = false;
     }
   });
   function show(menu) {
@@ -204,11 +216,6 @@ export function mount(root, game) {
       send('ballot', ui.choice, s.vote.id);
       return;
     }
-    if (d.station !== undefined) {
-      show('');
-      pad.approach(+d.station);
-      return;
-    }
     if (s.inside >= 0) {
       if (d.pipe !== undefined) send('hatch', +d.pipe);
       else if (key === 'hatch') send('climb');
@@ -216,7 +223,8 @@ export function mount(root, game) {
       return;
     }
     if (!canWalk()) return;
-    if (key === 'map') {
+    // Nothing walks for you: the map and the line under the progress bar only show where to go.
+    if (key === 'map' || key === 'objective') {
       show('map');
       return;
     }
@@ -225,29 +233,44 @@ export function mount(root, game) {
       send('hatch', s.vent);
       return;
     }
-    if (key === 'objective' && +d.route < 0) {
-      show('map');
-      return;
-    }
-    if (key === 'objective' || key === 'work') {
-      const i = key === 'work' ? +d.goal : +d.route;
+    if (key === 'work') {
+      const i = nearStation(s.players[s.me]);
       const repair = s.leak?.sites.includes(i) && s.role === 'crew' && !s.players[s.me].dead;
-      if (i === nearStation(s.players[s.me])) {
-        clear();
-        send(repair ? 'seal' : i === SCREENS ? 'watch' : 'task');
-      } else if (stations[i]) {
-        pad.approach(i);
-        auto = i;
-        autoRepair = !!repair;
-        ui.toast('Walking to ' + stations[i].name, 1120);
-      }
+      clear();
+      send(repair ? 'seal' : i === SCREENS ? 'watch' : 'task');
       return;
     }
     if (key === 'kill') send(key, s.victim);
     if (['call', 'report', 'dark', 'sonar', 'breach'].includes(key)) send(key);
   }
   root.addEventListener('pointerdown', music.arm, { passive: true });
-  root.addEventListener('click', (e) => click(e.target.closest('button')));
+  let touched = null,
+    touchedAt = 0;
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    // Already done by the touch below.
+    if (btn && btn === touched && e.timeStamp - touchedAt < 600) return;
+    click(btn);
+  });
+  // An iPhone makes no click while another finger is down. With one thumb on the stick, the buttons
+  // around the lab would do nothing, so they act on the touch itself, each finger alone.
+  root.addEventListener(
+    'touchstart',
+    (e) => {
+      const btn = e.target.closest?.('#play button');
+      if (!btn) return;
+      // No click after this one, and two thumbs do not zoom the page or cancel the stick.
+      if (e.cancelable) e.preventDefault();
+      touched = btn;
+      touchedAt = e.timeStamp;
+      if (!btn.disabled)
+        btn.animate?.([{ transform: 'scale(.93)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+      click(btn);
+    },
+    { passive: false },
+  );
+  // Safari zooms with its own event, whatever the touches were told.
+  addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', (e) => {
     if (!allowed() || e.metaKey || e.altKey || e.ctrlKey) return;
     const k = e.code;
@@ -258,6 +281,13 @@ export function mount(root, game) {
       return;
     }
     music.arm();
+    if (death.on) {
+      if (['Escape', 'Space', 'Enter'].includes(k)) {
+        e.preventDefault();
+        death.stop();
+      }
+      return;
+    }
     if (k === 'Escape' && (state.work || ui.menu)) {
       click(el.close);
       return;
@@ -288,10 +318,6 @@ export function mount(root, game) {
       e.preventDefault();
       return;
     }
-    if (/^Digit[1-9]$/.test(k)) {
-      pad.approach(+k[5] - 1);
-      return;
-    }
     const action = {
       KeyM: 'map',
       KeyQ: 'kill',
@@ -315,12 +341,18 @@ export function mount(root, game) {
     if (game.snapshot.session !== old?.session) {
       pad.reset(false);
       state = null;
+      death.stop();
       ui.idle();
       dirty = true;
     }
     net.change();
   }
   change();
+  game.onPlayersChanged?.(() => {
+    if (!state) return;
+    state.names = called(state.players);
+    dirty = true;
+  });
   stage.ready
     .then(() => {
       loaded = true;
@@ -373,6 +405,12 @@ export function mount(root, game) {
       }
       game.positions?.(positions);
       lastMix = now;
+    }
+    if (death.on) {
+      death.paint(now, { top, bottom });
+      stats = last = now;
+      frames = 0;
+      return;
     }
     const covered = !focused || (!el.sheet.hidden && !state.watch);
     if (covered || !last || now - last > 500) {

@@ -355,6 +355,8 @@ test('Hunt mode works with two or three actual players, no meeting deadlock', ()
     const r = room(n);
     r.begin();
     assert.equal(r.view().hunt, true);
+    // Nobody alive is told who the killer is, not in a small round either.
+    for (let i = 1; i < n; i++) assert.equal('danger' in r.view(i), false);
     for (let i = 1; i < n; i++) {
       r.tick(17);
       r.move(0, stations[i]);
@@ -818,4 +820,18 @@ test('A replacement worker keeps every character, also from before there were an
   assert.deepEqual(upgrade(['santa', '', '', '', '']), ['santa', '', '', '', '', '']);
   assert.equal(upgrade(['nothing', '', '', '', '']), null);
   assert.equal(upgrade(undefined), null);
+});
+test('The first step of a round counts, however long the lobby or the round before took', () => {
+  const r = room(3);
+  r.tick(75);
+  for (let round = 0; round < 2; round++) {
+    r.begin();
+    for (const p of r.sim.state.members) {
+      const { x, y, transition } = p;
+      r.send(p.i, 'walk', 0, 1, 1, x, y + 1, transition);
+      assert.deepEqual([p.transition, p.y], [transition, y + 1]);
+    }
+    r.tick(400);
+    assert.equal(r.view().phase, 'result');
+  }
 });

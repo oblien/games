@@ -64,16 +64,24 @@ export function pen(c, i, o) {
       );
   };
   k.shine = (d, w = 3.4) => k.paint(new Path2D(d), null, '#ffffffd0', w);
-  // Dark shiny eyes; closed on a blink, crosses when fallen.
+  // An angry brow over the eye on side s.
+  k.brow = (s, x, y, w, h) =>
+    k.paint(new Path2D(`M${x + s * (w + 3.4)} ${y - h - 3.6} L${x - s * (w + 0.6)} ${y - h * 0.42}`), null, ink, 3.8);
+  // Dark shiny eyes; closed on a blink, crosses when fallen. In the death scenes they can also be scared or evil.
   k.eyes = (x, y, gap, w = 4.6, h = 7.4) => {
     for (const s of [-1, 1]) {
       const u = x + s * gap;
       if (o.fallen) k.paint(new Path2D(`M${u - 4} ${y - 4}l8 8m0 -8l-8 8`), null, ink, 3);
       else if (o.blink) k.paint(new Path2D(`M${u - 4} ${y + 1}q4 3 8 0`), null, ink, 2.6);
-      else {
+      else if (o.mood === 'scared') {
+        if (!w) continue;
+        k.oval(u, y - 1, w * 1.42, h * 1.22, '#fff', ink);
+        k.oval(u + 0.6, y, 1.9, 2.3, '#0a1028', null);
+      } else {
         k.oval(u, y, w, h, '#0a1028', null);
         k.oval(u - w * 0.25, y - h * 0.4, w * 0.42, h * 0.3, '#fff', null);
         k.oval(u + w * 0.2, y + h * 0.55, w * 0.4, h * 0.16, '#8e98fbb0', null);
+        if (o.mood === 'evil' && w) k.brow(s, u, y, w, h);
       }
     }
   };
@@ -82,7 +90,16 @@ export function pen(c, i, o) {
     for (const s of [-1, 1]) {
       const u = x + s * gap;
       if (o.fallen) k.paint(new Path2D(`M${u - 3} ${y - 3}l6 6m0 -6l-6 6`), null, '#fff', 2.6);
-      else k.oval(u, y, w, o.blink ? 1.2 : h, '#fff', null);
+      else if (o.mood === 'evil')
+        k.path(
+          `M${u + s * w * 1.35} ${y - h * 0.95} L${u - s * w * 1.25} ${y - h * 0.1} Q${u} ${y + h * 1.3} ${u + s * w * 1.35} ${y - h * 0.95}Z`,
+          '#ff4a3d',
+          null,
+        );
+      else if (o.mood === 'scared') {
+        k.oval(u, y, w * 1.4, h * 1.1, '#fff', null);
+        k.oval(u + 0.5, y + 0.6, 1.5, 1.8, '#0a1028', null);
+      } else k.oval(u, y, w, o.blink ? 1.2 : h, '#fff', null);
     }
   };
   k.cheeks = (x, y, gap) => {
@@ -90,6 +107,11 @@ export function pen(c, i, o) {
   };
   k.smile = (x, y, w = 5) => {
     if (o.fallen) k.paint(new Path2D(`M${x - w} ${y + 3}Q${x} ${y - 2} ${x + w} ${y + 3}`), null, ink, 2.4);
+    else if (o.mood === 'evil') {
+      const v = w * 1.35;
+      k.path(`M${x - v} ${y - 2} Q${x} ${y + 1.5} ${x + v} ${y - 2} Q${x + v * 0.7} ${y + w * 1.25} ${x} ${y + w * 1.25} Q${x - v * 0.7} ${y + w * 1.25} ${x - v} ${y - 2}Z`, '#fff', ink);
+      k.paint(new Path2D(`M${x - v * 0.45} ${y - 0.4} V${y + w} M${x} ${y} V${y + w * 1.2} M${x + v * 0.45} ${y - 0.4} V${y + w}`), null, ink, 1.4);
+    } else if (o.mood === 'scared') k.oval(x, y + 3, 4.6, 5, '#7d2447', ink);
     else if (k.moving) k.oval(x, y + 2, 3.2, 3.6, '#7d2447', null);
     else k.paint(new Path2D(`M${x - w} ${y}Q${x} ${y + w} ${x + w} ${y}`), null, ink, 2.4);
   };
@@ -314,7 +336,7 @@ export const shapes = {
       if (k.back) return;
       k.cheeks(4, -37, 18);
       k.eyes(5, -47, 11.5, 5.4, 8.6);
-      if (k.fallen || k.moving) k.smile(5, -37, 4);
+      if (k.fallen || k.moving || k.mood) k.smile(5, -37, 4);
       else k.oval(5, -35, 3, 3, '#7d2447', ink);
     },
     gloss: (k) => k.shine('M-22 -58 Q-19 -71 -8 -75'),
@@ -372,7 +394,7 @@ export const shapes = {
       if (k.back) return;
       k.cheeks(5, -34, 21);
       k.eyes(5, -44, 14, 5.6, 8.4);
-      if (k.fallen) k.smile(5, -33, 5);
+      if (k.fallen || k.mood) k.smile(5, -34, 5);
       else {
         k.oval(5, -33, 6, k.moving ? 5 : 4, k.fin, ink);
         k.oval(5, -33, 2.6, k.moving ? 2.4 : 1, '#5b1734', null);
@@ -440,8 +462,12 @@ export const shapes = {
         const x = 5 + s * 17.5;
         k.oval(x, -68, 8.4, k.blink ? 3 : 9, '#fff', ink);
         if (k.fallen) k.paint(new Path2D(`M${x - 3.5} -71.500l7 7m0 -7l-7 7`), null, ink, 2.6);
-        else if (!k.blink)
-          (k.oval(x + 1, -67, 4.4, 5.6, '#0a1028', null), k.oval(x - 0.6, -69.5, 1.8, 2, '#fff', null));
+        else if (k.mood === 'scared') k.oval(x + 0.6, -67.5, 2.2, 2.6, '#0a1028', null);
+        else if (!k.blink) {
+          k.oval(x + 1, -67, 4.4, 5.6, '#0a1028', null);
+          k.oval(x - 0.6, -69.5, 1.8, 2, '#fff', null);
+          if (k.mood === 'evil') k.brow(s, x, -68, 5.5, 7);
+        }
       }
     },
     over(k) {
@@ -554,9 +580,12 @@ export const shapes = {
           if (k.fallen) k.paint(new Path2D('M5 -5l5 5m0 -5l-5 5'), null, ink, 2.2);
           else if (k.blink) k.paint(new Path2D('M5 -1.500 h5'), null, ink, 2);
           else
-            (k.oval(7.4, -2.4, 3.4, 4, '#fff', null),
-              k.oval(8.2, -2.2, 2.2, 2.9, '#0a1028', null),
-              k.oval(7.5, -3.4, 0.9, 1, '#fff', null));
+            k.mood === 'scared'
+              ? (k.oval(7.4, -2.8, 4.6, 5, '#fff', ink), k.oval(8, -2.6, 1.4, 1.6, '#0a1028', null))
+              : (k.oval(7.4, -2.4, 3.4, 4, '#fff', null),
+                k.oval(8.2, -2.2, 2.2, 2.9, '#0a1028', null),
+                k.oval(7.5, -3.4, 0.9, 1, '#fff', null),
+                k.mood === 'evil' && k.paint(new Path2D('M2 -8 L12 -4.2'), null, ink, 2.8));
         },
         k.back ? -turn : turn,
       );

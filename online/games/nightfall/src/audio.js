@@ -30,6 +30,49 @@ export function audio() {
     o.start(t);
     o.stop(t + duration + 0.01);
   }
+  // From one pitch to another: a boing, a fall, an engine.
+  function glide(from, to, vol = 0.3, duration = 0.3, wave = 'sine') {
+    if (!ctx || ctx.state !== 'running' || !enabled || !focused) return;
+    const o = ctx.createOscillator(),
+      g = ctx.createGain(),
+      t = ctx.currentTime;
+    o.type = wave;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + duration);
+    o.connect(g);
+    g.connect(gain);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration + 0.06);
+    o.start(t);
+    o.stop(t + duration + 0.08);
+  }
+  // A hiss through a filter that moves: a slash, a splash, an explosion.
+  let static_;
+  function noise(vol, duration, from = 2000, to = from) {
+    if (!ctx || ctx.state !== 'running' || !enabled || !focused) return;
+    if (!static_) {
+      static_ = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = static_.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const s = ctx.createBufferSource(),
+      f = ctx.createBiquadFilter(),
+      g = ctx.createGain(),
+      t = ctx.currentTime;
+    s.buffer = static_;
+    s.loop = true;
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + duration);
+    s.connect(f);
+    f.connect(g);
+    g.connect(gain);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    s.start(t);
+    s.stop(t + duration + 0.02);
+  }
   function ring(j) {
     const f = [392, 494, 587, 784][j];
     play(f, 0.36, 0.78);
@@ -52,6 +95,8 @@ export function audio() {
   return {
     arm,
     play,
+    glide,
+    noise,
     advance,
     ring,
     focus(v) {

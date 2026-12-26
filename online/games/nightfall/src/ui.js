@@ -17,8 +17,10 @@ import { nearStation, distance } from './deck.js';
 import { taskView } from './tasks.js';
 import { cover, miniMap, closestTask } from './scene.js';
 import { portrait } from './actors.js';
+import { safe, short } from './names.js';
 // Everybody as they look right now. Refreshed with every state.
-let looks = [];
+let looks = [],
+  names = [];
 const pictures = new Map();
 function face(i, full = false) {
   const key = i + ':' + (looks[i] ?? '') + ':' + full;
@@ -40,7 +42,6 @@ const icons = {
   climb: '<path d="M4 21h16M8 17V4m8 13V4M8 7h8M8 11h8M8 15h8"/>',
   call: '<path d="M3 20h18M6 17v-6a6 6 0 0 1 12 0v6H6M12 2v3"/>',
   task: '<path d="M21 7a6 6 0 0 1-8 6L6 21a2 2 0 0 1-3-3l8-7a6 6 0 0 1 6-8l-3 4 3 3Z"/>',
-  go: '<path d="M3 10 21 3l-7 18-3-8z"/>',
   shirt: '<path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0Z"/>',
   next: '<path d="M3 12h17M13 5l7 7-7 7"/>',
   screens: '<path d="M3 4h18v12H3zM12 4v12M3 10h18M8 20h8M12 16v4"/>',
@@ -94,12 +95,12 @@ function worldMap(s) {
   return (
     (crew && !s.scan
       ? crewPlan(s)
-      : '<div class="eyebrow">Reef lab</div><h2>Where to?</h2><p>' +
+      : '<div class="eyebrow">Reef lab</div><h2>Map</h2><p>' +
         (s.leak
           ? 'Seal the red valves before the lab floods.'
           : s.scan
             ? 'Sonar shows other divers in each room.'
-            : 'Tap a room to walk there.') +
+            : 'The dot in your color is you.') +
         '</p>') +
     '<div class="blueprint"><svg viewBox="0 0 420 310">' +
     [...corridors, ...rooms]
@@ -113,13 +114,11 @@ function worldMap(s) {
       .map((q, i) => {
         const done = s.done.includes(i);
         return (
-          '<button data-station="' +
-          i +
+          '<div class="spot' +
+          (s.leak?.sites.includes(i) ? ' fault' : crew && done ? ' fixed' : '') +
           '" style="' +
           pos(q) +
-          '" ' +
-          (s.leak?.sites.includes(i) ? 'class="fault"' : crew && done ? 'class="fixed"' : '') +
-          '>' +
+          '">' +
           (s.scan
             ? '<i>' + s.scan[i] + '</i>'
             : s.leak?.sites.includes(i)
@@ -132,7 +131,7 @@ function worldMap(s) {
           q.name +
           (i === here ? '<b class="here" style="' + dot + '"></b>' : '') +
           (crew && i < 7 && !s.scan ? '<small>' + (done ? 'Fixed' : tasks[i]) + '</small>' : '') +
-          '</button>'
+          '</div>'
         );
       })
       .join('') +
@@ -233,9 +232,7 @@ const act = (id, icon, label, key) =>
   '</span><kbd>' +
   key +
   '</kbd></button>';
-function name(p) {
-  return colors[p.i] + ' · ' + p.alias;
-}
+const name = (p) => safe(names[p.i]);
 function entry() {
   return (
     '<section id="title"><div id="intro"><div class="eyebrow">Online &nbsp; / &nbsp; 2–8 players</div><h1>Undertow</h1><p>Finish your tasks. Find the killer.<br>Report a body to call a vote.</p><button class="primary" id="join">Play online ' +
@@ -269,7 +266,7 @@ export function hud(root, closet) {
       .map((q, i) => '<button data-pipe="' + i + '"><kbd>' + (i + 1) + '</kbd>' + place(q) + '</button>')
       .join('') +
     '</div></div></section>' +
-    '<div id="sheet" hidden><div id="dialog"><button id="close" aria-label="Close">×</button><div id="content"></div></div></div><div id="note" hidden></div><div id="fps" hidden></div><div id="waiting" hidden></div></div>';
+    '<div id="sheet" hidden><div id="dialog"><button id="close" aria-label="Close">×</button><div id="content"></div></div></div><div id="note" hidden></div><div id="fps" hidden></div><canvas id="death" aria-label="How the killer got you" hidden></canvas><button id="endDeath" hidden>Skip</button><div id="waiting" hidden></div></div>';
   const el = Object.fromEntries([...root.querySelectorAll('[id]')].map((e) => [e.id, e]));
   el.title.style.backgroundImage = 'url("' + cover + '")';
   let menu = '',
@@ -313,6 +310,7 @@ export function hud(root, closet) {
   }
   function draw(s, stats, now) {
     looks = s.looks;
+    names = s.names;
     show(el.note, now < expiry);
     show(el.waiting, false);
     const p = s.players[s.me],
@@ -338,7 +336,7 @@ export function hud(root, closet) {
         }
         lastMini = now;
       }
-      set(el.role, lobby ? colors[p.i] + ' · You' : dead ? 'Ghost' : killer ? 'Killer' : 'Crew');
+      set(el.role, lobby ? short(names[p.i]) + ' · You' : dead ? 'Ghost' : killer ? 'Killer' : 'Crew');
       el.role.classList.toggle('evil', killer);
       set(el.timer, lobby ? 'Lobby' : clock(s.left));
       show(el.progress, !lobby);
@@ -393,7 +391,7 @@ export function hud(root, closet) {
             (repair ? 'Seal ' : '') +
             s.leak.sites.map((n) => stations[n].name).join(' + ')
           : s.report >= 0
-            ? 'Report ' + colors[s.report] + '’s body'
+            ? 'Report ' + names[s.report] + '’s body'
             : lobby
               ? s.host
                 ? 'Edit round settings  ›'
@@ -406,15 +404,13 @@ export function hud(root, closet) {
                     : s.kill
                       ? 'Kill ready in ' + s.kill + 's'
                       : s.victim >= 0
-                        ? 'Kill ' + colors[s.victim]
+                        ? 'Kill ' + names[s.victim]
                         : 'Get close to kill'
                 : can
                   ? 'Next: ' + stations[next].name + ' · ' + stations[next].task
                   : 'You fixed everything you can';
       const team = 'Team ' + s.score + '/' + s.target + ' · ' + toWin(s) + ' more to win\n';
       set(el.objective, (killer || lobby || s.leak || s.report >= 0 ? '' : team) + verb);
-      const route = String(repair ? site : can && !killer ? next : -1);
-      if (el.objective.dataset.route !== route) el.objective.dataset.route = route;
       action(
         el.sonar,
         !lobby && !killer && !dead,
@@ -447,25 +443,11 @@ export function hud(root, closet) {
       action(el.report, s.report >= 0);
       action(
         el.work,
-        !hiding && (repair || screens || (can && ((!killer && !lobby) || near))),
+        !hiding && (repair ? site === i : screens || near),
         !s.sealing,
-        repair
-          ? s.sealing
-            ? 'Sealing'
-            : site === i
-              ? 'Seal'
-              : 'To valve'
-          : screens
-            ? 'Watch'
-            : near
-              ? killer
-                ? 'Fake'
-                : 'Use'
-              : 'Go to task',
-        repair && site === i ? 'breach' : screens ? 'screens' : near && !repair ? 'task' : 'go',
+        repair ? (s.sealing ? 'Sealing' : 'Seal') : screens ? 'Watch' : killer ? 'Fake' : 'Use',
+        repair ? 'breach' : screens ? 'screens' : 'task',
       );
-      const goal = String(repair ? site : screens ? SCREENS : next);
-      if (el.work.dataset.goal !== goal) el.work.dataset.goal = goal;
       el.work.classList.toggle('repair', repair);
     }
     const screen = s.final
@@ -534,7 +516,7 @@ export function hud(root, closet) {
           '<div class="eyebrow">Vote results</div>' +
           (r.out < 0
             ? '<h2>No one ejected</h2><p>Skip or tied vote</p>'
-            : face(r.out, true) + '<h2>' + colors[r.out] + ' was crew</h2><p>The killer is still here.</p>');
+            : face(r.out, true) + '<h2>' + safe(names[r.out]) + ' was crew</h2><p>The killer is still here.</p>');
       } else {
         html =
           '<div class="eyebrow">' +
@@ -562,9 +544,9 @@ export function hud(root, closet) {
         '<div class="eyebrow">Meeting &nbsp; · &nbsp; <span id="timeLeft">' +
         v.left +
         's</span></div><h2>' +
-        (v.body < 0 ? 'Emergency meeting' : colors[v.body] + ' was killed') +
+        (v.body < 0 ? 'Emergency meeting' : safe(names[v.body]) + ' was killed') +
         '</h2><p>' +
-        colors[v.by] +
+        safe(names[v.by]) +
         (v.body < 0 ? ' called a meeting' : ' reported in ' + v.room) +
         (v.age == null
           ? '.'
@@ -585,10 +567,10 @@ export function hud(root, closet) {
               '>' +
               face(q.i) +
               '<span>' +
-              colors[q.i] +
+              name(q) +
               (q.i === s.me ? ' (You)' : '') +
               '<small>' +
-              q.alias +
+              colors[q.i] +
               (q.dead ? ' · Out' : q.away ? ' · Away' : v.cast.includes(q.i) ? ' · Voted' : '') +
               '</small></span></button>',
           )
@@ -600,7 +582,7 @@ export function hud(root, closet) {
             '">Skip</button><button class="primary" id="confirm" ' +
             (choice === null ? 'disabled' : '') +
             '>' +
-            (choice === null ? 'Vote' : choice < 0 ? 'Confirm skip' : 'Vote ' + colors[choice]) +
+            (choice === null ? 'Vote' : choice < 0 ? 'Confirm skip' : 'Vote ' + safe(names[choice])) +
             '</button></div>'
           : '<p>' +
             (dead ? 'You can only talk to other ghosts.' : 'Vote recorded · ' + v.cast.length + ' voted') +

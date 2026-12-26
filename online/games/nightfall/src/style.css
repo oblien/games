@@ -1,7 +1,9 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
 }
 :root {
@@ -49,6 +51,11 @@ body {
 #hud {
   transform: translateZ(0);
   pointer-events: none;
+}
+/* One thumb walks while the other presses. */
+#play,
+#play * {
+  touch-action: none;
 }
 button {
   color: white;
@@ -472,6 +479,30 @@ p {
   font-size: 18px;
   z-index: 10;
 }
+/* How the killer got you: over everything of the game, below a lost connection. */
+#death {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: auto;
+}
+#endDeath {
+  position: absolute;
+  right: calc(var(--r) + 14px);
+  bottom: calc(var(--b) + 14px);
+  z-index: 9;
+  min-width: 74px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  color: white;
+  background: #0b1834c8;
+  border: 2px solid #ffffff50;
+  border-radius: 24px;
+  pointer-events: auto;
+}
 #dialog {
   position: relative;
   max-height: calc(100vh - var(--t) - var(--b) - 28px);
@@ -545,6 +576,10 @@ p {
   padding: 10px;
   font-size: 14px;
 }
+.votes span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .votes small {
   display: block;
   font-size: 11px;
@@ -582,7 +617,7 @@ p {
   height: 100%;
 }
 .blueprint span,
-.blueprint button {
+.spot {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -594,33 +629,33 @@ p {
   width: 11px;
   height: 11px;
 }
-.blueprint button,
-.blueprint button:enabled:active {
-  transform: translate(-50%, -50%);
+.spot {
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-weight: 850;
+  line-height: 1.1;
   color: white;
   background: #091c399e;
   padding: 7px;
   min-height: 38px;
-  pointer-events: auto;
   font-size: clamp(11px, 2.1vw, 15px);
   border-radius: 12px;
 }
-.blueprint button i {
+.spot i {
   display: block;
   font-style: normal;
   color: var(--yellow);
   font-weight: 1000;
   font-size: 16px;
 }
-.blueprint button:enabled:hover {
-  background: #233251;
-}
 .blueprint .here {
   position: absolute;
   right: -5px;
   top: -5px;
 }
-.blueprint button small {
+.spot small {
   display: block;
   font-size: 11px;
   font-weight: 700;
@@ -966,7 +1001,7 @@ p {
   .votes small {
     font-size: 10px;
   }
-  .blueprint button {
+  .spot {
     font-size: 11px;
     padding: 5px;
   }
@@ -1115,12 +1150,12 @@ p {
   .puzzle .wires {
     width: 80%;
   }
-  .blueprint button {
+  .spot {
     font-size: 10px;
     padding: 3px 6px;
     min-height: 28px;
   }
-  .blueprint button i {
+  .spot i {
     font-size: 12px;
   }
   .tile {
@@ -1193,7 +1228,7 @@ p {
 }
 #breach,
 .repair,
-.blueprint button.fault {
+.spot.fault {
   background: linear-gradient(#ff834c, #e63536);
   color: #fff;
 }
@@ -1280,7 +1315,7 @@ p {
 }
 
 @media (max-width: 740px) and (orientation: portrait) {
-  .blueprint button small {
+  .spot small {
     display: none;
   }
   .tally {
@@ -1291,7 +1326,7 @@ p {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .blueprint button small {
+  .spot small {
     display: none;
   }
   .map #content {
