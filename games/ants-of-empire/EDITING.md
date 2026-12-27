@@ -46,6 +46,9 @@ It can fail with a timeout when the laptop is busy. Run it again alone before yo
 | `assets/online.js` | **One battle on several devices**: orders, turns, comparing, copies |
 | `assets/room.js` | **The room on ONVO**: who plays which colony, the host, sending and receiving |
 | `assets/lobby.js` | The pages of the room, and the line that tells why everybody waits |
+| `assets/phone.js` | **The battle screen on a phone**: the four big buttons, their sheets, the panel of what is selected, the first lessons and the ideas |
+| `assets/phone.css` | Styles for that screen, and for the teams on the page of the room |
+| `assets/screen.js` | Decides what counts as a phone (`onPhone`) |
 | `assets/exact.js` | Sine, cosine and distance with the same digits in every browser |
 | `assets/files.js` | Finds the real address of a picture inside ONVO |
 | `assets/stage.js` | Hands the battle screen over to the menu |
@@ -97,7 +100,9 @@ The long names in brackets are the readable ones exported at the end of `rules.j
 | Change whom a rival attacks | `chooseFoe` in `assets/rules.js` |
 | Change who is on your side | `PAIRS` in `assets/field.js`, and the texts that name the white colony |
 | Change how ants line up | `assets/march.js` |
-| Change the page of the room | `lobby` in `assets/lobby.js`, styles at the end of `assets/additions.css` |
+| Change the page of the room | `lobby` in `assets/lobby.js`, styles at the end of `assets/additions.css`, the teams at the end of `assets/phone.css` |
+| Change the battle screen on a phone | `assets/phone.js` and `assets/phone.css`. See "The battle on a phone" |
+| Change the ideas for the next step | `idea` in `assets/phone.js`: a list of condition, button, sentence. The first that fits is shown |
 | Change how long the others wait for a slow device | 45000 in `begin` in `assets/online.js` |
 
 ## Rules: `assets/rules.js`
@@ -188,6 +193,20 @@ Scripted battles, with a player who builds and attacks steadily:
 | Hard | Won after 12:45 | Won after 9:10 to 18:15 |
 | Brutal | Won after 12:30, with much help from the ally | Lost after 7:25 |
 
+## The battle on a phone
+
+A phone gets a screen of its own (`PhoneHud` in `phone.js`). It is built on the desktop screen `ko` and gives the same orders, so nothing in the rules knows about it. `onPhone()` in `screen.js` chooses: narrow, very low, or a small touch screen. When the window changes size, `wear` in the game file swaps the two.
+
+- **Four buttons** are always there: Build, Train, Workers, Army. Upright they are below, sideways they are on the right. The first three open a sheet, Army selects all fighters.
+- **Less to select.** Build takes a worker by itself, Train finds the nest or the barracks, "Send one" moves a worker from the biggest group, and new workers go to the resource with the fewest.
+- **Taps on the map.** A tap closes an open sheet first. Fighters sent with a tap fight on the way ("Only walk" is a button). A worker is let go after its order.
+- **First battle.** One card tells the goal. Then the battle runs and `lesson` points at one button after the other. A step ends when it is really done.
+- **Ideas** (`idea`) offer one next step. Nothing happens until it is pressed. Settings can switch them off (`tips`).
+- `draw` writes a part only when its text has changed and no finger is on it. Otherwise the tap would be lost.
+- `kit` at the end of `ko` in the game file hands over the few helpers that `phone.js` needs.
+
+Checked in Chrome with pretend touches at 360×640, 375×667, 390×844 and 667×331. Not tried on a real phone.
+
 ## Playing with friends
 
 Two to four people play one battle, each on their own device. Bots play the colonies that are left. It works on ONVO only, because ONVO makes the rooms, the invitations and the chat. On an ordinary page the button is not there.
@@ -219,9 +238,11 @@ An order works after about 0.2 seconds for the host and 0.4 to 0.7 seconds for t
 
 | Who | What the page says |
 | --- | --- |
-| The host, alone | "Waiting for a player to join…", with Invite Friends and Cancel. Start Battle is dark |
-| The host, when somebody has come | "Nour joined! You can start the game now." A gong sounds, also when the host looks at another page. Start Battle lights up, and the map and teams can be chosen |
+| The host, alone | "Waiting for a player to join…", with Invite Friends. The mode, the map and the teams can already be chosen. Start Battle is dark |
+| The host, when somebody has come | "Nour joined! You can start the game now." A gong sounds, also when the host looks at another page. Start Battle lights up |
 | The others | "Waiting for Osama to start the game…" |
+
+**Who plays with whom.** In two against two the page shows two boxes, "Your team" and "Other team", each person from their own side. The host has a button next to every person: "Play with me" or "Play against me" (`swap` in `room.js`). A bot makes room when there is one, otherwise two people change places. The host never moves this way. Guests can take a free place or the place of a bot themselves. Somebody who has no colony yet is named, and "Play two against two" gives them one.
 
 A game cannot close an ONVO room by itself. So Cancel opens ONVO's panel, where the button "End room" is ("إنهاء الغرفة").
 
@@ -351,6 +372,8 @@ Checked against ONVO's online documents on 25 December 2026 and played on ONVO i
 
 <https://onvo.me/games/share/link_69a214a2ffe85eb6cc5bf069ce16c31e6b947cc4>
 
+Version 13 (the phone screen and the choice of teams) was handed in for review on 27 December 2026.
+
 A change in the game reaches the Store only with a new version, a new review and a new release there. The play link is moved separately.
 
 Everybody who has the link can play and pass it on. To close the link, open [My games](https://onvo.me/my-games), choose Ants of Empire, and press Stop availability next to the link ("إيقاف الإتاحة").
@@ -373,7 +396,7 @@ Upload it by hand: open [My games](https://onvo.me/my-games), choose Ants of Emp
 
 An update has two effects for the players. Somebody who still has the old version open must load the page again before playing with friends. And battles against bots that were saved through the link start new, because ONVO keeps them on each device, separately for each version.
 
-The limit is 250 MiB in 256 files. The game has 8.3 MB in 87 files.
+The limit is 250 MiB in 256 files. The game has 8.4 MB in 90 files.
 
 `onvo/onvo.json` holds the title, the English and Arabic descriptions and the player settings, such as four seats per room. ONVO keeps its own copy, so a change here must be sent to ONVO before the next upload.
 

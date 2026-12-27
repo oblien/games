@@ -1,7 +1,7 @@
 // The pages for playing with friends: how it works, the room with its colonies, and the
 // short line that tells why everyone waits. index-….js shows them in a panel and hands over
 // its tools: l(english, french), button(action, text, icon, class), and the names of the maps.
-import { COLOURS } from './field.js';
+import { COLOURS, PAIRS } from './field.js';
 import { file } from './files.js';
 
 const LEVELS = ['Easy', 'Normal', 'Hard', 'Brutal'];
@@ -21,6 +21,7 @@ export const invitation = ({ l, button, deaf }) => `
  <ol class="steps">
   <li>${l('Create a room and send the invitation to your friends.', 'Créez une salle et envoyez l’invitation à vos amis.')}</li>
   <li>${l('Wait here. You see and hear it when somebody joins.', 'Attendez ici. Vous verrez et entendrez quand quelqu’un arrive.')}</li>
+  <li>${l('Choose who plays with you and who plays against you.', 'Choisissez qui joue avec vous et qui joue contre vous.')}</li>
   <li>${l('Press Start Battle. Keep the game open, because the battle runs through your device.', 'Touchez Au combat. Gardez le jeu ouvert, car la bataille passe par votre appareil.')}</li>
  </ol>
  ${deaf ? `<p class="warn">${noMail(l)}</p>` : button('invite', l('Create or Join a Game', 'Créer ou rejoindre une partie'), 'Users', 'primary')}
@@ -35,66 +36,93 @@ export function lobby(room, tools) {
   const people = room.people,
     running = table.phase === 'battle',
     waiting = waitsAlone(room),
-    fixed = host && !running ? '' : 'disabled',
+    boss = host && !running,
+    fixed = boss ? '' : 'disabled',
     colony = colonies(l),
-    free = (p) => p.bot && (!running || room.me === undefined);
-  // The person is the big line, the colony the small one.
+    teams = table.players === 22,
+    free = (p) => p.bot && (!running || room.me === undefined),
+    // Two against two: is this colony on the side of the person who looks at the page?
+    mine = room.me ?? 0,
+    withMe = (team) => PAIRS[team] === PAIRS[mine];
+  // The person is the big line, the colony the small one. What a tap does stands below.
   const seat = (p) => {
     const waits = p.bot && waiting,
-      who = p.me ? l('You', 'Vous') + (p.name ? ' · ' + named(p, l) : '') : waits ? l('Waiting for a player…', 'En attente d’un joueur…') : p.bot ? l('Bot', 'Robot') : named(p, l),
-      more = (p.host ? ' · ' + l('Host', 'Hôte') : '') + (p.away ? ' · ' + l('connecting…', 'connexion…') : '') + (!waits && free(p) ? ' · ' + l('tap to play here', 'touchez pour jouer ici') : '');
-    return `<button class="seat ${p.me ? 'me' : waits ? 'waits' : p.bot ? 'bot' : ''}" data-act="sit-${p.team}" style="--team:${COLOURS[p.team]}" ${free(p) ? '' : 'disabled'}><i></i><span><b>${who}</b><small>${colony[p.team]}${more}</small></span></button>`;
+      who = p.me ? l('You', 'Vous') + (p.name ? ' · ' + named(p, l) : '') : waits ? (teams ? l('Free place', 'Place libre') : l('Waiting for a player…', 'En attente d’un joueur…')) : p.bot ? l('Bot', 'Robot') : named(p, l),
+      more = (p.host ? ' · ' + l('Host', 'Hôte') : '') + (p.away ? ' · ' + l('connecting…', 'connexion…') : ''),
+      // Alone in the room there is nobody to change places with.
+      does = waiting
+        ? undefined
+        : free(p)
+          ? ['sit-' + p.team, teams && room.me !== undefined ? (withMe(p.team) ? l('Move here', 'Aller ici') : l('Join this team', 'Rejoindre cette équipe')) : l('Play here', 'Jouer ici')]
+          : boss && teams && !p.bot && !p.me
+            ? ['swap-' + p.team, withMe(p.team) ? l('Play against me', 'Jouer contre moi') : l('Play with me', 'Jouer avec moi')]
+            : undefined,
+      look = p.me ? 'me' : waits ? 'waits' : p.bot ? 'bot' : 'person';
+    return `<div class="seat ${look}" style="--team:${COLOURS[p.team]}"><i></i><span><b>${who}</b><small>${colony[p.team]}${more}</small></span>${does ? `<button data-act="${does[0]}">${does[1]}</button>` : ''}</div>`;
   };
   const versus = `<em>${l('against', 'contre')}</em>`,
-    pair = (a, b) => `<div>${seat(people[a])}${seat(people[b])}</div>`,
-    seats = `<div class="seats ${table.players === 4 ? 'four' : ''}">${
-      table.players === 22 ? pair(0, 3) + versus + pair(1, 2) : table.players === 4 ? people.map(seat).join('') : seat(people[0]) + versus + seat(people[1])
-    }</div>`,
+    side = (list) => {
+      const ours = withMe(list[0]) && room.me !== undefined,
+        name = room.me === undefined ? (list[0] ? l('Team 2', 'Équipe 2') : l('Team 1', 'Équipe 1')) : ours ? l('Your team', 'Votre équipe') : l('Other team', 'Autre équipe');
+      // The person who looks at the page stands first.
+      return `<section class="team ${ours ? 'ours' : 'theirs'}"><h4>${name}</h4>${[...list].sort((a, b) => (b === room.me) - (a === room.me)).map((i) => seat(people[i])).join('')}</section>`;
+    },
+    sides = [[0, 3], [1, 2]].sort((a, b) => withMe(b[0]) - withMe(a[0])),
+    seats = teams
+      ? `<div class="teams">${sides.map(side).join(`<em>${l('vs', 'vs')}</em>`)}</div>`
+      : `<div class="seats ${table.players === 4 ? 'four' : ''}">${table.players === 4 ? people.map(seat).join('') : seat(people[0]) + versus + seat(people[1])}</div>`,
     // ONVO's own label shows in the empty field.
     label = room.game.players?.find((p) => p.id === s.self)?.displayName,
     myName = `<label class="myname"><span>${l('Your name', 'Votre nom')}</span><input id="myname" type="text" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="${label ? safe(label) : ''}"></label>`,
     wait = (text, more = '') => `<div class="waiting" role="status"><img alt="" src="${file('mark.svg')}"><p><b>${text}</b>${more ? `<small>${more}</small>` : ''}</p></div>`,
     ready = (text) => `<p class="ready" role="status">${text}</p>`,
+    choice = (act, on, text) => `<button data-act="${act}" aria-pressed="${on}" ${fixed}>${text}</button>`,
+    // Small marks show what the words mean: who stands with whom.
+    marks = { 2: '<i></i><u></u><i class="b"></i>', 22: '<i></i><i></i><u></u><i class="b"></i><i class="b"></i>', 4: '<i></i><i class="b"></i><i class="c"></i><i class="d"></i>' },
+    mode = `<div class="choices players modes">${[2, 22, 4].map((n) => choice('roommode-' + n, table.players === n, `<span class="marks" aria-hidden="true">${marks[n]}</span>${modes(l)[n]}`)).join('')}</div>`,
+    ground = `<h3>${l('Battlefield', 'Champ de bataille')}</h3>
+ <div class="maps">${maps.map((name, i) => choice('roommap-' + (i + 1), table.map === i + 1, `<img alt="" src="${file(`art/map-${i + 1}.webp`)}"><span>${name}</span>`)).join('')}</div>`,
+    strength = people.some((p) => p.bot) ? `<h3>${l('Strength of the bots', 'Force des robots')}</h3><div class="choices">${LEVELS.map((d, i) => choice('roomdiff-' + i, table.difficulty === d, level(d))).join('')}</div>` : '',
     invite = (look = '') => button('invite', l('Invite Friends', 'Inviter des amis'), 'Users', look),
-    start = (on) => button('roomstart', l('Start Battle', 'Au combat'), 'Swords', 'primary' + (on ? ' lit' : '')).replace('<button ', on ? '<button ' : '<button disabled ');
+    start = (on) => button('roomstart', l('Start Battle', 'Au combat'), 'Swords', 'primary' + (on ? ' lit' : '')).replace('<button ', on ? '<button ' : '<button disabled '),
+    leave = `<button class="quiet" data-act="cancelroom">${host ? l('Cancel the game', 'Annuler la partie') : l('Leave the game', 'Quitter la partie')}</button>`;
   if (tools.deaf) return `${seats}<p class="diffnote" role="status">${noMail(l)}</p>`;
-  // The host is alone: there is only one thing to do, and that is to bring somebody.
-  if (waiting)
-    return `${wait(l('Waiting for a player to join…', 'En attente d’un joueur…'), l('Your game is open. Send the invitation to a friend.', 'Votre partie est ouverte. Envoyez l’invitation à un ami.'))}
- ${seats}${myName}
- <div class="pair">${invite('primary')}${button('cancelroom', l('Cancel', 'Annuler'), 'X')}</div>
- <div class="pair last">${start(false)}</div>`;
-  // The others wait for the host.
+  // The others wait for the host. They can still change to another colony.
   if (!host && !running) {
-    const boss = room.nameOf(s.host);
+    const chief = room.nameOf(s.host);
     return `${wait(
-      (boss ? l('Waiting for {} to start the game…', 'En attente de {} pour commencer…') : l('Waiting for the host to start the game…', 'En attente de l’hôte pour commencer…')).replace('{}', () => named({ name: boss }, l)),
+      (chief ? l('Waiting for {} to start the game…', 'En attente de {} pour commencer…') : l('Waiting for the host to start the game…', 'En attente de l’hôte pour commencer…')).replace('{}', () => named({ name: chief }, l)),
       room.me === undefined ? l('You have no colony yet. The host can choose more colonies.', 'Vous n’avez pas encore de colonie. L’hôte peut en ajouter.') : l('You are in. The battle opens by itself.', 'Vous y êtes. La bataille s’ouvrira toute seule.'),
     )}
- ${seats}${myName}
+ ${seats}${teams ? `<p class="dim">${l('The host can also change the teams.', 'L’hôte peut aussi changer les équipes.')}</p>` : ''}${myName}
  <p class="dim">${maps[table.map - 1]} · ${modes(l)[table.players]}</p>
- <div class="pair">${button('cancelroom', l('Leave', 'Quitter'), 'X')}</div>`;
+ ${leave}`;
   }
   const others = [...people.filter((p) => !p.bot && !p.me).map((p) => named(p, l)), ...room.guests.filter((seat) => seat !== s.self).map((seat) => named({ name: room.nameOf(seat) }, l))];
-  const say = !running
-    ? ready((others.length === 1 ? l('{} joined! You can start the game now.', '{} est là ! Vous pouvez lancer la partie.') : l('{} are here. You can start the game now.', '{} sont là. Vous pouvez lancer la partie.')).replace('{}', () => others.join(l(', ', ', ')))) +
-      (room.guests.length ? `<p class="diffnote">${l('Someone has no colony yet. Choose more colonies, or let them wait.', 'Quelqu’un n’a pas encore de colonie. Choisissez plus de colonies ou faites patienter.')}</p>` : '')
-    : `<p class="diffnote" role="status">${
-        room.me !== undefined
-          ? l('Waiting for the host to open the next battle.', 'En attente de la prochaine bataille de l’hôte.')
-          : people.some((p) => p.bot)
-            ? l('The battle is running. Tap the colony of a bot to play along.', 'La bataille est en cours. Touchez la colonie d’un robot pour la rejoindre.')
-            : l('The battle is running, and every colony has a player.', 'La bataille est en cours et chaque colonie a son joueur.')
-      }</p>`;
-  const choice = (act, on, text) => `<button data-act="${act}" aria-pressed="${on}" ${fixed}>${text}</button>`;
+  // Somebody came, and every colony has a person already: one tap makes room.
+  const more = room.guests.length ? { 2: 22, 22: undefined, 4: undefined }[table.players] : undefined,
+    crowded = !room.guests.length
+      ? ''
+      : `<p class="diffnote">${l('Someone has no colony yet.', 'Quelqu’un n’a pas encore de colonie.')}</p>${more ? button('roommode-' + more, l('Play two against two', 'Jouer à deux contre deux'), 'Users') : ''}`;
+  const say = waiting
+    ? wait(l('Waiting for a player to join…', 'En attente d’un joueur…'), l('Your game is open. Send the invitation to a friend.', 'Votre partie est ouverte. Envoyez l’invitation à un ami.'))
+    : !running
+      ? ready((others.length === 1 ? l('{} joined! You can start the game now.', '{} est là ! Vous pouvez lancer la partie.') : l('{} are here. You can start the game now.', '{} sont là. Vous pouvez lancer la partie.')).replace('{}', () => others.join(l(', ', ', ')))) + crowded
+      : `<p class="diffnote" role="status">${
+          room.me !== undefined
+            ? l('Waiting for the host to open the next battle.', 'En attente de la prochaine bataille de l’hôte.')
+            : people.some((p) => p.bot)
+              ? l('The battle is running. Tap the colony of a bot to play along.', 'La bataille est en cours. Touchez la colonie d’un robot pour la rejoindre.')
+              : l('The battle is running, and every colony has a player.', 'La bataille est en cours et chaque colonie a son joueur.')
+        }</p>`;
   return `${say}
+ ${mode}
+ ${boss && teams ? `<p class="dim">${waiting ? l('Your first friend plays with you. You can change the teams at any time.', 'Votre premier ami joue avec vous. Vous pouvez changer les équipes à tout moment.') : l('Choose who plays with you and who plays against you.', 'Choisissez qui joue avec vous et qui joue contre vous.')}</p>` : ''}
  ${seats}${myName}
- <div class="choices players">${[2, 22, 4].map((n) => choice('roommode-' + n, table.players === n, modes(l)[n])).join('')}</div>
- <h3>${l('Battlefield', 'Champ de bataille')}</h3>
- <div class="maps">${maps.map((name, i) => choice('roommap-' + (i + 1), table.map === i + 1, `<img alt="" src="${file(`art/map-${i + 1}.webp`)}"><span>${name}</span>`)).join('')}</div>
- ${people.some((p) => p.bot) ? `<h3>${l('Strength of the bots', 'Force des robots')}</h3><div class="choices">${LEVELS.map((d, i) => choice('roomdiff-' + i, table.difficulty === d, level(d))).join('')}</div>` : ''}
- <div class="pair">${invite()}${button('cancelroom', host ? l('Cancel', 'Annuler') : l('Leave', 'Quitter'), 'X')}</div>
- ${host && !running ? `<div class="pair last">${start(true)}</div>` : ''}`;
+ ${ground}
+ ${strength}
+ ${leave}
+ <div class="pair">${invite(waiting ? 'primary' : '')}${boss ? start(!waiting) : ''}</div>`;
 }
 const modes = (l) => ({ 2: l('One against one', 'Un contre un'), 22: l('Two against two', 'Deux contre deux'), 4: l('All against all', 'Chacune pour soi') });
 const waitsAlone = (room) => room.host && room.table.phase !== 'battle' && room.alone;

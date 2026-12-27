@@ -6,6 +6,7 @@ import { arabic, names, maps, ages } from './arabic.js';
 import { read, write, listen } from './save.js';
 import { file } from './files.js';
 import { stage } from './stage.js';
+import { onPhone } from './screen.js';
 import { Room } from './room.js';
 import { safe, lobby, lobbyTitle, invitation, crew, cancelling, reason } from './lobby.js';
 const Zt = {
@@ -375,6 +376,7 @@ const Rr = ['effects', 'horn', 'swords', 'gong', 'wood', 'realm'],
     edges: !1,
     health: !1,
     quality: 3,
+    tips: !0, // ideas for the next step, on a phone
     ...he('prefs', {}),
   },
   qt = () => ee('prefs', { ...I, version: 2 });
@@ -695,7 +697,8 @@ function Ln(e) {
   return r ? 'Disponible dans ' + r[1] + ' s' : (oe.get(e) ?? e);
 }
 function gn(e, r, t = 0) {
-  const n = [
+  const phone = onPhone(),
+    n = [
       l('The colony', 'La colonie'),
       l('War & powers', 'Combat et pouvoirs'),
       l('Controls', 'Commandes'),
@@ -725,7 +728,10 @@ function gn(e, r, t = 0) {
       a(
         'worker',
         l('Grow your colony.', 'Développez votre colonie.'),
-        l(
+        phone ? l(
+          'Six workers start gathering. Tap Workers and send one more to food, leaves or amber. Food trains ants, leaves make buildings, and amber is for powers and research.',
+          'Six ouvrières récoltent déjà. Touchez Ouvrières et envoyez-en une de plus vers la nourriture, les feuilles ou l’ambre. La nourriture forme des fourmis, les feuilles servent à bâtir, l’ambre aux pouvoirs et à la recherche.',
+        ) : l(
           'Six workers start gathering. Select a worker and right-click strawberries for food, leaves for buildings or amber for powers and research.',
           'Six ouvrières récoltent déjà des ressources. Sélectionnez-en une et faites un clic droit sur les fraises pour la nourriture, les feuilles pour les bâtiments ou l’ambre pour les pouvoirs et la recherche.',
         ),
@@ -733,7 +739,10 @@ function gn(e, r, t = 0) {
       a(
         'nursery',
         l('Build a nursery.', 'Construisez une nurserie.'),
-        l(
+        phone ? l(
+          'Tap Build and choose the nursery. Drag it to a green place and press Build here. A nursery houses 12 ants and takes deliveries. Tap a damaged or unfinished building to send a worker there.',
+          'Touchez Construire et choisissez la nurserie. Faites-la glisser sur le sol vert, puis touchez Construire ici. Elle abrite 12 fourmis et reçoit les récoltes. Touchez un bâtiment abîmé ou inachevé pour y envoyer une ouvrière.',
+        ) : l(
           'Select workers, choose a building, then click open ground. A nursery houses 12 ants and takes deliveries. Right-click a damaged or unfinished building to repair or help.',
           'Sélectionnez des ouvrières, choisissez un bâtiment et cliquez sur un terrain libre. La nurserie abrite 12 fourmis et reçoit les récoltes. Un clic droit sur un bâtiment permet de le réparer ou de le terminer.',
         ),
@@ -741,7 +750,10 @@ function gn(e, r, t = 0) {
       a(
         'lodge',
         l('Build up the trees.', 'Installez-vous dans les arbres.'),
-        l(
+        phone ? l(
+          'Tap Build and choose the lodge. It stands on a glowing trunk, makes leaves, sees far and takes deliveries.',
+          'Touchez Construire et choisissez le refuge. Il se place sur un tronc lumineux, produit des feuilles, voit loin et reçoit les récoltes.',
+        ) : l(
           'Pick a worker and choose Lodge. Build on a highlighted trunk to gain leaves, vision and another drop-off point. Hold Shift to queue more buildings.',
           'Sélectionnez une ouvrière, puis Refuge. Sur un tronc en surbrillance, le refuge arboricole produit des feuilles, étend votre champ de vision et reçoit les récoltes. Maintenez Maj pour enchaîner les constructions.',
         ),
@@ -758,7 +770,10 @@ function gn(e, r, t = 0) {
       a(
         'soldier',
         l('Raise an army.', 'Levez une armée.'),
-        l(
+        phone ? l(
+          'Tap Train for soldiers and acid spitters, which shoot from far away. Tap Army and then Attack the enemy, or tap any place on the map to send them there. Come home calls them back. Thorn towers guard your base.',
+          'Touchez Former pour des soldats et des cracheuses d’acide, qui tirent de loin. Touchez Armée puis Attaquer l’ennemi, ou un endroit de la carte pour les y envoyer. Au nid les rappelle. Les tours d’épines gardent votre base.',
+        ) : l(
           'Train soldiers and ranged acid spitters at your barracks. Right-click the ground with a barracks selected to set a rally point. Add thorn towers to guard your base.',
           'Formez des soldats et des cracheuses d’acide à la caserne. Ces dernières attaquent à distance. Sélectionnez la caserne et faites un clic droit au sol pour fixer un point de ralliement. Protégez votre base avec des tours d’épines.',
         ),
@@ -766,7 +781,10 @@ function gn(e, r, t = 0) {
       a(
         'fence',
         l('Build a fence.', 'Construisez une clôture.'),
-        l(
+        phone ? l(
+          'Tap Build and choose the fence. The game offers a line that closes the way to your colony, or drag on the ground to draw your own. Your ants walk through the gate. Enemies must break it, so keep fighters behind it. Tap a section to repair or upgrade the whole fence.',
+          'Touchez Construire et choisissez la clôture. Le jeu propose un tracé qui ferme l’accès à votre colonie, ou faites glisser sur le sol pour tracer le vôtre. Vos fourmis passent par la porte. L’ennemi doit la briser : gardez des soldats derrière. Touchez une section pour réparer ou améliorer toute la clôture.',
+        ) : l(
           'Select a worker and choose Fence. The game offers a line that closes the way to your colony, or drag on the ground to draw your own. Your ants walk through the gate. Enemies must break it, so keep fighters behind it. Select a section to repair or upgrade the whole fence. The rival builds one too.',
           'Sélectionnez une ouvrière puis Clôture. Le jeu propose un tracé qui ferme l’accès à votre colonie, ou faites glisser sur le sol pour tracer le vôtre. Vos fourmis passent par la porte. L’ennemi doit la briser : gardez des soldats derrière. Sélectionnez une section pour réparer ou améliorer toute la clôture. L’ennemi en construit une aussi.',
         ),
@@ -803,7 +821,19 @@ function gn(e, r, t = 0) {
           'À l’Âge III, la caserne forme des guêpes, de vraies alliées de certaines fourmis. Elles survolent clôtures, arbres et eau. Les tours, les cracheuses et les autres guêpes les touchent en l’air. Les soldats ne les mordent que lorsqu’elles piquent. L’ennemi en envoie aussi : gardez une tour près de vos fermes.',
         ),
       ),
-    u = [
+    u = phone ? [
+      [l('Drag', 'Glisser'), l('Move the map', 'Déplacer la carte')],
+      [l('Two fingers', 'Deux doigts'), l('Zoom in and out', 'Zoomer')],
+      [l('Tap', 'Toucher'), l('Select an ant or a building', 'Sélectionner une fourmi ou un bâtiment')],
+      [l('Tap the map', 'Toucher la carte'), l('Send the selected ants there. Fighters attack on the way.', 'Y envoyer les fourmis choisies. Les combattantes attaquent en chemin.')],
+      [l('Tap twice', 'Toucher deux fois'), l('Select all ants of this kind on the screen', 'Sélectionner toutes les fourmis de ce type à l’écran')],
+      [l('Hold, then drag', 'Appui long puis glisser'), l('Draw a box to select part of your army', 'Encadrez une partie de votre armée')],
+      [l('Small map', 'Mini-carte'), l('Tap it to look at another place', 'Touchez-la pour voir un autre endroit')],
+      [l('Build', 'Construire'), l('All buildings. A worker goes there by itself.', 'Tous les bâtiments. Une ouvrière s’y rend seule.')],
+      [l('Train', 'Former'), l('All ants and improvements', 'Toutes les fourmis et les améliorations')],
+      [l('Workers', 'Ouvrières'), l('Who gathers what', 'Qui récolte quoi')],
+      [l('Army', 'Armée'), l('Select all fighters. Tap again to see where they are.', 'Sélectionner toutes les combattantes. Touchez encore pour les voir.')],
+    ] : [
       [
         l('Left click', 'Clic gauche'),
         l('Select an ant or a building', 'Sélectionner une fourmi ou un bâtiment'),
@@ -969,7 +999,19 @@ function bn(e) {
 }
 function vn(e, r) {
   const t = matchMedia('(pointer: coarse)').matches,
-    n = [
+    // On a phone this card only says what the battle is about. The rest is learned by doing
+    // it: phone.js then points at one button after the other.
+    n = onPhone() ? [
+      {
+        topic: 'nest',
+        title: l('Protect your queen', 'Protégez votre reine'),
+        text: inTeams(e.state)
+          ? l('This is your <b>nest</b>. The white colony is your <b>ally</b>. Destroy the <strong>red and violet nests</strong> to win. The four big buttons are all you need.', 'Voici votre <b>nid</b>. La colonie blanche est votre <b>alliée</b>. Détruisez les <strong>nids rouge et violet</strong> pour gagner. Les quatre grands boutons suffisent.')
+          : e.state.sides.length > 2
+            ? l('This is your <b>nest</b>. Three colonies fight you and each other. The <strong>last nest standing</strong> wins. The four big buttons are all you need.', 'Voici votre <b>nid</b>. Trois colonies vous combattent et se battent entre elles. Le <strong>dernier nid debout</strong> gagne. Les quatre grands boutons suffisent.')
+            : l('This is your <b>nest</b>. Destroy the <strong>red nest</strong> to win. The four big buttons are all you need.', 'Voici votre <b>nid</b>. Détruisez le <strong>nid rouge</strong> pour gagner. Les quatre grands boutons suffisent.'),
+      },
+    ] : [
       {
         topic: 'nest',
         title: l('Protect your queen', 'Protégez votre reine'),
@@ -1051,26 +1093,27 @@ function vn(e, r) {
   const u = o.querySelector('[data-act="next"]'),
     s = o.querySelector('#previous'),
     f = o.querySelector('#skip');
-  let c = 0;
+  let c = 0,
+    learn = !1;
   function d(m) {
     if (m >= n.length) {
-      o.close();
+      ((learn = !0), o.close());
       return;
     }
     if (m < 0) return;
     c = m;
     const { topic: h, title: g, text: y, select: k } = n[c];
-    ((o.querySelector('#lesson-index').textContent = `${c + 1} / ${n.length}`),
+    ((o.querySelector('#lesson-index').textContent = n.length > 1 ? `${c + 1} / ${n.length}` : ''),
       (o.querySelector('#lesson-body').innerHTML =
         `<div class="lesson-heading">${Me(h)}<h2>${g}</h2></div><p>${y}</p>`),
       (s.hidden = c === 0),
       (o.querySelector('#frozen').hidden = !s.hidden),
       (u.querySelector('span').textContent =
-        c === n.length - 1 ? l('Play', 'Jouer') : l('Next', 'Suivant')),
-      (e.selected = [k]),
+        n.length === 1 ? l('Show me', 'Montrez-moi') : c === n.length - 1 ? l('Play', 'Jouer') : l('Next', 'Suivant')),
+      (e.selected = k ? [k] : []),
       (e.preview = {
         highlight: h === 'worker' ? e.world.visible.find((E) => E.kind === 'food') : void 0,
-        placement: h === 'farm' ? e.world.place('farm', near(e.state, 0, 32, 71)) : void 0,
+        placement: h === 'farm' && k ? e.world.place('farm', near(e.state, 0, 32, 71)) : void 0,
       }),
       e.hud.refresh(!0),
       (e.hud.root.dataset.lesson = h),
@@ -1091,7 +1134,8 @@ function vn(e, r) {
         (e.selected = a),
         (e.paused = !1),
         e.resume(),
-        r());
+        r(),
+        learn && e.hud.teach?.());
     }),
     (u.autofocus = !0),
     d(0),
@@ -1235,7 +1279,7 @@ function Ge() {
     l('Settings', 'Paramètres'),
     `<div class="pref">${l('Language', 'Langue')}${Ot()}</div>
  ${e('music', l('Music', 'Musique'))}${e('sounds', l('Sound effects', 'Effets sonores'))}${r('muted', l('Mute audio', 'Couper le son'))}${nt}
- ${e('scroll', l('Pan speed', 'Vitesse de la caméra'))}${r('edges', l('Pan at screen edges', 'Défilement en bord d’écran'))}${r('health', l('Always show health bars', 'Toujours afficher les barres de vie'))}
+ ${e('scroll', l('Pan speed', 'Vitesse de la caméra'))}${onPhone() ? r('tips', l('Show ideas for the next step', 'Proposer la prochaine étape')) : r('edges', l('Pan at screen edges', 'Défilement en bord d’écran'))}${r('health', l('Always show health bars', 'Toujours afficher les barres de vie'))}
  <h3>${l('Picture quality', 'Qualité d’image')}</h3><div class="choices">${[l('Auto', 'Auto'), l('Low', 'Basse'), l('Standard', 'Standard'), l('High', 'Haute')].map((t, n) => `<button data-act="quality-${[3, 0, 1, 2][n]}" aria-pressed="${I.quality === [3, 0, 1, 2][n]}">${t}</button>`).join('')}</div>
  ${M('back', l('Done', 'Valider'), 'Check', 'primary')}`,
     'prefs',
@@ -1474,6 +1518,9 @@ function He(e) {
       break;
     case 'roommode':
       room.set({ players: n });
+      break;
+    case 'swap':
+      room.swap(n);
       break;
     case 'roomdiff':
       room.set({ difficulty: We[n] });

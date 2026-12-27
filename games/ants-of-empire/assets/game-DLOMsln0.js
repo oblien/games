@@ -46,6 +46,8 @@ import { nearestSpot, spacing } from './rules.js';
 import { flies, HIGH } from './fly.js';
 import { file } from './files.js';
 import { setStage } from './stage.js';
+import { onPhone } from './screen.js';
+import { phoneHud } from './phone.js';
 import { WILD, ME, playAs, COLOURS, colourOf, groundOf, placeFor, near, homeOf, playing, trailsOf, friends, rivals, allies, inTeams } from './field.js';
 import {
   isFence, sections, suggestedFence, planRival, drawnFence, brokenFence, fencePrice, mendPrice, gatePrice, nextLevel,
@@ -6983,30 +6985,11 @@ class ko {
           : y('Your fence is complete.', 'Votre clôture est complète.')
     }<small>${y('To draw your own line, drag on the ground.', 'Pour tracer votre propre ligne, faites glisser sur le sol.')}</small>`;
   }
-  refresh(t = !1) {
+  // Supplies, time, relic, the next attack and the royal powers. phone.js shows them too.
+  numbers() {
     const s = this.game,
       o = s.state,
-      i = o.sides[ME],
-      r = s.selected[0],
-      n = performance.now();
-    const q = s.mode === 'fence' ? s.fencePlacement() : void 0,
-      g = (s.mode ?? '') + (s.touch ? '+' : '') + (q ? [q.list.length, Object.values(q.cost), q.poor, q.type] : '');
-    if (this.modeKey !== g) {
-      ((this.modeKey = g), (this.mode = s.mode ?? ''));
-      const p = h0(this.mode) && this.mode,
-        f = q
-          ? this.fenceText(q)
-          : p
-          ? `<b>${y0(p).name}</b> ${uses()[p]}<small>${p === 'lodge' ? y('Choose a glowing trunk', 'Choisissez un tronc lumineux') : y('Green ground is free. Dark ground is blocked.', 'Le sol vert est libre. Le sol sombre est bloqué.')}</small>`
-          : this.mode && wo()[this.mode];
-      ((l0('#prompt').innerHTML = f
-        ? `<span>${f}</span>${(q ? q.list.length : p && s.touch) ? `<button class="yes" data-act="confirm">${w0('Check', 18)} ${y('Build here', 'Construire ici')}${q ? `<em class="price">${ut.filter((d) => q.cost[d]).map((d) => `<b class="${q.cost[d] > i[d] ? 'red' : ''}">${T0(d)}${q.cost[d]}</b>`).join('')}</em>` : ''}</button>` : ''}<button data-act="reset">${y('Cancel', 'Annuler')} ${w0('X', 15)}</button>`
-        : ''),
-        (t = !0));
-    }
-    if (!t && n - this.stamp < 90) return;
-    this.stamp = n;
-    this.meet();
+      i = o.sides[ME];
     for (const f of ut) S0(f, Math.floor(i[f]));
     (S0('pop', i.pop + '/' + i.cap),
       l0('.population').classList.toggle('red', i.pop >= i.cap),
@@ -7068,6 +7051,32 @@ class ko {
       m.dataset.state !== b &&
         ((m.dataset.state = b), (m.querySelector('span').innerHTML = h ? v : x ? w0('Lock', 15) : ''));
     }
+  }
+  refresh(t = !1) {
+    const s = this.game,
+      o = s.state,
+      i = o.sides[ME],
+      r = s.selected[0],
+      n = performance.now();
+    const q = s.mode === 'fence' ? s.fencePlacement() : void 0,
+      g = (s.mode ?? '') + (s.touch ? '+' : '') + (q ? [q.list.length, Object.values(q.cost), q.poor, q.type] : '');
+    if (this.modeKey !== g) {
+      ((this.modeKey = g), (this.mode = s.mode ?? ''));
+      const p = h0(this.mode) && this.mode,
+        f = q
+          ? this.fenceText(q)
+          : p
+          ? `<b>${y0(p).name}</b> ${uses()[p]}<small>${p === 'lodge' ? y('Choose a glowing trunk', 'Choisissez un tronc lumineux') : y('Green ground is free. Dark ground is blocked.', 'Le sol vert est libre. Le sol sombre est bloqué.')}</small>`
+          : this.mode && wo()[this.mode];
+      ((l0('#prompt').innerHTML = f
+        ? `<span>${f}</span>${(q ? q.list.length : p && s.touch) ? `<button class="yes" data-act="confirm">${w0('Check', 18)} ${y('Build here', 'Construire ici')}${q ? `<em class="price">${ut.filter((d) => q.cost[d]).map((d) => `<b class="${q.cost[d] > i[d] ? 'red' : ''}">${T0(d)}${q.cost[d]}</b>`).join('')}</em>` : ''}</button>` : ''}<button data-act="reset">${y('Cancel', 'Annuler')} ${w0('X', 15)}</button>`
+        : ''),
+        (t = !0));
+    }
+    if (!t && n - this.stamp < 90) return;
+    this.stamp = n;
+    this.meet();
+    this.numbers();
     const c = s.idle.length;
     ((l0('#idle').hidden = !c),
       S0('idle-count', c),
@@ -7137,6 +7146,13 @@ class ko {
     ((this.root.onpointerover = null), (this.root.onclick = null), this.root.replaceChildren());
   }
 }
+// The screen for thumbs. It uses these parts of the one above.
+const PhoneHud = phoneHud(ko, {
+  file, uses, hints: wo, nextFor, gains: _e, benefit: te, colonyName,
+  // An order without its mark on the map and its sound.
+  quietly: (game, order) => (game.net ? game.net.refuse(order) || game.net.give(order) : Qe(game.state, order)),
+  hammer: hammerIcon, box: boxIcon, half: halfIcon, swap: swapIcon, gate: gateIcon,
+});
 const kt = (e) => ({ x: e.clientX, y: e.clientY }),
   Gt = (e, t) => Math.hypot(e.x - t.x, e.y - t.y),
   Gt2 = (e, t) => Math.hypot(e.x - t.x, e.z - t.z),
@@ -7156,8 +7172,15 @@ class Ao {
         ? ((this.groups = o.groups ?? {}),
           (this.speed = o.speed ?? 1),
           (this.selected = t.entities.filter((i) => o.selection.includes(i.id))))
-        : (this.selected = this.nest ? [this.nest] : []),
-      (this.hud = new ko(this)));
+        : (this.selected = this.nest && !onPhone() ? [this.nest] : []),
+      // On a phone held upright the first look shows a little more of the forest.
+      !o && onPhone() && innerWidth < innerHeight && this.world.zoom(1.22),
+      (this.hud = new (onPhone() ? PhoneHud : ko)(this)));
+  }
+  // The window has another size now, for example because the phone was turned.
+  wear() {
+    if (onPhone() === !!this.hud.easy) return;
+    (this.hud.leave?.(), Mt(), (this.hud = new (onPhone() ? PhoneHud : ko)(this)), this.hud.refresh(!0));
   }
   // Gets the graphics ready while the loading screen is still moving.
   async prepare() {
@@ -7311,7 +7334,8 @@ class Ao {
   }
   // A reminder early in the battle, for players who have not found the fence yet.
   tipFence() {
-    if (this.tipped || this.state.time < 14) return;
+    // A phone shows ideas like this one all the time.
+    if (this.tipped || this.hud.easy || this.state.time < 14) return;
     ((this.tipped = !0),
       this.state.time < 100 &&
         !sections(this.state, ME).length &&
@@ -7370,7 +7394,7 @@ class Ao {
     ((this.last = performance.now()), this.hud.refresh(!0));
   }
   resize() {
-    (this.world.resize(), this.world.render(this.playTime, this.selected, this.preview));
+    (this.wear(), this.world.resize(), this.world.render(this.playTime, this.selected, this.preview));
   }
   destroy() {
     (this.abort.abort(),
@@ -7544,15 +7568,20 @@ class Ao {
     else if (r === 'rally' || this.building)
       a = this.send({ type: 'rally', ids: i, point: s ? { x: s.x, z: s.z } : n });
     else if (i.length) {
-      const c = r !== 'move' && s && (r !== 'attack' || (s.team !== WILD && s.team !== ME) || s.kind === 'relic');
+      const c = r !== 'move' && s && (r !== 'attack' || (s.team !== WILD && s.team !== ME) || s.kind === 'relic'),
+        fighters = this.units.every((d) => d.kind !== 'worker');
       a = this.send({
-        type: r === 'attack' ? 'attackMove' : 'order',
+        // On a phone a simple tap sends fighters somewhere ready to fight. "Only walk" is a button.
+        type: r === 'attack' || (this.hud.easy && !r && fighters) ? 'attackMove' : 'order',
         ids: i,
         point: n,
         target: c ? s?.id : void 0,
       });
     }
     a && !(o && r && h0(r)) && (this.mode = void 0);
+    a && i.length && this.hud.learned?.(this.units.every((c) => c.kind === 'worker') ? 'worker' : 'army');
+    // On a phone a worker that has its order is let go, so the next tap does not call it away.
+    a && this.hud.easy && this.units.length && this.units.every((c) => c.kind === 'worker') && this.select([]);
   }
   click(t, s) {
     const o = this.world.pick(t, s.touch);
@@ -7561,6 +7590,7 @@ class Ao {
       return;
     }
     if (this.mode === 'box') this.mode = void 0;
+    if (!this.mode && this.hud.closes?.()) return;
     if (this.mode === 'fence') {
       const i = this.world.ground(t);
       this.fence.list.some((r) => Gt2(r, i) < 2.4)
@@ -7607,7 +7637,7 @@ class Ao {
     if (this.mode === 'fence') {
       this.fence.list.length &&
         this.send({ type: 'fence', ids: this.units.map((t) => t.id), sections: this.fence.list }) &&
-        ($0('build'), (this.mode = void 0));
+        ($0('build'), (this.mode = void 0), this.hud.easy && this.select([]));
       return;
     }
     this.mode && h0(this.mode) && this.spot && this.go(this.spot);
@@ -7848,14 +7878,15 @@ class Ao {
     if (t !== 'lodge') {
       const r = this.state.entities.filter((c) => h0(c.kind)),
         n = Ae(t).r,
-        a = innerHeight * (innerWidth < 556 ? 0.52 : 0.72);
+        a = this.hud.easy ? innerHeight - 170 : innerHeight * 0.72,
+        top = this.hud.easy && innerHeight < 480 ? 90 : 150;
       for (let c = 0; c < 22; c += 1)
         for (let d = 0; d < 20; d++) {
           const l = { x: o.x + c * Math.cos(d * 0.314), z: o.z + c * Math.sin(d * 0.314) },
             f = s.screen(l),
             m = n * s.ppu;
           if (
-            f.x > m && f.x < innerWidth - m && f.y > 150 && f.y < a &&
+            f.x > m && f.x < innerWidth - m && f.y > top && f.y < a &&
             // Not hidden behind a taller building.
             !r.some((h) => Math.abs(h.x - l.x) < h.r + n * 0.6 && h.z > l.z && h.z - l.z < 9) &&
             !Dt(this.state, t, l, ME)
@@ -7892,7 +7923,7 @@ class Ao {
     }
   }
   action(t) {
-    if (this.paused) return;
+    if (this.paused || this.hud.act?.(t)) return;
     const [s, o] = t.split(':'),
       i = this.building,
       r = this.units;

@@ -20,7 +20,7 @@ function texts(source, call) {
 }
 
 test('every menu and battle text is translated', () => {
-  const all = [...texts(read('index-Cm8bdb08.js') + read('lobby.js'), 'l'), ...texts(read('game-DLOMsln0.js'), 'y')];
+  const all = [...texts(read('index-Cm8bdb08.js') + read('lobby.js'), 'l'), ...texts(read('game-DLOMsln0.js') + read('phone.js'), 'y')];
   assert.ok(all.length > 200, 'found ' + all.length);
   assert.deepEqual(all.filter((text) => !hasArabic(arabic(text)) && text !== 'Esc / P'), []);
 });
