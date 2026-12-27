@@ -369,7 +369,9 @@ export function mount(root, game) {
     stats = 0,
     quality = 1,
     adaptive = true,
-    stableWindows = 0;
+    stableWindows = 0,
+    patience = 8,
+    raisedAt = -Infinity;
   function loop(now) {
     requestAnimationFrame(loop);
     if (!loaded || !game.snapshot.online) return;
@@ -438,9 +440,14 @@ export function mount(root, game) {
         const floor = Math.max(0.68, 0.81 / Math.min(1.35, Math.max(1, devicePixelRatio)));
         const previous = quality;
         stableWindows = fps >= 57 ? stableWindows + 1 : 0;
-        if (fps < 50) quality = Math.max(floor, quality - (fps < 42 ? 0.14 : 0.08));
-        if (stableWindows >= 8) {
+        if (fps < 50) {
+          quality = Math.max(floor, quality - (fps < 42 ? 0.14 : 0.08));
+          // It was too much. Every change is a hitch of its own, so wait longer before the next try.
+          if (now - raisedAt < 15000) patience = Math.min(120, patience * 3);
+        }
+        if (stableWindows >= patience && quality < 1) {
           stableWindows = 0;
+          raisedAt = now;
           quality = Math.min(1, quality + 0.07);
         }
         if (previous !== quality) stage.configure(quality);

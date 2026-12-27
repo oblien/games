@@ -29,7 +29,21 @@ for (let y = 0; y < HEIGHT; y += 10) {
 }
 for (const { l, t, r, b } of voids)
   solid((l + r) / 2, (t + b) / 2, (r - l) / 2 + LOW, (b - t) / 2 + LOW, true);
-export const props = furniture.map(([type, x, y, w]) => ({ ...solid(x, y - 4, w * 0.41 + 1.6, 6), type, w }));
+const blocks = furniture.map(([, x, y, w]) => solid(x, y - 4, w * 0.41 + 1.6, 6));
+// Close the cracks between furniture and a wall. The route search went through them, but no thumb fits.
+for (const p of blocks)
+  for (const q of boxes) {
+    if (p === q) continue;
+    if (p.t < q.b && p.b > q.t) {
+      if (p.l >= q.r && p.l - q.r < 2.5) p.l = q.r - 1;
+      if (q.l >= p.r && q.l - p.r < 2.5) p.r = q.l + 1;
+    }
+    if (p.l < q.r && p.r > q.l) {
+      if (p.t >= q.b && p.t - q.b < 2.5) p.t = q.b - 1;
+      if (q.t >= p.b && q.t - p.b < 2.5) p.b = q.t + 1;
+    }
+  }
+export const props = furniture.map(([type, , , w], i) => ({ ...blocks[i], type, w }));
 export const within = (a, b, r) => distance(a, b) <= r && openLine(a, b, true);
 // Eyes go over the furniture. Only a wall takes a diver out of view.
 export const sees = (a, b, r) => distance(a, b) <= r && openLine(a, b, true, true);
@@ -249,10 +263,16 @@ export function stride(p, dx, dy) {
     length = Math.hypot(dx, dy);
   if (!length) return;
   slide(p, dx, dy);
-  if (distance(p, { x, y }) > length * 0.3) return;
-  if (Math.min(Math.abs(dx), Math.abs(dy)) > length * 0.4) return;
   const flat = Math.abs(dx) > Math.abs(dy),
-    u = flat ? Math.sign(dx) * 5 : 0,
+    gone = flat ? (p.x - x) * Math.sign(dx) : (p.y - y) * Math.sign(dy);
+  if (gone > length * 0.3) return;
+  if (Math.min(Math.abs(dx), Math.abs(dy)) > length * 0.4) return;
+  // Look from where the step began. Sliding along the wall first, and easing back to the door after it, made a diver
+  // in the corner beside a door shake to and fro.
+  const slid = { x: p.x, y: p.y };
+  p.x = x;
+  p.y = y;
+  const u = flat ? Math.sign(dx) * 5 : 0,
     v = flat ? 0 : Math.sign(dy) * 5;
   for (let o = 1; o <= 9; o++)
     for (const n of [-o, o]) {
@@ -264,6 +284,8 @@ export function stride(p, dx, dy) {
       slide(p, flat ? 0 : nudge, flat ? nudge : 0);
       return;
     }
+  p.x = slid.x;
+  p.y = slid.y;
 }
 export function step(p, dt, t) {
   const x = p.x,

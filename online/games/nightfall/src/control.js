@@ -49,13 +49,16 @@ export function steering(el, stage, read, allowed, send) {
     stage.intent(x, y, walk());
   }
   function set(u, v) {
-    const mag = Math.max(1, Math.hypot(u, v));
+    const mag = Math.max(1, Math.hypot(u, v)),
+      oldX = aimX,
+      oldY = aimY;
     aimX = Math.round((u / mag) * 100) / 100;
     aimY = Math.round((v / mag) * 100) / 100;
     changed = true;
     const now = performance.now();
-    // Update local prediction on every finger change. Throttle only the packets.
-    if (aimX !== x || aimY !== y) stage.intent(aimX, aimY, -1);
+    // Update local prediction on every finger change. Throttle only the packets. Compare with the last direction here,
+    // not with the last one sent: a tap shorter than a packet would leave the diver walking by itself.
+    if (aimX !== oldX || aimY !== oldY) stage.intent(aimX, aimY, -1);
     if (now - last >= PACE) transmit(now);
   }
   function release() {

@@ -14,7 +14,7 @@ import {
 } from './layout.js';
 import { motion } from './motion.js';
 import { distance, sees, shadows } from './deck.js';
-import { sheet, sprite, stamp, fallen, frame, lift } from './actors.js';
+import { sheet, sprite, stamp, fallen, frame, lift, rehearse } from './actors.js';
 import { scale, margin, scenery, furnish, oval, box } from './environment.js';
 import { lens, monitor, screenWall, wallScreens } from './cameras.js';
 export const cover = assets[0];
@@ -83,7 +83,8 @@ export function scene(canvas) {
     flash = -1,
     hitAt = 0;
   const fixedAt = new Map();
-  let behind = 0;
+  let behind = 0,
+    waited = 0;
   const ready = Promise.all(assets.slice(1).map(img)).then(async ([reef, atlas]) => {
     const floor = scenery(reef);
     sea = typeof createImageBitmap === 'function' ? await createImageBitmap(floor).catch(() => floor) : floor;
@@ -179,6 +180,8 @@ export function scene(canvas) {
   }
   function paint(s, time, dt, top, bottom, screens) {
     if (s.players[s.me]?.x == null) return;
+    // A picture in every frame there is time for.
+    if (dt < 0.03 || ++waited % 4 === 0) rehearse(s.looks);
     const w = innerWidth,
       h = innerHeight;
     const dpr = clamp(devicePixelRatio, 1, 1.35) * quality;

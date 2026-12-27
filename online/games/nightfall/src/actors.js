@@ -6,7 +6,8 @@ export const sheet = (w, h) => {
   a.height = h;
   return a;
 };
-const cache = new Map();
+const cache = new Map(),
+  ROOM = 420;
 // Room around a character for tall hats, wide wings and held things, in pixels. The feet are at
 // MID, FLOOR. Everything is drawn at double size.
 export const MID = 130,
@@ -27,20 +28,55 @@ export const frame = (look, moving, walk, time, blink = false) =>
       : blink
         ? 1
         : 0;
+// On the small screen of a phone nobody can see the difference, and the pictures take half the room.
+const detail = () => (Math.min(innerWidth, innerHeight) < 500 ? 1.4 : 2);
+const named = (i, pose, back, look) => i + ':' + pose + ':' + back + ':' + look;
 // Drawn once per pose and look.
 export function sprite(i, pose = 0, back = false, look = bare) {
-  const key = i + ':' + pose + ':' + back + ':' + look;
+  const key = named(i, pose, back, look);
   let a = cache.get(key);
-  if (a) return a;
-  a = draw(i, pose, back, look);
+  // Whatever is in use goes to the end of the line.
+  if (a) cache.delete(key);
+  else a = draw(i, pose, back, look, { size: detail() });
   cache.set(key, a);
   // Looks nobody wears any more make room for new ones.
-  if (cache.size > 240) cache.delete(cache.keys().next().value);
+  if (cache.size > ROOM) cache.delete(cache.keys().next().value);
   return a;
+}
+// Drawing somebody takes longer than a frame may on a phone. Do it before they come round the corner, one picture at a
+// time, instead of eight at once in the middle of a walk. Returns false when everything is there.
+let ready = '',
+  wanted = [];
+export function rehearse(looks) {
+  const all = looks.join('|');
+  if (all !== ready) {
+    ready = all;
+    wanted = [];
+    const poses = [
+      [0, 0],
+      [2, 9],
+      [1, 1],
+      [10, 9 + LOOP],
+    ];
+    for (const [first, end] of poses)
+      looks.forEach((look, i) => {
+        if (first >= 10 && !shapeOf(look).alive) return;
+        for (const back of [false, true]) for (let n = first; n <= end; n++) wanted.push([i, n, back, look]);
+      });
+    looks.forEach((look, i) => wanted.push([i, -1, false, look]));
+  }
+  while (wanted.length) {
+    const next = wanted.shift();
+    if (cache.has(named(...next))) continue;
+    sprite(...next);
+    return true;
+  }
+  return false;
 }
 // Puts a character with the feet at x, y. `sx` and `sy` are world units per pixel.
 export function stamp(c, image, sx, sy, x = 0, y = 0) {
-  c.drawImage(image, x - MID * sx, y - FLOOR * sy, image.width * sx, image.height * sy);
+  const k = W / image.width;
+  c.drawImage(image, x - MID * sx, y - FLOOR * sy, W * sx, image.height * k * sy);
 }
 export const fallen = (c, i, look, x, y) => stamp(c, sprite(i, -1, false, look), 0.084, 0.08, x, y - 0.6);
 // The highest point of a character with its hat, above the ground.
@@ -207,7 +243,7 @@ export function portrait(i, look = bare, full = false) {
     k = full ? 1 : 0.7,
     a = sheet(Math.round(w * k), Math.round(h * k));
   a.getContext('2d').drawImage(
-    sprite(i, 0, false, look),
+    draw(i, 0, false, look),
     MID - w / 2,
     FLOOR - top,
     w,
