@@ -79,6 +79,11 @@ test(
   /\d+:\d{2}[\s\S]*closest/i,
   ['/game.js', '/simulation.js', '/assets/wheel-CyIAZG06.bin', '/assets/land-ground.webp'],
 );
+// The first game shows the rules. After that the cards are dealt, and somebody picks a number.
+test('kaddab', 'First deal', ['.pick .on', 'press:.home .go', 900, 'press:.sheet .go', 9000], /\bPass\b[\s\S]*LIAR!|is thinking|Your turn/i, [
+  '/assets/people.bin',
+  '/assets/courts.webp',
+]);
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
 test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'draw'], null, [
   '/assets/arena/arena.glb',
@@ -243,6 +248,8 @@ async function run(browser, item, capture) {
         await p.waitForTimeout(650);
         await p.keyboard.up(key);
       } else if (step.startsWith('key:')) await p.keyboard.press(step.slice(4));
+      // A button that never stands still cannot be clicked here, but the keyboard reaches it.
+      else if (step.startsWith('press:')) await p.locator(step.slice(6)).first().press('Enter');
       else if (step === 'draw') {
         // Draw and release without moving the mouse and pitching the camera up.
         await p.mouse.down();

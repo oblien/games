@@ -193,5 +193,11 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "kaddab": {
+    "title": "Kaddab",
+    "offline": "ready",
+    "release": "unconfirmed",
+    "online": "not-started"
   }
 }

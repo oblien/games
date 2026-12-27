@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14132f" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Kaddab</title>
+    <meta name="description" content="A funny bluffing card game in a Cairo street café. Play face down, lie, and shout LIAR! For two to four players." />
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="stylesheet" href="fonts/fonts.css" />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script>
+      // ONVO looks for OnvoGame when it starts a game with friends, and passes on what the
+      // other players send. All of it waits here until assets/main.js has loaded.
+      (() => {
+        const post = (window.onvoMail = { mail: [], hear: (...m) => post.mail.push(m) }),
+          tell = (what) => (...m) => void post.hear(what, ...m);
+        window.OnvoGame = {
+          mount: () => ({ event: tell('event'), change: tell('change'), roomDataChanged: tell('data'), viewport: tell('viewport'), sound: tell('sound') }),
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <canvas id="stage" aria-label="A café table with the players"></canvas>
+    <div id="ui"></div>
+    <div id="wait" role="status"><div></div><p id="waitText"></p></div>
+    <script type="module" src="assets/main.js"></script>
+  </body>
+</html>
