@@ -347,11 +347,13 @@ What a save contains is decided in the game file at line 7343 (`snapshot`). Old 
 
 ## What ONVO needs
 
-Checked against ONVO's online documents on 25 December 2026 and played on ONVO itself, also in real rooms. The game is not in the ONVO Store. People open it with the play link, which serves version 9:
+Checked against ONVO's online documents on 25 December 2026 and played on ONVO itself, also in real rooms. The game has been in the ONVO Store since 26 December 2026: <https://onvo.me/games/ants-of-empire>. On 27 December the Store served version 12. The older play link still works and served version 10, which has the same code:
 
 <https://onvo.me/games/share/link_69a214a2ffe85eb6cc5bf069ce16c31e6b947cc4>
 
-Everybody who has the link can play and pass it on. To close it, open [My games](https://onvo.me/my-games), choose Ants of Empire, and press Stop availability next to the link ("إيقاف الإتاحة").
+A change in the game reaches the Store only with a new version, a new review and a new release there. The play link is moved separately.
+
+Everybody who has the link can play and pass it on. To close the link, open [My games](https://onvo.me/my-games), choose Ants of Empire, and press Stop availability next to the link ("إيقاف الإتاحة").
 
 ONVO changed its page and its documents several times on that one day, so read the documents again before a bigger change.
 
