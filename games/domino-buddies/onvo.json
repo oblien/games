@@ -1,0 +1,15 @@
+{
+  "game": "domino-buddies",
+  "title": "Domino Buddies",
+  "category": "strategy",
+  "description": "Online dominoes with a funny crowd and real people: 2 to 4 at a table, or two against two with your friend. Match the numbers, take from the pile when nothing fits, collect the points, and throw a tomato at whoever just won.",
+  "default_locale": "en",
+  "translations": { "ar": {"title": "دومينو الصحاب", "description": "دومينو مع شلة تموّت من الضحك. العب أونلاين مع ناس بجد: من 2 لـ 4 على الترابيزة، أو إنت وصاحبك ضد اتنين. ركّب الرقم على اللي زيه، اسحب من الكوم لو مفيش حتة تركب، اجمع النقط، وارمي طماطم على اللي كسب."} },
+  "languages": ["en", "ar"],
+  "online": true,
+  "min_players": 2,
+  "capacity": 4,
+  "guests": true,
+  "pointer_lock": false,
+  "player": { "layout": "standard", "orientation": "any", "room_start": "fresh" }
+}

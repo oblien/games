@@ -9,7 +9,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 [LotrProject offline maps](maps/lotrproject/) are available separately from the game catalog.
 
 <!-- catalog:start -->
-**25 games** · 28 editions · 28 ready offline · 0 confirmed releases · 0 live online
+**26 games** · 29 editions · 28 ready offline · 0 confirmed releases · 0 live online
 
 | Gameplay | Game | Offline | Oblien release | Online |
 | :--- | :--- | :--- | :--- | :--- |
@@ -19,6 +19,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 | <a href="screenshots/bicycle-kicks.jpg"><img src="screenshots/bicycle-kicks.jpg" width="192" title="Bicycle Kicks" alt="Bicycle Kicks gameplay"></a> | <a href="games/bicycle-kicks"><strong>Bicycle Kicks</strong></a><br><code>bicycle-kicks</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/claudecraft-arena.jpg"><img src="screenshots/claudecraft-arena.jpg" width="192" title="ClaudeCraft Arena" alt="ClaudeCraft Arena gameplay"></a> | <a href="games/claudecraft-arena"><strong>ClaudeCraft Arena</strong></a><br><code>claudecraft-arena</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/crystal-garden.jpg"><img src="screenshots/crystal-garden.jpg" width="192" title="Crystal Garden" alt="Crystal Garden gameplay"></a> | <a href="games/crystal-garden"><strong>Crystal Garden</strong></a><br><code>crystal-garden</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/domino-buddies.jpg"><img src="screenshots/domino-buddies.jpg" width="192" title="Domino Buddies" alt="Domino Buddies gameplay"></a> | <a href="games/domino-buddies"><strong>Domino Buddies</strong></a><br><code>domino-buddies</code> | Needs work | In review | Testing |
 | <a href="screenshots/dragonsong-siege.jpg"><img src="screenshots/dragonsong-siege.jpg" width="192" title="Dragonsong Siege" alt="Dragonsong Siege gameplay"></a> | <a href="games/dragonsong-siege"><strong>Dragonsong Siege</strong></a><br><code>dragonsong-siege</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/dune-spice-run.jpg"><img src="screenshots/dune-spice-run.jpg" width="192" title="Dune Spice Run" alt="Dune Spice Run gameplay"></a> | <a href="games/dune-spice-run"><strong>Dune Spice Run</strong></a><br><code>dune-spice-run</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/dune-spice-run-lite.jpg"><img src="screenshots/dune-spice-run-lite.jpg" width="192" title="Dune Spice Run Lite" alt="Dune Spice Run Lite gameplay"></a> | <a href="games/dune-spice-run-lite"><strong>Dune Spice Run Lite</strong></a><br><code>dune-spice-run-lite</code> | 🟢 Ready | Unconfirmed | Not started |

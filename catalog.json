@@ -199,5 +199,11 @@
     "offline": "ready",
     "release": "unconfirmed",
     "online": "not-started"
+  },
+  "domino-buddies": {
+    "title": "Domino Buddies",
+    "offline": "needs-work",
+    "release": "in-review",
+    "online": "testing"
   }
 }

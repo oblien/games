@@ -84,6 +84,8 @@ test('kaddab', 'First deal', ['.pick .on', 'press:.home .go', 900, 'press:.sheet
   '/assets/people.bin',
   '/assets/courts.webp',
 ]);
+// Played only online, in ONVO rooms, so here only the first screen can be checked.
+test('domino-buddies', 'First screen', [1500, 'How to play', 600, 'key:Escape', 600], /Open the game on ONVO/i);
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
 test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'draw'], null, [
   '/assets/arena/arena.glb',

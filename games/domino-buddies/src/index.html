@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domino Buddies</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="shared"></div>
+<main id="app" data-screen="home">
+  <canvas id="table" aria-hidden="true"></canvas>
+  <canvas id="tiles" aria-hidden="true"></canvas>
+  <div id="hud">
+    <div id="seats"></div>
+    <div id="pile" aria-hidden="true"><b></b><span></span></div>
+    <p id="say" role="status" aria-live="polite"></p>
+    <div id="corner"><button id="react" class="round" type="button"></button><button id="talk" class="round" type="button"></button></div>
+    <button id="menu" class="round" type="button"></button>
+  </div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <section id="home"></section>
+  <div id="veil"></div>
+  <section id="panel" role="dialog" aria-modal="true" tabindex="-1" hidden></section>
+  <div id="popup" hidden></div>
+  <div id="toast" role="status"></div>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
