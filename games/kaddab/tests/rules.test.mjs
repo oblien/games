@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { accept, check, newGame, open, pass, play, rankOf, rebuild, whyNotCheck, whyNotPass, whyNotPlay } from '../assets/rules.js';
 import { chance, doubt } from '../assets/bots.js';
 import { Table } from '../assets/table.js';
-import { CAUGHT, HONEST, jokeFor } from '../assets/timing.js';
+import { CAUGHT, HONEST, jokeFor, lasts } from '../assets/timing.js';
 
 export function luck(seed) {
   let s = seed >>> 0;
@@ -158,6 +158,7 @@ export function match({ seed, people, bots, alone = false, minutes = 90, each })
     biggest = 0;
   const table = new Table({
     alone,
+    bots: bots > 0,
     now: () => t,
     random: r,
     save: (s) => ((state = s), (biggest = Math.max(biggest, JSON.stringify(s).length))),
@@ -214,20 +215,78 @@ test('nobody waits for a person who sleeps', () => {
   assert.equal(state.phase, 'over');
 });
 
-test('a bot takes the chair of somebody who leaves, and gives it back', () => {
+test('the chair of somebody who leaves stays free, is passed over, and is given back', () => {
   let left = false,
+    moved = 0,
     back = false;
   const view = (seats) => ({ players: seats, seats, owners: Object.fromEntries(seats.map((s) => [s, s === 'new' ? 'oseat1' : 'o' + s])), names: {} });
   match({
     seed: 12, people: 3, bots: 0,
     each({ table, state, t }) {
       if (t === 20000) table.people(view(['seat0', 'seat2']));
-      if (t === 20100) left = state.who[1].bot === 1 && state.who.length === 3;
+      if (t === 20100) ((left = state.who[1].gone === 1 && !state.who[1].bot && state.who.length === 3), (moved = -state.game.n));
+      if (t === 39900) moved += state.game.n;
       if (t === 40000) table.people(view(['seat0', 'new', 'seat2']));
       if (t === 40100) back = state.who[1].seat === 'new';
     },
   });
   assert.ok(left && back);
+  assert.ok(moved > 3, 'the other two went on playing');
+});
+
+test('a room never has bots, whatever somebody sends', () => {
+  let state;
+  const table = new Table({ now: () => 0, random: luck(5), save: (s) => (state = s), hand() {} });
+  table.load(null);
+  table.people({ players: ['a'], seats: ['a'], owners: {}, names: {} });
+  for (const m of [{ t: 'bot' }, { t: 'bots', count: 3 }, { t: 'nobot', p: 0 }]) assert.equal(table.act('a', m, true), 'bad');
+  assert.equal(table.act('a', { t: 'start' }, true), 'two');
+  assert.equal(state.phase, 'lobby');
+  assert.equal(state.who.length, 1);
+});
+
+test('games end when people leave, come back and are replaced all the time', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    let here = null, fresh = 0;
+    const people = 3 + (seed % 2),
+      { state } = match({
+        seed, people, bots: 0, minutes: 240,
+        each({ table, state, t, r, seats }) {
+          here ??= [...seats];
+          assert.ok(state.who.every((w) => !w.bot), 'no bots');
+          if (t % 7000 || r() < 0.6) return;
+          if (here.length > 2 && r() < 0.5) here.splice(Math.floor(r() * here.length), 1);
+          else if (here.length < people) here.push('fresh' + ++fresh);
+          seats.splice(0, 9, ...here);
+          table.people({ players: here, seats: here, owners: {}, names: {} });
+        },
+      });
+    assert.equal(state.phase, 'over', 'game ' + seed);
+  }
+});
+
+test('the last person waits a little, and then sits at the table again', () => {
+  let t = 0, state;
+  const table = new Table({ now: () => t, random: luck(6), save: (s) => (state = s), hand() {} }),
+    view = (seats) => ({ players: seats, seats, owners: Object.fromEntries(seats.map((s) => [s, s[0]])), names: {} }),
+    run = (ms) => { for (const end = t + ms; t < end; t += 50) table.tick(); };
+  table.load(null);
+  table.people(view(['a', 'b']));
+  table.act('a', { t: 'start' }, true);
+  run(5000);
+  table.people(view(['a']));
+  const n = state.game.n;
+  run(20000);
+  assert.equal(state.phase, 'play');
+  assert.equal(state.game.n, n, 'nothing happens while the only friend is away');
+  table.people(view(['a', 'b2'])); // the same person on a new seat
+  assert.equal(state.who[1].seat, 'b2');
+  run(30000);
+  assert.ok(state.game.n > n, 'the game goes on');
+  table.people(view(['a']));
+  run(60000);
+  assert.equal(state.phase, 'lobby');
+  assert.deepEqual(state.who.map((w) => w.seat), ['a']);
 });
 
 test('cards played too early wait, and a check comes first', () => {
@@ -287,4 +346,11 @@ test('the referee goes on after its page was loaded again', () => {
   three.tick();
   assert.deepEqual(three.game.hands[0], one.game.hands[0]);
   complete(three.game);
+});
+
+test('nobody ever waits long: the game goes on while the joke is still running', () => {
+  const card = (n) => Array(n).fill(0);
+  for (let n = 1; n <= 4; n++) assert.ok(lasts({ t: 'check', cards: card(n) }) <= 1500, n + ' cards');
+  for (const e of [{ t: 'play', k: 4 }, { t: 'pass' }, { t: 'clear' }, { t: 'win' }, { t: 'deal' }]) assert.ok(lasts(e) <= 1300, e.t);
+  for (const [name, ms] of [...CAUGHT, ...HONEST]) assert.ok(ms <= 2000, name);
 });

@@ -13,16 +13,20 @@ import { CROWD, LOOKS } from './crowd.js';
 import { loadCards } from './cards.js';
 import { loadFigures } from './figures.js';
 import { prepare } from './people.js';
-import { cleanName } from './table.js';
+import { cleanName, present } from './table.js';
+import { CHANCE, CHANCE_ROOM, LAST } from './timing.js';
 import { before, follow, from } from './watch.js';
 import { cardCount, lang, nameOf, rankName, raw, setLang, spoken, t } from './words.js';
 
 const $ = (id) => document.getElementById(id);
+// The copy for ONVO is only for friends: no bots, and every person has the name from ONVO.
+// Its build script writes `true` here. In this folder you can also play alone, to try things.
+const ROOMS = globalThis.ONLY_ROOMS === true;
 
 /* ---- What this player likes. ONVO's storage, or the browser's own ---- */
 
 const likes = { name: '', look: Math.floor(Math.random() * LOOKS), players: 4, lang: '', sound: true, music: true, quality: 'auto', seen: false };
-let onvo = null, revision, likesTimer = 0;
+let onvo = null, revision, likesTimer = 0, likesKnown = false;
 const local = {
   get() {
     try {
@@ -83,6 +87,7 @@ let checking = 0; // the number of the play that I am checking just now
 let newest = null; // the last cards I played: the next host may ask for them
 let believed = 0;
 let turnAt = 0, turnKey = '';
+let landed = { n: 0, at: 0 }; // since when the newest cards lie on the table
 let seated = '';
 let page = '';
 let teaseAt = 0, late = 0;
@@ -98,7 +103,7 @@ const title = (p) => nameOf(state?.who[p]);
 /* ---- News from the referee ---- */
 
 const view = {
-  wants: () => ({ name: likes.name, look: likes.look }),
+  wants: () => ({ name: ROOMS ? onvo.player?.name ?? onvo.player?.displayName ?? '' : likes.name, look: likes.look }),
   mine: () => {
     const h = hands.at(-1);
     return { g: h?.g ?? 0, c: h?.c ?? [], l: newest };
@@ -120,6 +125,8 @@ const view = {
       if (!whole) return jump();
     }
     if (me() !== view.me) ((view.me = me()), jump());
+    // Another device is the referee now and has not heard of the last move. So it did not happen.
+    if (g.n < queued || g.n < shown.n) return ((hands = hands.filter((h) => h.n <= g.n)), jump());
     // Somebody was faster: my cards come back to me, and I see why.
     if (pending && g.log.some((e) => e.n === pending.n + 1 && !(e.t === 'play' && e.p === me()))) ((pending = null), myCards());
     const news = g.log.filter((e) => e.n > queued);
@@ -155,7 +162,6 @@ function clear() {
   acts.stop();
   acts.forget();
   hud.silence();
-  hud.cinema(false);
   hud.unpick();
   ((shown = null), (queued = 0), (locked = false), (pending = null), (checking = 0), (newest = null), (believed = 0));
   stage.goHome();
@@ -167,7 +173,6 @@ function clear() {
 // Shows the newest state without any scene.
 function jump() {
   acts.stop();
-  hud.cinema(false);
   hud.silence();
   shown = from(state.g, state.game);
   queued = shown.n;
@@ -176,6 +181,7 @@ function jump() {
   seatPeople();
   stage.goHome();
   stage.deck.set(turned(shown.counts), shown.pile);
+  if (shown.last) hud.claim(place(shown.last.p), shown.last.k, shown.last.r);
   myCards();
 }
 
@@ -199,12 +205,9 @@ function begin(e) {
     follow(shown, e);
     myCards(true);
   } else if (e.t === 'check') {
-    locked = true;
-    hud.unpick();
-    hud.cinema(true);
+    locked = true; // the cards I have picked already stay picked
   } else if (e.t === 'win') {
     locked = true;
-    hud.cinema(true);
     follow(shown, e);
   }
 }
@@ -213,10 +216,7 @@ function seen(raw) {
   const e = state?.game?.log.find((x) => x.n === raw.n) ?? null;
   if (!shown || !e || !follow(shown, e)) return;
   if (pending && e.n > pending.n + 1) pending = null;
-  if (e.t === 'check') {
-    locked = false;
-    hud.cinema(false);
-  }
+  if (e.t === 'check') locked = false;
   if (e.n >= checking) checking = 0;
   myCards();
 }
@@ -230,7 +230,6 @@ function finish(e, g) {
   }
   if (e.n >= checking) checking = 0;
   locked = false;
-  hud.cinema(false);
   const counts = turned(shown.counts);
   if (!stage.deck.same(counts, shown.pile)) stage.deck.set(counts, shown.pile);
 }
@@ -279,9 +278,10 @@ const on = {
     likes.quality = all[(all.indexOf(likes.quality) + 1) % all.length];
     (stage.quality(likes.quality), remember());
   },
-  lang() {
-    likes.lang = lang === 'ar' ? 'en' : 'ar';
-    (setLang(likes.lang), hud.texts(), hud.soundIcon(likes.sound), remember(), sound.click());
+  lang(to) {
+    likes.lang = to;
+    (setLang(to), hud.texts(), hud.soundIcon(likes.sound), remember(), sound.click());
+    if (page === 'over') over();
   },
   settings: () => ({ sound: likes.sound, music: likes.music, quality: likes.quality, canLeave: page === 'game' && !!net?.host, leaveKey: net === room ? 'toLobby' : 'toHome' }),
   name(x) {
@@ -290,7 +290,7 @@ const on = {
   },
   look(step) {
     sound.wake();
-    const taken = net === room && state ? state.who.filter((w, i) => !w.bot && i !== me()).map((w) => w.look) : [];
+    const taken = net === room && state ? state.who.filter((w, i) => !w.bot && (w.liked || w.gone) && i !== me()).map((w) => w.look) : [];
     do likes.look = (likes.look + step + LOOKS) % LOOKS;
     while (taken.includes(likes.look));
     remember();
@@ -301,25 +301,20 @@ const on = {
   players: (n) => ((likes.players = n), on.click(), remember()),
   alone() {
     sound.wake();
-    if (!likes.seen) {
-      ((likes.seen = true), remember());
-      hud.open('how');
-      return void (on.closed = () => ((on.closed = null), on.alone()));
-    }
+    if (!likes.seen) return rules(startAlone);
     startAlone();
   },
   friends() {
     sound.wake();
     if (!onvo?.openRoom) return hud.toast(t('offline'), 3600);
+    if (ROOMS && !likes.seen) return rules(() => onvo.openRoom());
     onvo.openRoom();
   },
   start: () => (sound.wake(), wish({ t: 'start' })),
-  bot: () => (on.click(), wish({ t: 'bot' })),
-  nobot: (p) => (on.click(), wish({ t: 'nobot', p })),
   play(cards, r) {
     if (!mayPlay()) return;
     pending = { n: state.game.n, cards, at: performance.now() };
-    newest = shown.last === null ? cards : cards;
+    newest = cards;
     wish({ t: 'play', n: state.game.n, cards, r });
     myCards();
   },
@@ -386,7 +381,14 @@ function goHome() {
   clear();
   homePeople();
 }
+// Shows the rules once, and then goes on.
+function rules(then) {
+  ((likes.seen = true), remember());
+  hud.open('how');
+  on.closed = () => ((on.closed = null), then?.());
+}
 function startAlone() {
+  if (ROOMS) return;
   net?.close?.();
   hands = [];
   clear();
@@ -405,6 +407,7 @@ function draw() {
     page = next;
     hud.page(next);
     if (next === 'room') stage.goHome();
+    else if (next === 'game' && hud.sheetKind === 'how') hud.close(); // the game does not wait
     if (next === 'over') over();
   }
   const bad = net?.trouble;
@@ -414,25 +417,27 @@ function draw() {
   else if (next === 'game') drawGame();
 }
 const hostName = () => {
-  const w = state?.who.find((x) => !x.bot && x.seat === onvo?.snapshot.host);
+  const w = state?.who.find((x) => present(x) && x.seat === onvo?.snapshot.host);
   return w ? nameOf(w) : t('host');
 };
 function drawRoom() {
-  const who = state?.who ?? [], people = who.filter((w) => !w.bot).length, host = !!net.host, ready = who.length >= 2;
+  const who = state?.who ?? [], host = !!net.host, ready = who.length >= 2;
+  // Somebody who came by an invitation has never seen the first page with the rules.
+  if (ROOMS && likesKnown && !likes.seen && who.length && !hud.sheetKind) rules();
   hud.showRoom({
-    who: who.map((w, i) => ({ name: nameOf(w), look: w.look, me: i === me(), bot: !!w.bot, host: !w.bot && w.seat === onvo.snapshot.host, away: !net.here(w), wins: w.wins })),
+    who: who.map((w, i) => ({ name: nameOf(w), look: w.look, me: i === me(), host: w.seat === onvo.snapshot.host, away: !net.here(w), wins: w.wins })),
     host,
     canStart: host && ready,
     name: likes.name,
     look: raw('names')[(who[me()] ?? likes).look],
-    news: !host ? t('waitHost', { name: hostName() }) : !ready ? t('waitPlayers') + ' ' + t('waitPlayersInfo') : people === 2 ? t('joined', { name: nameOf(who.find((w, i) => !w.bot && i !== me())) }) : t('ready', { n: who.length }),
+    news: !host ? t('waitHost', { name: hostName() }) : !ready ? t('waitPlayers') + ' ' + t('waitPlayersInfo') : who.length === 2 ? t('joined', { name: nameOf(who.find((w, i) => i !== me())) }) : t('ready', { n: who.length }),
   });
 }
 let cameKnown = null;
 function whoCame() {
   // Tells who has come and who has left, in a room.
   if (net !== room || !state) return void (cameKnown = null);
-  const now = new Map(state.who.filter((w) => !w.bot).map((w) => [w.seat, nameOf(w)]));
+  const now = new Map(state.who.filter(present).map((w) => [w.seat, nameOf(w)]));
   if (cameKnown && onvo.snapshot.connection === 'connected') {
     for (const [seat, name] of now) if (!cameKnown.has(seat) && seat !== onvo.snapshot.self) (hud.toast(t('came', { name })), sound.pop(1.2));
     for (const [seat, name] of cameKnown) if (!now.has(seat) && state.phase !== 'lobby') hud.toast(t('left', { name }));
@@ -454,17 +459,20 @@ function drawGame() {
   if (shown.last?.n !== believed && believed) believed = 0;
   const think = state.think > 0 && !final && quiet() && !locked ? Math.max(0, 1 - (now - turnAt) / state.think) : null,
     active = shown.winner !== null || final || locked ? -1 : shown.turn;
+  // How much time is left to check: until the next cards may land, or somebody has won.
+  if (shown.last && !acts.busy && landed.n !== shown.last.n) landed = { n: shown.last.n, at: now };
+  const chance = canCheck && (final || shown.turn !== i) && landed.n === shown.last.n ? Math.max(0, 1 - (now - landed.at) / (final ? LAST : net === room ? CHANCE_ROOM : CHANCE)) : null;
   let prompt = '';
   if (i < 0) prompt = t('watching');
   else if (shown.winner !== null || locked) prompt = '';
   else if (final) prompt = shown.last.p === i ? t('lastMine') : t('lastOf', { name: title(shown.last.p) });
-  else if (canPlay) prompt = shown.rank === null ? t('yourTurnOpen') : t('yourTurn', { rank: lang === 'ar' ? rankName(shown.rank) : raw('many')[shown.rank] });
+  else if (canPlay) prompt = shown.rank === null ? t(hud.picked.length ? 'sayWhat' : 'yourTurnOpen') : t('yourTurn', { rank: lang === 'ar' ? rankName(shown.rank) : raw('many')[shown.rank] });
   else if (pending) prompt = t('sent');
   else if (shown.turn >= 0 && shown.turn !== i) prompt = t('turnOf', { name: title(shown.turn) });
   hud.show({
     people: Array.from({ length: n }, (_, k) => {
       const p = (k + base()) % n, w = state.who[p];
-      return { name: nameOf(w), look: w.look, count: p === i && pending ? shown.counts[p] - pending.cards.length : shown.counts[p], turn: p === active, away: net.here && !net.here(w), bot: !!w.bot, note: final?.p === p ? t('lying') : '' };
+      return { name: nameOf(w), look: w.look, count: p === i && pending ? shown.counts[p] - pending.cards.length : shown.counts[p], turn: p === active, away: net.here && !net.here(w), bot: !!w.bot };
     }),
     rank: shown.rank,
     pile: shown.pile,
@@ -476,6 +484,7 @@ function drawGame() {
     accused: shown.last ? title(shown.last.p) : '',
     prompt,
     think,
+    chance: chance || null,
   });
 }
 function over() {
@@ -495,7 +504,7 @@ function over() {
 function meet(x) {
   if (onvo || !x) return;
   onvo = x;
-  onvo.storage?.get?.('likes').then((doc) => {
+  Promise.resolve(onvo.storage?.get?.('likes')).then((doc) => {
     revision = doc?.revision ?? null;
     if (!doc) return;
     const old = likes.look;
@@ -503,7 +512,7 @@ function meet(x) {
     ((sound.music = likes.music), sound.set(likes.sound));
     if (likes.lang) setLang(likes.lang);
     if (hud) (hud.texts(), hud.soundIcon(likes.sound), stage.quality(likes.quality), !net && old !== likes.look && homePeople());
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => (likesKnown = true));
   if (onvo.emit && onvo.onConnectionChanged) {
     room = new Room(onvo, view);
     room.look();
@@ -514,7 +523,8 @@ function roomOrNot() {
   if (!room) return;
   if (room.inside && net !== room) {
     if (net) net.close();
-    ((net = room), (hands = []));
+    // The cards can be here before the page has turned to the room.
+    ((net = room), (hands = room.cards.g ? [room.cards] : []));
     clear();
     ((state = null), (seated = ''));
     if (room.state) view.state(room.state);
@@ -545,7 +555,7 @@ function resize() {
 let lastTime = 0, drawAt = 0;
 function frame(time) {
   requestAnimationFrame(frame);
-  const real = Math.min(0.3, (time - lastTime) / 1000 || 0.016);
+  const real = Math.min(0.3, Math.max(0.001, (time - lastTime) / 1000 || 0.016));
   lastTime = time;
   beat(time);
   stage.frame(real);
@@ -597,7 +607,7 @@ async function dressRest() {
 async function begin_() {
   const wait = $('wait'), canvas = $('stage');
   const post = window.onvoMail,
-    fonts = Promise.race([Promise.all(['700 40px Fredoka', '400 40px "Bagel Fat One"'].map((f) => document.fonts.load(f, 'AKQJ10'))), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
+    fonts = Promise.race([Promise.all(['700 40px Fredoka', '400 40px "Bagel Fat One"', '500 40px "Baloo Bhaijaan 2"', '700 40px "Baloo Bhaijaan 2"', '400 40px Lalezar'].map((f) => document.fonts.load(f, 'AKQJ10 كداب'))), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
   let far = 0;
   const bar = (k) => wait.style.setProperty('--far', (far = Math.max(far, k)).toFixed(3));
   for (let there = false; !there; ) {
@@ -620,9 +630,9 @@ async function begin_() {
     $('waitText').textContent = t('noGraphics');
     return;
   }
-  hud = new Hud($('ui'), on);
+  hud = new Hud($('ui'), on, ROOMS);
   $('ui').inert = true; // no keyboard while everything loads
-  acts = new Acts(stage, { say: (...a) => hud.say(...a), sound, words: spoken, flash: (kind) => hud.flash(kind), seen });
+  acts = new Acts(stage, { say: (...a) => hud.say(...a), board: hud, sound, words: spoken, flash: (kind) => hud.flash(kind), seen });
   hud.soundIcon(likes.sound);
   hud.pictures(stage.pictures);
   stage.quality(likes.quality);
@@ -640,7 +650,7 @@ async function begin_() {
   draw();
   // The first tap may start the sound.
   for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => sound.wake(), { passive: true });
-  canvas.addEventListener('pointerdown', () => hud.film && acts.skip());
+  canvas.addEventListener('pointerdown', () => acts.skip());
   document.addEventListener('visibilitychange', () => {
     sound.hidden();
     lastTime = performance.now();

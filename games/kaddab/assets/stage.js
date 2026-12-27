@@ -24,7 +24,6 @@ export class Stage {
     this.scene = new Scene();
     this.scene.fog = new Fog('#1a1638', 9, 19);
     this.camera = new PerspectiveCamera(34, 1, 0.1, 40);
-    this.pair = [0, 1].map(() => this.camera.clone());
     this.sky = new HemisphereLight('#8d93d8', '#8a5640', 1.6);
     this.scene.add(this.sky);
     const lamp = (this.lamp = new DirectionalLight('#ffdfb4', 2.75));
@@ -109,10 +108,15 @@ export class Stage {
     const most = Math.min(devicePixelRatio || 1, 2),
       // Never more than about two million pixels. Phones have more than anybody can see.
       cap = Math.sqrt(2.1e6 / (this.width * this.height));
-    this.renderer.setPixelRatio(Math.min(most, cap) * this.pace.ratio);
-    this.renderer.setSize(this.width, this.height, false);
+    const ratio = Math.min(most, cap) * this.pace.ratio, sign = [this.width, this.height, ratio].join();
     this.camera.aspect = this.width / this.height;
     this.#fit();
+    if (sign === this.sized) return;
+    // A new size wipes the picture, so it is painted again at once: no dark blink.
+    this.sized = sign;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(this.width, this.height, false);
+    if (this.painted) this.renderer.render(this.scene, this.camera);
   }
   cover(free) {
     this.wantFree = free;
@@ -170,7 +174,6 @@ export class Stage {
     else this.view.shot();
   }
   #go(pos, look, cut) {
-    if (this.view.split) ((this.view.split = null), (cut = true));
     this.view.wantPos.copy(pos);
     this.view.wantLook.copy(look);
     if (cut) (this.view.pos.copy(pos), this.view.look.copy(look));
@@ -187,98 +190,39 @@ export class Stage {
   }
   goHome(quick = 3.4) {
     this.#clear();
-    this.view.two = false;
     this.view.shot = null;
     this.view.quick = quick;
     this.#go(this.home.pos, this.home.look);
   }
-  // Two people from the side, so that both faces are seen. a and b are players.
-  // high: how much room is needed above, for clouds and angels.
-  two(a, b, { cut = true, close = 1, high = 1.8 } = {}) {
-    if (this.width < this.height * 0.8) return this.#comic(a, b, high);
+  // A small push of the usual view towards some people. Never a cut, and never another side:
+  // the eye stays where the game is.
+  push(list, { by = 0.13, toward = 0.32, quick = 7 } = {}) {
+    this.#clear();
     const shot = () => {
-      const pa = this.spots[a], pb = this.spots[b];
-      if (!pa || !pb) return;
-      const mid = new Vector3((pa.x + pb.x) / 2, 1.13 + (high - 1.8) * 0.45, (pa.z + pb.z) / 2),
-        across = new Vector3(pb.x - pa.x, 0, pb.z - pa.z),
-        side = new Vector3(-across.z, 0, across.x).normalize();
-      // From the side where fewer people sit in the way: next to each other, from the table.
-      const inward = mid.x * side.x + mid.z * side.z;
-      if (Math.abs(inward) > 0.3 ? inward > 0 : side.z < 0) side.negate();
-      const near = across.length() < 2.4,
-        dir = side.multiplyScalar(1).add(V.set(0, near ? 0.52 : 0.62, 0)).normalize(),
-        part = this.#window(),
-        points = [pa, pb].flatMap(({ x, z }) => [[x * 1.08, high, z * 1.08], [x * 1.05, 0.74, z * 1.05], [x * (high > 2.2 ? 1.34 : 1.17), 1.35, z * (high > 2.2 ? 1.34 : 1.17)]]);
-      this.#clear(dir, [a, b]);
-      this.#go(dir.clone().multiplyScalar(Math.max(2.2, this.#distance(points, mid, dir, part, 0.95) / close)).add(mid), mid, cut && !this.view.shot);
+      const mid = new Vector3();
+      for (const p of list) mid.add(V.set(this.spots[p]?.x ?? 0, 1.1, this.spots[p]?.z ?? 0));
+      const look = this.home.look.clone().lerp(mid.divideScalar(list.length || 1), toward);
+      this.#go(this.home.pos.clone().sub(this.home.look).multiplyScalar(1 - by).add(look), look);
     };
-    this.view.quick = 3.5;
-    const first = !this.view.shot || cut;
-    if (first) this.view.shot = null;
+    this.view.quick = quick;
     shot();
     this.view.shot = shot;
-    this.view.two = true;
-  }
-  // The same on a phone that is held upright: two pictures, one above the other, as in a comic.
-  // Hands and noses leave one picture and come into the other.
-  #comic(a, b, high) {
-    const shot = () => {
-      const pa = this.spots[a], pb = this.spots[b];
-      if (!pa || !pb) return;
-      const across = new Vector3(pb.x - pa.x, 0, pb.z - pa.z).normalize(), side = new Vector3(-across.z, 0, across.x),
-        inward = (pa.x + pb.x) * side.x + (pa.z + pb.z) * side.z,
-        part = { w: 1, h: 0.96, aspect: this.width / (this.height / 2) }, old = this.view.split;
-      if (Math.abs(inward) > 0.6 ? inward > 0 : side.z < 0) side.negate();
-      this.view.split = [pa, pb].map((p, i) => {
-        const to = i ? -1 : 1, top = i ? high : 1.86,
-          // A little from the front, so that the whole face is seen.
-          dir = side.clone().addScaledVector(across, to * 0.55).add(V.set(0, 0.36, 0)).normalize(),
-          look = new Vector3(p.x, (top + 0.98) / 2, p.z).addScaledVector(across, to * 0.14),
-          points = [[p.x, top, p.z], [p.x, 0.98, p.z], [p.x + across.x * to * 0.72, 1.3, p.z + across.z * to * 0.72], [p.x - across.x * to * 0.36, 1.3, p.z - across.z * to * 0.36]],
-          want = { pos: dir.multiplyScalar(Math.max(1.5, this.#distance(points, look, dir, part, 0.95))).add(look), look };
-        return { p, want, who: i ? b : a, high: top, drop: old?.[i].drop ?? 0, pos: old?.[i].p === p ? old[i].pos : want.pos.clone(), look: old?.[i].p === p ? old[i].look : look.clone() };
-      });
-      this.#clear(side, [a, b]);
-      this.view.pos.copy(this.view.split[0].pos);
-      this.view.look.copy(this.view.split[0].look);
-      this.view.wantPos.copy(this.view.pos);
-      this.view.wantLook.copy(this.view.look);
-    };
-    this.view.quick = 3.5;
-    shot();
-    this.view.shot = shot;
-    this.view.two = true;
   }
   // One face, from the front.
-  close(a, { far = 1.25, up = 0.35, cut = true, side = 0.35 } = {}) {
-    this.view.two = true;
+  close(a, { far = 1.25, up = 0.35, cut = true, side = 0.35, top = 1.74, low = 0.9, look: eye = 1.3 } = {}) {
     const shot = () => {
       const p = this.spots[a];
       if (!p) return;
-      const look = new Vector3(p.x, 1.3, p.z),
+      const look = new Vector3(p.x, eye, p.z),
         dir = new Vector3(-p.x, 0, -p.z).normalize().applyAxisAngle(UP, side),
         part = this.#window();
       this.#clear(dir, [a]);
       dir.y = up;
       dir.normalize();
-      const d = Math.max(far, this.#distance([[p.x, 1.74, p.z], [p.x, 0.9, p.z], [p.x + 0.34, 1.3, p.z], [p.x - 0.34, 1.3, p.z]], look, dir, part));
+      const d = Math.max(far, this.#distance([[p.x, top, p.z], [p.x, low, p.z], [p.x + 0.34, eye, p.z], [p.x - 0.34, eye, p.z]], look, dir, part));
       this.#go(dir.multiplyScalar(d).add(look), look, cut);
     };
     this.view.quick = 4;
-    shot();
-    this.view.shot = shot;
-  }
-  // The middle of the table, for the moment when the cards turn over.
-  table({ cut = false } = {}) {
-    this.#clear();
-    this.view.two = false;
-    const shot = () => {
-      const part = this.#window(), look = new Vector3(0, 1.06, 0),
-        dir = new Vector3(0, 0.62, 1).normalize(),
-        d = Math.max(2.5, this.#distance([[-0.72, 1.0, 0], [0.72, 1.0, 0], [0, 1.62, 0], [0, 0.6, 0]], look, dir, part));
-      this.#go(dir.multiplyScalar(d).add(look), look, cut);
-    };
-    this.view.quick = 5;
     shot();
     this.view.shot = shot;
   }
@@ -299,33 +243,13 @@ export class Stage {
     for (const t of this.tweens.splice(0)) t.run(1);
   }
   // Where a point of the world is on the screen, in CSS pixels.
-  // roof: the top of the picture that this point is in.
   spot(point) {
-    const s = this.view.split;
-    if (!s) {
-      V.copy(point).project(this.camera);
-      return { x: ((V.x + 1) / 2) * this.width, y: ((1 - V.y) / 2) * this.height, seen: V.z < 1, roof: 0 };
-    }
-    const far = (p) => Math.hypot(p.x - point.x, p.z - point.z), i = far(s[1].p) < far(s[0].p) ? 1 : 0, h = this.height / 2;
-    V.copy(point).project(this.pair[i]);
-    return { x: ((V.x + 1) / 2) * this.width, y: ((1 - V.y) / 2 + i) * h, seen: V.z < 1, roof: i * h };
-  }
-  #drawPair() {
-    const { width: w, renderer: r } = this, h = this.height / 2;
-    r.setScissorTest(true);
-    this.view.split.forEach((s, i) => {
-      const c = this.pair[i];
-      c.aspect = w / h;
-      c.updateProjectionMatrix();
-      r.setViewport(0, h * (1 - i), w, h);
-      r.setScissor(0, h * (1 - i), w, h);
-      r.render(this.scene, c);
-    });
-    r.setScissorTest(false);
-    r.setViewport(0, 0, w, this.height);
+    V.copy(point).project(this.camera);
+    return { x: ((V.x + 1) / 2) * this.width, y: ((1 - V.y) / 2) * this.height };
   }
   frame(real) {
-    const dt = Math.min(0.05, real) * this.speed;
+    // A slow device shows fewer pictures, but never a slower game.
+    const dt = Math.min(0.25, real) * this.speed;
     this.time += dt;
     // Small steps keep the springs calm when a frame takes long.
     const steps = Math.max(1, Math.ceil(dt / 0.017)), step = dt / steps;
@@ -342,44 +266,34 @@ export class Stage {
     }
     // Everything of a person is drawn only when the camera is near.
     for (const p of this.people) p.detail = this.#large(p) ? 0 : 1;
-    this.#glide(Math.min(0.05, real));
-    const v = this.view, k = 1 - Math.exp(-v.quick * Math.min(0.05, real) * Math.max(1, this.speed * 0.7));
+    this.#glide(Math.min(0.25, real));
+    const v = this.view, k = 1 - Math.exp(-v.quick * Math.min(0.25, real));
     v.pos.lerp(v.wantPos, k);
     v.look.lerp(v.wantLook, k);
-    const c = v.split ? this.pair[0] : this.camera, sway = v.shot ? 0.012 : 0.02,
+    const c = this.camera, sway = v.shot ? 0.012 : 0.02,
       dx = Math.sin(this.time * 0.35) * sway + (v.shake > 0.001 ? (Math.random() - 0.5) * v.shake : 0),
       dy = Math.sin(this.time * 0.27) * sway + (v.shake > 0.001 ? (Math.random() - 0.5) * v.shake : 0);
     v.shake *= Math.exp(-6.5 * real);
     c.position.copy(v.pos).add(V.set(dx, dy, 0));
     c.lookAt(v.look);
-    v.split?.forEach((s, i) => {
-      s.pos.lerp(s.want.pos, k);
-      s.look.lerp(s.want.look, k);
-      // Whoever falls to the floor or flies up stays in the picture.
-      const y = this.people[s.who]?.top(V).y ?? 1.7, down = y < 1.55 ? Math.max(-1.1, y - 1.55) : Math.min(0.5, Math.max(0, y - s.high) * 0.8);
-      s.drop += (down - s.drop) * (1 - Math.exp(-9 * Math.min(0.05, real)));
-      this.pair[i].position.copy(s.pos).add(V.set(dx, dy + s.drop * 0.75, 0));
-      this.pair[i].lookAt(W.copy(s.look).add(V.set(0, s.drop, 0)));
-      this.pair[i].updateMatrixWorld(true);
-    });
     this.fill.position.copy(c.position).sub(v.look).normalize().multiplyScalar(5).add(V.set(0, 0.8, 0));
     c.updateMatrixWorld(true);
     this.cafe.bulbs.visible = false; // from above they look like dots, from the side they hang in front of the lens
-    this.deck.update(dt, c);
-    this.cafe.update(dt, this.time);
+    this.deck.update(dt);
+    this.cafe.update(Math.min(0.1, dt), this.time);
     this.cafe.shineOn(this.sky, this.lights);
     this.effects.update(dt, this.time);
     this.renderer.shadowMap.needsUpdate = this.pace.shadows || (this.count = (this.count + 1) % 3) === 0;
-    if (v.split) this.#drawPair();
-    else this.renderer.render(this.scene, c);
+    this.renderer.render(this.scene, c);
+    this.painted = true;
     this.#measure(real);
   }
 
   // Is a head higher than about 150 points of the screen?
   #large(p) {
-    const s = this.view.split, tall = this.height * this.renderer.getPixelRatio() * (s ? 0.5 : 1),
-      near = (from) => Math.hypot(from.x - p.root.position.x, from.y - 1.4, from.z - p.root.position.z);
-    return (0.4 * tall) / (0.61 * Math.max(0.3, s ? Math.min(near(s[0].pos), near(s[1].pos)) : near(this.camera.position))) > 150;
+    const tall = this.height * this.renderer.getPixelRatio(), from = this.camera.position,
+      near = Math.hypot(from.x - p.root.position.x, from.y - 1.4, from.z - p.root.position.z);
+    return (0.4 * tall) / (0.61 * Math.max(0.3, near)) > 150;
   }
 
   /* ---- Speed ---- */

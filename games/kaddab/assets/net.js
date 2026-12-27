@@ -4,7 +4,7 @@
 //
 // view gets the news: state(state), hand({ g, n, c }), refused(message, why),
 // tease(person, message), left(why), and gives mine() → { g, c, l } and wants() → { name, look }.
-import { Table, cleanName } from './table.js';
+import { Table, cleanName, present } from './table.js';
 import { stateOf } from './watch.js';
 
 export class Solo {
@@ -94,7 +94,7 @@ export class Room {
     return this.onvo.snapshot.self;
   }
   get me() {
-    return this.state ? this.state.who.findIndex((w) => !w.bot && w.seat === this.self) : -1;
+    return this.state ? this.state.who.findIndex((w) => present(w) && w.seat === this.self) : -1;
   }
   // What the people should read while something does not work.
   get trouble() {
@@ -103,6 +103,7 @@ export class Room {
     if (s.connection !== 'connected') return { what: 'reconnect' };
     if (!s.players.includes(s.host)) return { what: 'hostGone', left: s.hostReturnAt ? Math.max(0, Math.ceil((s.hostReturnAt - Date.now()) / 1000)) : 0 };
     if (this.table?.collect) return { what: 'collect' };
+    if (this.state?.phase === 'play' && !this.state.game.final && this.state.who.filter(present).length < 2) return { what: 'lonely' };
     return null;
   }
   // Is the person on this chair connected?
@@ -110,6 +111,10 @@ export class Room {
     return w.bot || this.onvo.snapshot.players.includes(w.seat);
   }
   shown() {}
+  // My cards as the referee told them last.
+  get cards() {
+    return this.#hand;
+  }
 
   /* ---- What happens in the room ---- */
 
@@ -144,7 +149,7 @@ export class Room {
   }
   #people() {
     const s = this.onvo.snapshot;
-    return { players: s.players, seats: s.seats, owners: s.owners, names: Object.fromEntries(this.onvo.players.map((p) => [p.id, cleanName(p.displayName)])) };
+    return { players: s.players, seats: s.seats, owners: s.owners, names: Object.fromEntries(this.onvo.players.map((p) => [p.id, cleanName(p.name ?? p.displayName)])) };
   }
   #show(state) {
     this.state = state;

@@ -107,6 +107,14 @@ export function pass(g, p, random = Math.random) {
   return true;
 }
 
+// The person on this chair has left and would have to pick a number: the next one does it.
+export function away(g, p, random = Math.random) {
+  if (g.winner !== null || g.final || g.turn !== p || g.rank !== null) return false;
+  tell(g, { t: 'away', p, seed: seed(random) });
+  g.turn = next(g, p);
+  return true;
+}
+
 // Turns the newest cards over. Who was wrong takes the whole table, who was right begins.
 export function check(g, p, random = Math.random) {
   if (whyNotCheck(g, p)) return false;

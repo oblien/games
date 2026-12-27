@@ -1,28 +1,35 @@
 // The referee. It runs on one device only: the host's, or yours when you play alone. It
-// deals, checks every wish, plays for the bots and for people who fell asleep, and hands
-// out two things: `save(state)` is what everybody may see, `hand(seat, message)` goes to one
+// deals, checks every wish, moves for people who fell asleep (and for the bots when you play
+// alone; a room with friends never has any), and hands out two things: `save(state)` is what everybody may see, `hand(seat, message)` goes to one
 // person and holds only that person's own cards.
-import { accept, check, newGame, open, pass, play, rebuild, whyNotCheck, whyNotPlay } from './rules.js';
+import { accept, away, check, newGame, open, pass, play, rankOf, rebuild, whyNotCheck, whyNotPlay } from './rules.js';
 import { pickTemper, wantsToCheck, wantsToPlay } from './bots.js';
-import { lasts } from './timing.js';
+import { CHANCE, CHANCE_ROOM, LAST, lasts } from './timing.js';
 import { BOTS, LOOKS } from './crowd.js';
 
 export const SEATS = 4;
-export const WAIT = 30000; // how long a person may think when friends are waiting
+export const WAIT = 20000; // how long a person may think when friends are waiting
 const HURRY = 7000; // after two missed turns
-const CHANCE = 1900; // everybody gets this long to check before the next player's cards land
-const LAST = 9000; // how long the last cards of somebody can be checked
+const PATIENCE = 40000; // everybody else has left: so long the last person waits for them
+// A person who is in the room, not a bot and not the empty chair of somebody who left.
+export const present = (w) => !w.bot && !w.gone;
 
-// One line, no signs that turn the writing direction, 14 letters.
-export const cleanName = (x) =>
-  typeof x === 'string' ? [...x.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069<>]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 14).join('') : '';
+// One line, no signs that turn the writing direction, 14 letters. A long name ends with a whole
+// word when it can: “Abdelrahman”, not “Abdelrahman Mo”.
+export const cleanName = (x) => {
+  if (typeof x !== 'string') return '';
+  const all = [...x.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069<>]/g, ' ').replace(/\s+/g, ' ').trim()];
+  if (all.length <= 14) return all.join('');
+  const end = all.slice(0, 15).lastIndexOf(' ');
+  return all.slice(0, end >= 3 ? end : 14).join('');
+};
 const cleanLook = (x) => (Number.isInteger(x) && x >= 0 && x < LOOKS ? x : null);
 
 export class Table {
   // secret(data): keeps the hidden cards on this device, for the case that the page is
-  // loaded again. alone: no friends are waiting, so there is no clock.
-  constructor({ save, hand, secret = () => {}, ask = () => {}, now = () => performance.now(), random = Math.random, alone = false }) {
-    Object.assign(this, { save, hand, secret, ask, now, random, alone });
+  // loaded again. alone: no friends are waiting, so there is no clock. bots: may bots play?
+  constructor({ save, hand, secret = () => {}, ask = () => {}, now = () => performance.now(), random = Math.random, alone = false, bots = alone }) {
+    Object.assign(this, { save, hand, secret, ask, now, random, alone, bots, chance: alone ? CHANCE : CHANCE_ROOM });
     this.state = null; // for everybody
     this.game = null; // secret
     this.view = null;
@@ -62,7 +69,7 @@ export class Table {
     if (!this.collect || p < 0 || m.g !== s.g) return;
     this.collect.hands[p] = m.c;
     if (s.game.last?.p === p && Array.isArray(m.l)) this.collect.last = m.l;
-    if (s.who.every((w, i) => w.bot || this.collect.hands[i])) this.collect.until = Math.min(this.collect.until, this.now() + 300);
+    if (s.who.every((w, i) => !present(w) || this.collect.hands[i])) this.collect.until = Math.min(this.collect.until, this.now() + 300);
   }
   #rebuilt() {
     const { hands, last } = this.collect;
@@ -75,7 +82,7 @@ export class Table {
   }
 
   #number = () => 1 + Math.floor(this.random() * 1e9);
-  #who = (seat) => this.state.who.findIndex((w) => !w.bot && w.seat === seat);
+  #who = (seat) => this.state.who.findIndex((w) => present(w) && w.seat === seat);
   #tell() {
     const s = this.state;
     s.game = this.game ? open(this.game) : s.game;
@@ -84,7 +91,7 @@ export class Table {
   }
   #give(p) {
     const w = this.state.who[p];
-    if (this.game && w && !w.bot) this.hand(w.seat, { t: 'hand', g: this.state.g, n: this.game.n, c: [...this.game.hands[p]] });
+    if (this.game && w && present(w)) this.hand(w.seat, { t: 'hand', g: this.state.g, n: this.game.n, c: [...this.game.hands[p]] });
   }
 
   /* ---- Who is here ---- */
@@ -98,25 +105,26 @@ export class Table {
     let changed = false;
     if (playing)
       s.who.forEach((w, p) => {
-        // A bot goes on with the same name and face, until the person is back.
-        if (!w.bot && !view.seats.includes(w.seat)) ((s.who[p] = { bot: 1, name: w.name, look: w.look, owner: w.owner, wins: w.wins }), (changed = true));
+        // The chair keeps the cards, the name and the face until the person is back or somebody
+        // else sits down. Until then it is passed over.
+        if (present(w) && !view.seats.includes(w.seat)) ((s.who[p] = { [this.bots ? 'bot' : 'gone']: 1, name: w.name, look: w.look, owner: w.owner, wins: w.wins }), (changed = true));
       });
     else {
-      const stay = s.who.filter((w) => (w.bot ? !w.owner : view.seats.includes(w.seat)));
+      const stay = s.who.filter((w) => (w.bot ? !w.owner : !w.gone && view.seats.includes(w.seat)));
       if (stay.length !== s.who.length) ((s.who = stay), (changed = true));
     }
     for (const seat of view.players) {
       if (this.#who(seat) >= 0) continue;
       const owner = view.owners?.[seat] ?? seat,
         fresh = { seat, owner, name: cleanName(view.names?.[seat]) || 'Player', look: this.#freeLook(), wins: 0 };
-      let p = s.who.findIndex((w) => w.bot && w.owner === owner);
+      let p = s.who.findIndex((w) => !present(w) && w.owner === owner);
       if (p >= 0) s.who[p] = { ...fresh, name: s.who[p].name, look: s.who[p].look, wins: s.who[p].wins, own: 1 };
       else if (!playing && s.who.length < SEATS) p = s.who.push(fresh) - 1;
       else {
-        // Somebody comes in the middle: a bot gives its chair and its cards.
-        p = s.who.findIndex((w) => w.bot && !w.owner);
+        // Somebody comes in the middle: an empty chair and its cards are free.
+        p = s.who.findIndex((w) => w.gone || (w.bot && !w.owner));
         if (p < 0) continue; // all chairs are taken. The next game has room, or nobody leaves
-        s.who[p] = { ...fresh, wins: 0 };
+        s.who[p] = { ...fresh, look: s.who[p].gone ? s.who[p].look : fresh.look };
       }
       this.asleep[p] = 0;
       came.push(p);
@@ -153,14 +161,16 @@ export class Table {
         name = cleanName(m.name),
         look = cleanLook(m.look);
       if (name) ((w.name = name), (w.own = 1));
-      // Two people can not have the same face. A bot changes its own.
-      if (look !== null && look !== w.look && !s.who.some((o, i) => i !== p && !o.bot && o.look === look)) {
+      // Two people can not have the same face. A bot changes its own, and so does a person who
+      // only got it by chance and has not chosen it.
+      if (look !== null && !s.who.some((o, i) => i !== p && (o.gone || (!o.bot && o.liked)) && o.look === look)) {
         const old = w.look,
           twin = s.who.find((o, i) => i !== p && o.look === look);
-        w.look = look;
+        ((w.look = look), (w.liked = 1));
         if (twin) ((twin.look = old), !twin.owner && (twin.name = '#' + (old % BOTS)));
       }
     } else if (!host) return 'host';
+    else if (!this.bots && ['bot', 'nobot', 'bots'].includes(m.t)) return 'bad';
     else if (m.t === 'bot' && s.phase !== 'play' && s.who.length < SEATS) s.who.push(this.#bot());
     else if (m.t === 'nobot' && s.phase !== 'play' && s.who[m.p]?.bot) s.who.splice(m.p, 1);
     else if (m.t === 'bots' && s.phase !== 'play' && m.count >= 1 && m.count < SEATS) {
@@ -178,13 +188,13 @@ export class Table {
     const s = this.state;
     s.phase = 'lobby';
     s.game = this.game = null;
-    s.who = s.who.filter((w) => !w.owner || !w.bot);
+    s.who = s.who.filter((w) => !w.gone && (!w.owner || !w.bot));
     if (this.view) this.people(this.view);
   }
   #start() {
     const s = this.state;
     this.#lobby(); // who left gets no chair, and who waited gets one
-    if (s.who.length < 2) return 'two';
+    if (s.who.length < 2) return (this.#plan(), this.#tell(), 'two');
     s.phase = 'play';
     s.g = this.#number();
     this.game = newGame(s.who.length, this.random);
@@ -214,7 +224,11 @@ export class Table {
     if (m.t === 'ok') {
       if (!g.final || g.last.p === p) return 'bad';
       this.oks.add(p);
-      if (s.who.every((w, i) => w.bot || i === g.last.p || this.oks.has(i))) this.jobs = this.jobs.map((j) => (j.what === 'accept' ? { ...j, at: Math.min(j.at, this.now() + 1200) } : j));
+      if (s.who.every((w, i) => !present(w) || i === g.last.p || this.oks.has(i))) {
+        // Nobody else has to think. A bot that has already made up its mind still comes first.
+        const at = Math.max(this.now() + 150, this.decided?.p >= 0 ? this.decided.at + 50 : 0);
+        this.jobs = this.jobs.map((j) => (j.what === 'accept' ? { ...j, at: Math.min(j.at, at) } : j));
+      }
       return '';
     }
     if (m.n !== g.n) return 'late';
@@ -228,7 +242,7 @@ export class Table {
     this.asleep[p] = 0;
     const lay = () => this.#lay(p, m.cards, m.r);
     // The others can still say "liar" about the cards before these.
-    const open = this.#landed + CHANCE;
+    const open = this.#landed + this.chance;
     if (g.last && s.who.length > 2 && this.now() < open) {
       this.held = { n: g.n, at: open, what: 'held', run: lay };
       this.#plan();
@@ -256,7 +270,7 @@ export class Table {
     const g = this.game,
       s = this.state,
       news = g.log.filter((e) => e.n > n),
-      time = news.reduce((sum, e) => sum + lasts(e, s.g), 0);
+      time = news.reduce((sum, e) => sum + lasts(e), 0);
     this.free = Math.max(this.free, this.now()) + time;
     if (news.some((e) => e.t === 'play')) ((this.#landed = this.free), (this.decided = null), this.oks.clear());
     if (g.winner !== null) {
@@ -273,7 +287,9 @@ export class Table {
   ready() {
     if (!this.frozen) return;
     this.frozen = 0;
-    this.free = this.#landed = this.now();
+    this.free = this.now();
+    // A pass gives nobody more time: the clock belongs to the cards.
+    if (this.game?.log.at(-1)?.t === 'play') this.#landed = this.free;
     this.#plan();
   }
   #plan() {
@@ -290,29 +306,40 @@ export class Table {
       // Every bot looks at the newest cards once.
       if (this.decided?.n !== g.last.n) {
         const who = s.who.flatMap((w, p) => (w.bot && p !== g.last.p && wantsToCheck(seen, p, g.hands[p], this.mine[p], pickTemper(w.look), r) ? [p] : []));
-        this.decided = { n: g.last.n, p: who.length ? who[Math.floor(r() * who.length)] : -1, at: Math.max(from, this.#landed) + 600 + r() * 1100 };
+        this.decided = { n: g.last.n, p: who.length ? who[Math.floor(r() * who.length)] : -1, at: Math.max(from, this.#landed) + 450 + r() * 800 };
       }
       const { p, at, n } = this.decided;
       if (p >= 0 && s.who[p].bot) this.jobs.push({ at, what: 'check', run: () => g.last?.n === n && this.#do(() => check(g, p, r)) });
     }
-    const someone = g.last && s.who.some((w, p) => !w.bot && p !== g.last.p);
-    if (g.final) return after(someone ? LAST : 2600, 'accept', () => this.#do(() => accept(g, r)));
+    const someone = g.last && s.who.some((w, p) => present(w) && p !== g.last.p);
+    if (g.final) return after(someone ? LAST : 1700, 'accept', () => this.#do(() => accept(g, r)));
+    // Everybody else has left. They may come back, or somebody new. Otherwise: to the table.
+    if (!this.bots && s.who.filter(present).length < 2) return after(PATIENCE, 'lobby', () => (this.#lobby(), this.#tell()));
     if (this.held?.n === g.n) return void this.jobs.push(this.held);
     const p = g.turn,
       w = s.who[p];
-    if (w.bot)
-      // A person gets a fair chance to call the last player a liar before the next cards.
-      return after((g.last ? (someone ? 2700 : 1900) : 900) + r() * 1300, 'turn', () => {
+    if (w.bot) {
+      // A person gets a fair chance to call the last player a liar before the next cards. If
+      // nobody can, because the cards are the person's own, the bots do not dawdle.
+      const chance = g.last ? Math.max(0, this.#landed + (someone ? this.chance : 700) - from) : 0;
+      return after(Math.max(chance, g.last ? 300 : 700) + r() * 300, 'turn', () => {
         const wish = wantsToPlay(open(g), p, g.hands[p], pickTemper(w.look), r);
         return wish ? this.#lay(p, wish.cards, wish.rank) : this.#do(() => pass(g, p, r));
       });
+    }
+    if (w.gone) {
+      // Passed over at once. Only the pass that clears the table waits, so that the newest
+      // cards can still be called a lie.
+      const last = g.rank !== null && g.passed >= s.who.length - 2;
+      return after(Math.max(150, last ? this.#landed + this.chance - from : 0), 'turn', () => this.#do(() => (g.rank === null ? away(g, p, r) : pass(g, p, r))));
+    }
     if (this.alone) return;
     s.think = this.asleep[p] > 1 ? HURRY : WAIT;
     after(s.think, 'turn', () => {
       this.asleep[p]++;
       if (g.rank !== null) return this.#do(() => pass(g, p, r));
-      const wish = wantsToPlay(open(g), p, g.hands[p], { lies: 0, brave: 0, doubt: 0 }, r);
-      return this.#lay(p, wish.cards, wish.rank);
+      const card = g.hands[p][0]; // one card, and it is true
+      return this.#lay(p, [card], rankOf(card));
     });
   }
   tick() {

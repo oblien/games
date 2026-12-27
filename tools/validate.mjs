@@ -80,7 +80,7 @@ test(
   ['/game.js', '/simulation.js', '/assets/wheel-CyIAZG06.bin', '/assets/land-ground.webp'],
 );
 // The first game shows the rules. After that the cards are dealt, and somebody picks a number.
-test('kaddab', 'First deal', ['.pick .on', 'press:.home .go', 900, 'press:.sheet .go', 9000], /\bPass\b[\s\S]*LIAR!|is thinking|Your turn/i, [
+test('kaddab', 'First deal', ['.pick .on', 'press:.home .go', 900, 'press:.sheet .go', 9000], /LIAR!/i, [
   '/assets/people.bin',
   '/assets/courts.webp',
 ]);

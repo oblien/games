@@ -30,7 +30,7 @@ export function follow(s, e) {
     s.last = { p: e.p, k: e.k, r: e.r, n: e.n };
     s.final = s.counts[e.p] === 0;
     s.turn = (e.p + 1) % count;
-  } else if (e.t === 'pass') s.turn = (e.p + 1) % count;
+  } else if (e.t === 'pass' || e.t === 'away') s.turn = (e.p + 1) % count;
   else if (e.t === 'clear') ((s.pile = 0), (s.rank = s.last = null), (s.turn = e.p));
   else if (e.t === 'check') {
     s.counts[e.lie ? e.of : e.by] += e.k;

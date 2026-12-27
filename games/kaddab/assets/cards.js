@@ -251,9 +251,9 @@ export class Deck {
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
-    // Where each card belongs: ['hand', person, place, of], ['pile', place], ['show', place, of],
+    // Where each card belongs: ['hand', person, place, of], ['pile', place],
     // ['free'] or ['gone'].
-    this.cards = Array.from({ length: 52 }, (_, i) => ({ i, home: ['gone'], pos: new Vector3(), quat: new Quaternion(), size: 0, face: JOKE, fly: null, from: new Vector3(), fromQ: new Quaternion(), fromS: 0, flip: 0 }));
+    this.cards = Array.from({ length: 52 }, (_, i) => ({ i, home: ['gone'], pos: new Vector3(), quat: new Quaternion(), size: 0, fly: null, from: new Vector3(), fromQ: new Quaternion(), fromS: 0 }));
     this.loose = Array.from({ length: EXTRA }, () => ({ life: 0, pos: new Vector3(), speed: new Vector3(), quat: new Quaternion(), axis: new Vector3(1, 0, 0), spin: 0, face: 0, stick: null, floor: 0.02 }));
     this.next = 0;
     this.away = []; // people who are not in the picture just now
@@ -273,7 +273,7 @@ export class Deck {
     counts.forEach((n, p) => free.splice(0, n).forEach((c, i) => (c.home = ['hand', p, i, n])));
     free.splice(0, pile).forEach((c, i) => (c.home = ['pile', i]));
     free.forEach((c) => (c.home = ['gone']));
-    for (const c of this.cards) ((c.fly = null), (c.face = JOKE), (c.flip = 0));
+    for (const c of this.cards) c.fly = null;
     for (const l of this.loose) ((l.life = 0), (l.stick = null));
   }
   // Is everything as the referee says? Cards that still fly count where they fly to.
@@ -295,7 +295,7 @@ export class Deck {
     let p = first;
     for (let i = 0; i < 52; i++) {
       while (got[p] >= counts[p]) p = (p + 1) % counts.length;
-      this.#send(deck[i], ['hand', p, got[p]++, counts[p]], { delay: 0.35 + i * 0.034, time: 0.36, arc: 0.22, spin: 1 });
+      this.#send(deck[i], ['hand', p, got[p]++, counts[p]], { delay: 0.02 + i * 0.014, time: 0.27, arc: 0.22, spin: 1 });
       p = (p + 1) % counts.length;
     }
   }
@@ -304,23 +304,13 @@ export class Deck {
     const hand = this.in('hand', p).sort((a, b) => a.home[2] - b.home[2]),
       start = Math.max(0, Math.floor((hand.length - count) * noise(hand.length + count * 7))),
       from = this.in('pile').length,
-      how = [{ time: 0.42, arc: 0.28, spin: 1 }, { time: 0.24, arc: 0.7, spin: 0 }, { time: 0.75, arc: 0.03, spin: 0 }, { time: 0.62, arc: 0.85, spin: 2.5 }][style % 4];
-    hand.slice(start, start + count).forEach((c, i) => ((c.face = JOKE), this.#send(c, ['pile', from + i], { ...how, delay: i * 0.09 })));
+      how = [{ time: 0.24, arc: 0.28, spin: 1 }, { time: 0.2, arc: 0.5, spin: 0 }, { time: 0.26, arc: 0.03, spin: 0 }, { time: 0.28, arc: 0.6, spin: 2 }][style % 4];
+    hand.slice(start, start + count).forEach((c, i) => this.#send(c, ['pile', from + i], { ...how, delay: i * 0.035 }));
     this.#order(p);
-  }
-  // The newest cards rise and stand in a row in front of the camera, still face down.
-  show(count) {
-    const pile = this.in('pile').sort((a, b) => b.home[1] - a.home[1]).slice(0, count).reverse();
-    pile.forEach((c, i) => ((c.flip = 0), this.#send(c, ['show', i, count], { time: 0.4, delay: i * 0.05, arc: 0.15 })));
-    return pile.length;
-  }
-  turn(i, card) {
-    const c = this.in('show').find((x) => x.home[1] === i);
-    if (c) ((c.face = card), (c.flipping = 1));
   }
   // The whole table goes to one person. from: a point in the world where the cards start.
   take(p, { time = 0.55, gap = 0.02, from = null } = {}) {
-    const all = [...this.in('show'), ...this.in('pile'), ...this.in('free')],
+    const all = [...this.in('pile'), ...this.in('free')],
       have = this.in('hand', p).length,
       step = Math.min(gap, 0.5 / Math.max(1, all.length));
     all.forEach((c, i) => {
@@ -328,10 +318,6 @@ export class Deck {
       this.#send(c, ['hand', p, have + i, 0], { time, delay: i * step, arc: 0.35 + noise(i) * 0.25, spin: 1 });
     });
     this.#order(p);
-  }
-  // Hides the pile while a joke throws loose cards around.
-  hide(yes) {
-    for (const c of this.cards) if (c.home[0] === 'pile' || c.home[0] === 'show' || c.home[0] === 'free') c.hidden = yes;
   }
   sweep(x, z) {
     for (const c of this.in('pile')) {
@@ -379,11 +365,6 @@ export class Deck {
       V.set((noise(a) - 0.5) * 2.6 * far, TOP + 0.004 + a * 0.0026, (noise(a + 50) - 0.5) * 2.6 * far);
       Q.setFromAxisAngle(Y, noise(a + 20) * 6.28).multiply(FLAT);
       size = 1.35;
-    } else if (kind === 'show') {
-      const { right, up, back, quat } = this.view;
-      V.copy(this.stand).addScaledVector(right, (a - (b - 1) / 2) * 0.27).addScaledVector(up, 0.02 * Math.sin(this.time * 3 + a)).addScaledVector(back, a * 0.004);
-      Q.copy(quat).multiply(QB.setFromAxisAngle(Y, Math.PI * (1 - c.flip)));
-      size = 1.65 + Math.sin(c.flip * Math.PI) * 0.4;
     } else if (kind === 'free') {
       V.copy(c.pos);
       Q.copy(c.quat);
@@ -395,22 +376,9 @@ export class Deck {
     return size;
   }
 
-  view = { right: new Vector3(1, 0, 0), up: Y, back: Z, quat: new Quaternion() };
-  stand = new Vector3(0, 1.25, 0);
-  time = 0;
-
-  update(dt, camera) {
-    this.time += dt;
-    this.view.quat.copy(camera.quaternion);
-    this.view.right = (this.vr ??= new Vector3()).set(1, 0, 0).applyQuaternion(camera.quaternion);
-    this.view.up = (this.vu ??= new Vector3()).set(0, 1, 0).applyQuaternion(camera.quaternion);
-    this.view.back = (this.vb ??= new Vector3()).set(0, 0, 1).applyQuaternion(camera.quaternion);
+  update(dt) {
     const known = this.own;
     for (const c of this.cards) {
-      if (c.flipping) {
-        c.flip = Math.min(1, c.flip + dt / 0.26);
-        if (c.flip === 1) c.flipping = 0;
-      }
       const size = this.#goal(c),
         f = c.fly;
       if (f) {
@@ -426,9 +394,9 @@ export class Deck {
       } else c.size += (size - c.size) * Math.min(1, dt * 14);
       c.pos.copy(V);
       c.quat.copy(Q);
-      const shown = c.home[0] === 'hand' && known && known[0] === c.home[1] ? known[1][c.home[2]] ?? JOKE : c.home[0] === 'show' ? c.face : JOKE;
+      const shown = c.home[0] === 'hand' && known && known[0] === c.home[1] ? known[1][c.home[2]] ?? JOKE : JOKE;
       this.cell.array[c.i] = shown;
-      this.mesh.setMatrixAt(c.i, M.compose(c.pos, c.quat, ONE.setScalar(c.hidden || (c.home[0] === 'hand' && this.away[c.home[1]] && !f) ? 0 : Math.max(0, c.size))));
+      this.mesh.setMatrixAt(c.i, M.compose(c.pos, c.quat, ONE.setScalar(c.home[0] === 'hand' && this.away[c.home[1]] && !f ? 0 : Math.max(0, c.size))));
     }
     this.loose.forEach((l, i) => {
       let size = 0;

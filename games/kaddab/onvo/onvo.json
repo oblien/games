@@ -1,0 +1,27 @@
+{
+  "game": "kaddab",
+  "title": "Kaddab",
+  "category": "party",
+  "description": "A bluffing card game in a Cairo street café, for 2 to 4 people online. No bots, only real people.\n\nPut your cards face down and say the number. You don't have it? Lie! If you smell a lie, hit LIAR! If you are right, they take the whole table. If you are wrong, you take it. The first one with no cards left wins.\n\nChoose one of eight friends from the café, throw a slipper at whoever deserves it, and play in English or Egyptian Arabic, on a phone or a computer.",
+  "default_locale": "en",
+  "translations": {
+    "ar": {
+      "title": "كداب",
+      "description": "لعبة ورق كلها كدب على قهوة في القاهرة، من 2 لـ 4 أونلاين. مفيش كمبيوتر، كله ناس بجد.\n\nنزّل ورقك مقلوب وقول الرقم. مش معاك؟ اكدب! ولو شميت ريحة كدب، دوس كداب! لو طلع كدب، صاحبه يشيل الترابيزة كلها. ولو طلع صح، تشيلها إنت. أول واحد إيده تفضى يكسب.\n\nاختار شخصيتك من تمانية قاعدين على القهوة، وارمي شبشب على اللي يستاهل، والعب بالمصري أو بالإنجليزي، من الموبايل أو الكمبيوتر."
+    }
+  },
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "online": true,
+  "min_players": 2,
+  "capacity": 4,
+  "guests": true,
+  "pointer_lock": false,
+  "player": {
+    "layout": "standard",
+    "orientation": "any",
+    "room_start": "fresh"
+  }
+}

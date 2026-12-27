@@ -32,6 +32,8 @@ class Person {
     this.s = s;
     if (s.phase === 'lobby') return void (this.shown = null);
     if (this.shown?.g !== s.g) this.shown = s.game.log[0].n === 1 ? before(s.g, s.who.length) : from(s.g, s.game);
+    // Another device is the referee now and has not heard of the last move: as in main.js.
+    if (s.game.n < this.shown.n) this.shown = from(s.g, s.game);
     const news = s.game.log.filter((e) => e.n > this.shown.n);
     if (news.length && news[0].n > this.shown.n + 1) (this.holes++, (this.shown = from(s.g, s.game)));
     for (const e of news) (follow(this.shown, e), e.t === 'win' && this.wins++);
@@ -165,24 +167,32 @@ test('another person becomes the host in the middle of a game', async () => {
   assert.ok(people.every((p) => p.s.phase === 'over'));
 });
 
-test('somebody leaves, a bot plays on, and a new person takes the chair', async () => {
+test('somebody leaves, the others play on, and a new person takes the chair', async () => {
   const { people, run, room, clock } = party(3, 5);
   await run(3000);
   people[0].net.wish({ t: 'start' });
   await run(20000);
   room.leave(people[2].seat);
   await run(3000);
-  assert.equal(people[0].s.who[2].bot, 1);
+  assert.equal(people[0].s.who[2].gone, 1);
+  assert.ok(people[0].s.who.every((w) => !w.bot), 'there are no bots');
+  const before = people[0].s.game.n;
+  await run(15000);
+  assert.ok(people[0].s.game.n > before, 'the other two play on');
   assert.equal(people[2].gone, true);
   const late = new Person(room, clock, '9', dice(3));
   late.net.view = viewOf(late);
   people.push(late);
   await run(4000);
   assert.equal(late.s.phase, 'play');
-  assert.equal(late.net.me, -1, 'the chair is kept for the person who left');
-  people[0].net.wish({ t: 'lobby' });
-  await run(2000);
-  assert.equal(late.net.me, 2);
+  assert.equal(late.net.me, 2, 'the free chair with its cards');
+  // A message is on its way for a moment, so the numbers may need a second to fit.
+  const fits = () => late.hand.c.length === late.s.game.counts[2];
+  let good = fits();
+  for (let i = 0; i < 400 && !good; i++) (await run(50), (good = fits()));
+  assert.ok(good, 'the new person has the cards of the chair');
+  for (let i = 0; i < 90 && [people[0], late].some((p) => p.s.phase !== 'over'); i++) await run(20000);
+  assert.equal(late.s.phase, 'over');
 });
 
 test('two friends say "liar" at the same moment: only one check counts, nobody gets stuck', async () => {

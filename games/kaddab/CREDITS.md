@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | The eight people | [Rain Rig](https://studio.blender.org/characters/rain/) and [Snow Rig](https://studio.blender.org/characters/snow/) (CC) Blender Foundation, studio.blender.org. [Ellie](https://studio.blender.org/characters/ellie/) from Sprite Fright, Blender Foundation | CC-BY. Changed for this game: lighter shapes, other faces, hair and clothes |
 | Jacks, queens and kings | Dmitry Fomin | CC0, public domain |
-| Lettering | Bagel Fat One and Fredoka | SIL Open Font License, see [licenses/fonts.txt](licenses/fonts.txt) |
+| Lettering | Bagel Fat One and Fredoka. Arabic: Baloo Bhaijaan 2 and Lalezar | SIL Open Font License, see [licenses/fonts.txt](licenses/fonts.txt) |
 | 3D engine | three.js r160 | MIT, see [licenses/three.txt](licenses/three.txt) |
 
 Please keep these names when you share the game. They are also in the game itself, under How to play.

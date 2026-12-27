@@ -197,7 +197,7 @@
   "kaddab": {
     "title": "Kaddab",
     "offline": "ready",
-    "release": "unconfirmed",
-    "online": "not-started"
+    "release": "in-review",
+    "online": "testing"
   }
 }

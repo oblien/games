@@ -1,6 +1,8 @@
 /browser/
 /runtime/
 /node_modules/
+/games/kaddab/onvo/node_modules/
+/games/kaddab/onvo/upload/
 /.preparing-*
 /reports/
 .DS_Store
