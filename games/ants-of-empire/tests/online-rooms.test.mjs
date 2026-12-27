@@ -186,13 +186,75 @@ test('the host waits, and the start button lights up when somebody comes', async
   await w.run(0.5);
   assert.equal(lobbyTitle(a.room, l), 'Waiting for Players');
   assert.match(page(a), /Waiting for a player to join.*data-act="cancelroom".*<button disabled class="primary" data-act="roomstart"/s);
-  assert.doesNotMatch(page(a), /roommap|Bot/);
+  // The battle can be prepared while the host waits.
+  assert.match(page(a), /data-act="roommode-22".*data-act="roommap-1"/s);
+  assert.doesNotMatch(page(a), /data-act="(sit|swap)-|<b>Bot/);
   const b = w.add('bob', { name: 'Nour' });
   await w.run(0.5);
   assert.equal(lobbyTitle(a.room, l), 'Ready to Start');
   assert.match(page(a), /<bdi>Nour<\/bdi> joined! You can start.*<button class="primary lit" data-act="roomstart"/s);
   assert.match(page(b), /Waiting for <bdi>Player 1<\/bdi> to start/);
   assert.doesNotMatch(page(b), /roomstart/);
+});
+
+test('the host chooses who plays with whom', async () => {
+  const w = world(),
+    a = w.add('ann', { name: 'Ann' }),
+    l = (en) => en,
+    page = (d) => lobby(d.room, { l, button: (act, text) => `<button data-act="${act}">${text}</button>`, maps: ['A', 'B', 'C'], level: l }),
+    // The two teams as this person sees them.
+    teams = (d) => [...page(d).matchAll(/<section.*?<\/section>/gs)].map(([html]) => html.replace(/<button.*?<\/button>/gs, '').replace(/<small>.*?<\/small>/gs, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()),
+    press = async (d, text) => {
+      const act = page(d).match(new RegExp(`data-act="(sit|swap)-(\\d)">${text}<`));
+      assert.ok(act, text);
+      (d.room[act[1]](+act[2]), await w.run(0.5));
+    };
+  await w.run(0.5);
+  a.room.set({ players: 22 });
+  const b = w.add('bob', { name: 'Bob' });
+  await w.run(0.5);
+  // The first friend plays with the host, against two bots.
+  assert.deepEqual(teams(a), ['Your team You · Ann Bob', 'Other team Bot Bot']);
+  await press(a, 'Play against me');
+  assert.deepEqual(teams(a), ['Your team You · Ann Bot', 'Other team Bob Bot']);
+  assert.deepEqual(teams(b), ['Your team You · Bob Bot', 'Other team Ann Bot']);
+  await press(a, 'Play with me');
+  assert.deepEqual(teams(b), ['Your team You · Bob Ann', 'Other team Bot Bot']);
+  // A guest can go to a free place, but cannot move anybody else.
+  assert.doesNotMatch(page(b), /data-act="swap-/);
+  await press(b, 'Join this team');
+  assert.deepEqual(teams(a), ['Your team You · Ann Bot', 'Other team Bob Bot']);
+  (b.room.swap(0), await w.run(0.5));
+  assert.equal(a.room.me, 0);
+  // Four people: whoever comes over changes places with the ally, never with the host.
+  const c = w.add('cat', { name: 'Cat' }),
+    d = w.add('dan', { name: 'Dan' });
+  await w.run(1);
+  assert.deepEqual(teams(a), ['Your team You · Ann Cat', 'Other team Bob Dan']);
+  (a.room.swap(a.room.teamOf(d.seat)), await w.run(0.5));
+  assert.deepEqual(teams(a), ['Your team You · Ann Dan', 'Other team Bob Cat']);
+  for (const x of [b, c, d]) assert.equal(new Set(x.room.people.map((p) => p.name)).size, 4);
+  // The battle follows the page.
+  (a.room.start(), await w.run(3));
+  const party = (x) => a.b.state.sides[x.b.me].party;
+  assert.deepEqual([party(d) === party(a), party(b) === party(c), party(a) === party(b)], [true, true, false]);
+  // Nobody changes the teams in the middle of a battle.
+  const before = JSON.stringify(a.room.table.who);
+  (a.room.swap(1), await w.run(0.5));
+  assert.equal(JSON.stringify(a.room.table.who), before);
+  await same(w);
+});
+
+test('somebody without a colony gets a place with one tap', async () => {
+  const w = world(),
+    a = w.add('ann'),
+    page = () => lobby(a.room, { l: (en) => en, button: (act, text) => `<button data-act="${act}">${text}</button>`, maps: ['A', 'B', 'C'], level: (x) => x });
+  (w.add('bob'), w.add('cat'));
+  await w.run(1);
+  assert.match(page(), /Someone has no colony yet.*data-act="roommode-22">Play two against two/s);
+  (a.room.set({ players: 22 }), await w.run(0.5));
+  assert.equal(a.room.guests.length, 0);
+  assert.doesNotMatch(page(), /no colony yet/);
 });
 
 test('an attack says who it is, to the person attacked, the attacker and the ally', async () => {

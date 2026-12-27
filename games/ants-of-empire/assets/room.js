@@ -6,7 +6,7 @@
 // There is no page in here either. index-….js draws the room and gives the functions that
 // are called when something happens (`view`).
 import { Shared, newBattle, SPEEDS } from './online.js';
-import { playing } from './field.js';
+import { playing, PAIRS } from './field.js';
 import { pack, unpack } from './save.js';
 
 const LEVELS = ['Easy', 'Normal', 'Hard', 'Brutal'];
@@ -157,6 +157,16 @@ export class Room {
   sit(team) {
     this.#away = undefined;
     this.host ? this.#sit(this.game.snapshot.self, team) : this.say(this.game.snapshot.host, { t: 'sit', team });
+  }
+  // Two against two: the host brings the person in colony `team` over to the other side. A bot
+  // makes room there. Without one, two people change places, but never the host.
+  swap(team) {
+    const t = this.table;
+    if (!this.host || t.phase !== 'lobby' || t.players !== 22 || !t.who[team]) return;
+    const there = ORDER[22].filter((i) => PAIRS[i] !== PAIRS[team]),
+      to = there.find((i) => !t.who[i]) ?? there.find((i) => t.who[i][0] !== this.game.snapshot.self);
+    [t.who[team], t.who[to]] = [t.who[to], t.who[team]];
+    this.#save(t);
   }
   start() {
     const t = this.table;
