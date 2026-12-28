@@ -1,6 +1,7 @@
 // The people at the table. Everybody is one file made in Blender (tools for that are not part of the game): skin, clothes, hat and hair on one set of bones, with faces that move.
 // They are stored sitting, hands on the table: with every bone at rest nobody has to do anything to sit well.
 import * as THREE from './three.js';
+import { unpack } from './unpack.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Q = () => new THREE.Quaternion(),
@@ -10,34 +11,51 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Z = V(0, 0, 1);
 
 // --- loading ---------------------------------------------------------------------------------
-const picture = (url, colour, aniso = 4) =>
-  new Promise((ok, no) => {
-    const t = new THREE.TextureLoader().load(url, () => ok(t), undefined, no);
-    t.flipY = false;
-    t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = aniso;
-  });
+// The browser opens the picture beside the game, not in the middle of it.
+export async function picture(url, colour, aniso = 4) {
+  let t;
+  if (typeof createImageBitmap === 'function') {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    const all = await r.blob();
+    t = new THREE.Texture(await createImageBitmap(all, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => createImageBitmap(all)));
+    t.needsUpdate = true;
+  } else t = await new THREE.TextureLoader().loadAsync(url);
+  t.flipY = false;
+  t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = aniso;
+  return t;
+}
+// Long work in small pieces: whoever plays meanwhile notices nothing.
+let since = 0;
+export const breathe = async () => {
+  if (performance.now() - since < 7) return;
+  await new Promise((ok) => setTimeout(ok));
+  since = performance.now();
+};
 
-export async function loadPerson(name, base = new URL('../folk/', import.meta.url).href) {
+// step: is called when one of the seven files has arrived.
+export async function loadPerson(name, base = new URL('../folk/', import.meta.url).href, step = () => {}) {
   const at = (x) => `${base}${name}${x}`,
     [raw, skin, skinN, cloth, clothN, hair, eye] = await Promise.all([
       fetch(at('.bin')).then((r) => {
         if (!r.ok) throw new Error(`${name}: ${r.status}`);
         return r.arrayBuffer();
-      }),
+      }).then(unpack),
       picture(at('_skin.webp'), true),
       picture(at('_skin_n.webp'), false),
       picture(at('_cloth.webp'), true),
       picture(at('_cloth_n.webp'), false),
       picture(at('_hair.webp'), true),
       picture(at('_eye.webp'), true),
-    ]),
+    ].map((p) => p.then((x) => (step(), x)))),
     len = new DataView(raw).getUint32(4, true),
     head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, len))),
     from = 8 + len,
     get = (T, [o, n]) => new T(raw, from + o, n),
     geos = {};
   for (const [g, h] of Object.entries(head.groups)) {
+    await breathe();
     const geo = new THREE.BufferGeometry(),
       n = h.n,
       p = get(Uint16Array, h.pos),
@@ -55,7 +73,7 @@ export async function loadPerson(name, base = new URL('../folk/', import.meta.ur
       geo.setAttribute('fur', new THREE.BufferAttribute(get(Uint8Array, h.fur), 1, true));
       geo.setAttribute('comb', new THREE.BufferAttribute(get(Int8Array, h.comb), 3, true));
     }
-    if (h.moves) moves(geo, h, get, g === 'skin');
+    if (h.moves) await moves(geo, h, get, g === 'skin');
     geo.boundingSphere = new THREE.Sphere(V(0, 0.9, 0.2), 1.3);
     geos[g] = geo;
     if (h.fur) geos.fur = coat(geo, get(Uint16Array, h.furry), h.furmax);
@@ -63,7 +81,7 @@ export async function loadPerson(name, base = new URL('../folk/', import.meta.ur
   return { name, head, geos, maps: { skin, skinN, cloth, clothN, hair, eye } };
 }
 // Fur: the skin once more, a few times, each time a little further out and with less hair left.
-const LAYERS = matchMedia('(pointer: coarse)').matches ? 7 : 14;
+const LAYERS = matchMedia('(pointer: coarse)').matches ? 6 : 9;
 let strands;
 function hairs() {   // where the hairs stand: height in red, how light each one is in green; the picture repeats without a seam
   if (strands) return strands;
@@ -96,27 +114,36 @@ function coat(skin, index, longest) {
   g.userData.longest = longest;
   return g;
 }
+// Light goes around hair, and it shines in bands across the way the hair lies.
+const downy = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+  'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+  `float bareNL = dot( geometryNormal, directLight.direction ), alongH = dot( normalize( vComb + 1e-4 ), normalize( directLight.direction + geometryViewDir ) );
+	reflectedLight.directDiffuse += ( saturate( ( bareNL + .4 ) / 1.96 ) * 1.25 * BRDF_Lambert( material.diffuseColor ) + saturate( bareNL + .3 ) * vLayer * pow( sqrt( max( 0., 1. - alongH * alongH ) ), 26. ) * ( material.diffuseColor * .22 + .012 ) ) * directLight.color;`,
+);
+if (!downy.includes('alongH')) console.warn('fur: three.js changed its light code');
 function furry(map, longest) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 1, envMapIntensity: 0.7, alphaToCoverage: true });
   m.onBeforeCompile = (s) => {
     s.uniforms.strands = { value: hairs() };
     s.uniforms.longest = { value: longest };
     s.uniforms.layers = m.userData.layers = { value: LAYERS };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shade, fur, layer; attribute vec3 comb; uniform float longest, layers; varying float vShade, vLayer, vFur;')
-      .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nfloat up_ = layer / layers; vShade = shade; vLayer = up_; vFur = fur * longest;\ntransformed += ( normal * up_ * ( 1. - .45 * up_ ) * .8 + comb * up_ * ( .35 + .55 * up_ ) ) * vFur;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D strands; varying float vShade, vLayer, vFur;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shade, fur, layer; attribute vec3 comb; uniform float longest, layers; varying float vShade, vLayer, vFur; varying vec3 vComb, vRest, vSide;')
+      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\nvComb = normalMatrix * ( skinMatrix * vec4( comb, 0. ) ).xyz;\n#else\nvComb = normalMatrix * comb;\n#endif')
+      .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nfloat up_ = layer / layers; vShade = shade; vLayer = up_; vFur = fur * longest; vRest = position; vSide = abs( normal );\ntransformed += ( normal * up_ * ( 1. - .45 * up_ ) * .8 + comb * up_ * ( .35 + .55 * up_ ) ) * vFur;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D strands; varying float vShade, vLayer, vFur; varying vec3 vComb, vRest, vSide;')
+      .replace('#include <lights_physical_pars_fragment>', downy)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        vec4 hair = texture2D( strands, vMapUv * 4. ); float up = vLayer * .96, w = max( fwidth( hair.r ), .04 );
-        diffuseColor.a = smoothstep( up - w * .5, up + w * .5, hair.r ) * step( .0008, vFur );
+        vec2 root = ( vSide.z > vSide.x && vSide.z > vSide.y ? vRest.xy : vSide.x > vSide.y ? vRest.zy : vRest.xz ) * 21.; vec4 hair = texture2D( strands, root ); float up = vLayer * .96, w = max( fwidth( hair.r ), .04 );
+        diffuseColor.a = smoothstep( up - w * .5, up + w * .5, hair.r * smoothstep( .0005, .0024, vFur ) );   // towards the edge of the fur the hairs get fewer
         if ( diffuseColor.a < .08 ) discard;
-        diffuseColor.rgb *= ( .52 + .62 * vLayer ) * ( .78 + .44 * hair.g );`)
-      .replace('#include <aomap_fragment>', 'float ao_ = mix( vShade, 1., .4 * vLayer ); reflectedLight.indirectDiffuse *= ao_; reflectedLight.indirectSpecular *= 0.; reflectedLight.directDiffuse *= mix( .5, 1., ao_ ); reflectedLight.directSpecular *= 0.;');
+        diffuseColor.rgb *= mix( 1., ( .52 + .62 * vLayer ) * ( .78 + .44 * hair.g ), smoothstep( .0006, .0035, vFur ) );   // where the fur ends it fades into the skin`)
+      .replace('#include <aomap_fragment>', 'float ao_ = mix( vShade, 1., .4 * vLayer ); reflectedLight.indirectDiffuse *= ao_; reflectedLight.indirectSpecular *= 0.; reflectedLight.directDiffuse *= mix( .5, 1., ao_ ); reflectedLight.directSpecular *= 0.; ' + EDGE + ' reflectedLight.directDiffuse += edge_ * vLayer * vec3( 1., .74, .46 ) * ( diffuseColor.rgb * 1.3 + .07 );');
   };
   m.customProgramCacheKey = () => 'kd-fur';
   return m;
 }
 // what every face movement does to the points, and to the way they catch the light
-function moves(geo, h, get, light) {
+async function moves(geo, h, get, light) {
   const n = h.n,
     pos = geo.attributes.position.array,
     idx = geo.index.array,
@@ -150,6 +177,7 @@ function moves(geo, h, get, light) {
     base = normals(pos);
   }
   for (const m of h.moves) {
+    await breathe();
     const d = new Float32Array(n * 3), id = get(Uint16Array, m.id), q = get(Int16Array, m.d);
     for (let i = 0; i < id.length; i++) for (let c = 0; c < 3; c++) d[id[i] * 3 + c] = (q[i * 3 + c] / 32767) * m.r;
     mp.push(new THREE.BufferAttribute(d, 3));
@@ -166,6 +194,8 @@ function moves(geo, h, get, light) {
   geo.morphTargetsRelative = true;
 }
 
+// The bright bar behind everybody shines around their edges, so nobody melts into the dark.
+const EDGE = 'float edge_ = pow( 1. - saturate( dot( normalize( vViewPosition ), normal ) ), 3. ) * smoothstep( -.55, .75, normal.y );';
 // --- surfaces ----------------------------------------------------------------------------------
 // Light goes a little way into skin and comes out red: the edge of the shadow is soft and warm.
 const inside = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
@@ -185,7 +215,8 @@ function shaded(mat, skin, extra) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shade, moist; varying float vShade, vMoist; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = shade; vMoist = moist; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vShade, vMoist; varying vec3 vRest;\n${extra?.pars ?? ''}`).replace('#include <map_fragment>', `#include <map_fragment>\n${extra?.colour ?? ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${extra?.rough ?? ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `float ao_ = vShade; reflectedLight.indirectDiffuse *= ao_; reflectedLight.indirectSpecular *= ao_; reflectedLight.directDiffuse *= mix( ${skin ? 'vec3( .62, .42, .36 )' : 'vec3( .6 )'}, vec3( 1. ), ao_ ); reflectedLight.directSpecular *= ao_;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `float ao_ = vShade; reflectedLight.indirectDiffuse *= ao_; reflectedLight.indirectSpecular *= ao_; reflectedLight.directDiffuse *= mix( ${skin ? 'vec3( .62, .42, .36 )' : 'vec3( .6 )'}, vec3( 1. ), ao_ ); reflectedLight.directSpecular *= ao_;
+      ${EDGE} reflectedLight.directDiffuse += edge_ * ao_ * vec3( 1., .74, .46 ) * ( diffuseColor.rgb * .8 + .05 );`);
     if (skin) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', inside);
   };
   mat.customProgramCacheKey = () => `kd-${skin}-${extra?.key ?? ''}`;
@@ -227,10 +258,14 @@ export class Person {
       }),
       cloth: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false, { key: 'cloth', rough: 'roughnessFactor = mix( roughnessFactor, .08, vMoist );' }),
       hat: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false),
-      hair: shaded(new THREE.MeshStandardMaterial({ map: maps.hair, color: 0xcfc4ba, roughness: 0.78, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true, envMapIntensity: 0.35 }), false),
+      hair: shaded(new THREE.MeshStandardMaterial({ map: maps.hair, color: 0xcfc4ba, roughness: 0.78, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true, envMapIntensity: 0.35 }), false, {
+        key: 'hair',   // thin hairs stay there from far away
+        colour: '{ vec2 px = vMapUv * vec2( textureSize( map, 0 ) ); vec2 dx = dFdx( px ), dy = dFdy( px ); diffuseColor.a = min( 1., diffuseColor.a * ( 1. + ( vMapUv.x < .5 ? .5 : .12 ) * max( 0., .5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) ) ) ) ); }',
+      }),
     };
     if (geos.fur) mats.fur = furry(maps.skin, geos.fur.userData.longest);
     this.mats = mats;
+    this.hairs = 1;
     this.mesh = {};
     for (const g of Object.keys(geos)) {
       const m = new THREE.SkinnedMesh(geos[g], mats[g]);
@@ -249,7 +284,11 @@ export class Person {
       const a = Math.acos(clamp(p.getZ(i) / r, -1, 1)) / (Math.PI / 2), b = Math.atan2(p.getY(i), p.getX(i)), q = Math.min(1, a) * 0.98;
       uv.setXY(i, 0.5 + 0.5 * q * Math.cos(b), 0.5 - 0.5 * q * Math.sin(b));
     }
-    const wetEye = new THREE.MeshStandardMaterial({ map: maps.eye, roughness: 0.07, envMapIntensity: 1.6 });
+    const wetEye = new THREE.MeshStandardMaterial({ map: maps.eye, roughness: 0.07, envMapIntensity: 1.6, emissive: 0xffffff, emissiveMap: maps.eye, emissiveIntensity: 0.16 });
+    // A lamp mirrors itself in every eye. That is what makes eyes look alive.
+    wetEye.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float glint = 1.15 * exp( ( dot( normal, normalize( vec3( -.30, .40, .86 ) ) ) - 1. ) * 300. ) + .3 * exp( ( dot( normal, normalize( vec3( .34, -.18, .92 ) ) ) - 1. ) * 500. ); outgoingLight += glint * vec3( 1., .93, .82 );\n#include <opaque_fragment>');
+    };
     this.eyes = head.eyes.at.map((a) => {
       const e = new THREE.Mesh(ball, wetEye);
       e.position.set(...a).sub(headAt);

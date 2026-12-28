@@ -11,6 +11,7 @@ export async function loadCards(url) {
   sheet.colorSpace = THREE.SRGBColorSpace;
   sheet.anisotropy = 8;
   geos = [0, 1, 2, 3, BACK].map(shape); // the last one has two backs: nobody knows it
+  return sheet;
 }
 // A card with round corners and a little bend. The front looks to +z.
 function shape(kind) {
@@ -38,13 +39,38 @@ function shape(kind) {
   g.computeVertexNormals();
   return g;
 }
-let paper;
+let paper, bright, frame, frames;
+// A frame around a card of mine: thin and gold when the card is true in this round, white when it is picked.
+function frameShape() {
+  const p = [], index = [], n = 6, r = 0.0058, a = [], m = 0.0034;
+  for (const [x, y, q] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= n; i++) { const t = ((q + i / n) * Math.PI) / 2; a.push([x * (W / 2 - r) + Math.cos(t) * r, y * (H / 2 - r) + Math.sin(t) * r, Math.cos(t), Math.sin(t)]); }
+  for (const [x, y, u, v] of a) p.push(x - u * 0.0006, y - v * 0.0006, 0.0022, x + u * m, y + v * m, 0.0016);
+  for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; index.push(i * 2, i * 2 + 1, j * 2 + 1, i * 2, j * 2 + 1, j * 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
+  g.setIndex(index);
+  return g;
+}
 export class Card extends THREE.Mesh {
   constructor(kind = BACK) {
     paper ??= new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.42, envMapIntensity: 0.5 });
     super(geos[kind], paper);
     this.kind = kind;
     this.castShadow = this.receiveShadow = true;
+  }
+  // My own cards and the open ones shine a little by themselves, so one can always read them.
+  light(yes) {
+    if (yes && !bright) ((bright = paper.clone()), (bright.emissiveMap = sheet), bright.emissive.set(0xffffff), (bright.emissiveIntensity = 0.34));
+    this.material = yes ? bright : paper;
+  }
+  // '' nothing, 'true' it is what the table asks for, 'pick' I have chosen it, 'lie' it was a lie
+  mark(how) {
+    if (how === (this.how ?? '')) return;
+    this.how = how;
+    frame ??= frameShape();
+    frames ??= Object.fromEntries(Object.entries({ true: 0xffb02e, pick: 0xffffff, lie: 0xff3a28 }).map(([k, c]) => [k, new THREE.MeshBasicMaterial({ color: c, toneMapped: false, side: THREE.DoubleSide })]));
+    if (!this.rim && how) this.add((this.rim = new THREE.Mesh(frame, frames[how])));
+    if (this.rim) ((this.rim.visible = !!how), how && (this.rim.material = frames[how]));
   }
   show(kind) {
     if (kind === this.kind) return;

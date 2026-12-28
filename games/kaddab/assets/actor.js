@@ -113,12 +113,16 @@ export class Actor {
   // The cards in the left hand: a number for the others, the kinds for me.
   hold(count, kinds = null) {
     while (this.cards.length < count) { const c = new Card(); this.cards.push(c); this.fan.add(c); c.userData = { lift: 0, want: 0, x: 0, fresh: 1 }; }
-    this.cards.forEach((c, i) => { c.visible = i < count; if (i < count) c.show(kinds?.[i] ?? BACK); });
+    this.cards.forEach((c, i) => { c.visible = i < count; if (i < count) (c.show(kinds?.[i] ?? BACK), c.light(!!kinds)); else c.mark(''); });
     this.held = count;
   }
   // where the middle of my card number i is in the room
   head(v = V()) {
     return this.man.bones[this.man.k.head].getWorldPosition(v);
+  }
+  // How big the cards in this hand are: in mine I have to read them.
+  get size() {
+    return this.own ? this.big ?? 1.3 : 1.2;
   }
   local(p) {
     return this.group.worldToLocal(p.clone());
@@ -127,6 +131,8 @@ export class Actor {
   tick(dt, time) {
     const { man, cur, s } = this, t = time + this.seed, h = this.hand;
     this.since += dt;
+    if (this.aside > 0) this.aside -= dt; // my hand makes room for the open cards
+    this.low = go(this.low ?? 0, this.aside > 0 || this.right === 'gun' ? 0.12 : this.sink ?? 0, 9, dt); // and it sinks while others play
     if (this.until && (this.until -= dt) <= 0) ((this.until = 0), (this.mood = this.then), (this.since = 0));
     if (this.rightUntil && (this.rightUntil -= dt) <= 0) ((this.rightUntil = this.rightNext === 'slam' ? 0.35 : 0), (this.right = this.rightNext ?? 'rest'), (this.rightNext = null), (this.aim = null));
     const m = MOODS[this.mood], dead = this.dead, want = { lean: 0, twist: 0, side: 0, shrug: 0, yaw: 0, pitch: 0, roll: 0, ...m.p };
@@ -188,7 +194,7 @@ export class Actor {
       if (m.shake && sg < 0 && this.right === 'rest') want.at.y += 0.07 * Math.max(0, Math.sin(t * 8.5));
       if (side === 'l' && this.held && !dead) {
         want = { ...FAN, at: FAN.at.clone().add(V(0.004 * wave, 0.004 * noise(t * 0.5, 5), 0)), rate: 11 };
-        if (this.own) ((want.curl = OWN), want.at.add(V(-0.02 - (this.narrow ?? 0), 0.032, -0.07))); // I have to see my cards: only the thumb is in front of them
+        if (this.own) this.#mineAt(want); // I have to see my cards: only the thumb is in front of them
         if (m.shake) want.at.y += 0.012 * Math.sin(t * 17);
       } else if (side === 'l' && dead) want = { ...POSES.fallen, at: V(0.3, 0.845, 0.56), finger: V(0.2, -0.1, 0.95), back: V(0.1, 0.98, 0.1) };
       else if (side === 'r' && this.right !== 'rest') want = this.#right(t);
@@ -203,6 +209,15 @@ export class Actor {
       a.pole.copy(c.pole).normalize();
       ((a.curl = c.curl), (a.thumb = c.thumb));
     }
+  }
+  // My own hand: a little higher, and it turns with my eyes.
+  #mineAt(want) {
+    want.curl = OWN; // I have to see my cards: only the thumb is in front of them
+    want.at.add(V(-0.02 - (this.narrow ?? 0), 0.032 + (this.high ?? 0) - (this.low ?? 0), -0.07));
+    const y = this.follow ?? 0;
+    if (Math.abs(y) < 0.002) return;
+    for (const k of ['at', 'finger', 'back', 'pole']) want[k] = want[k].clone().applyAxisAngle(Y, y);
+    want.rate = 30;
   }
   // The gun at the temple: the muzzle a finger's breadth from the head, wherever the head is just now.
   #right(t) {
@@ -241,15 +256,16 @@ export class Actor {
       const lean = this.own ? 0.2 : 0.12, f2 = front.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up, Math.sin(lean)), u2 = up.clone().multiplyScalar(Math.cos(lean)).addScaledVector(front, -Math.sin(lean)), side = u2.clone().cross(f2);
       fan.matrixAutoUpdate = false;
       fan.matrix.makeBasis(side, u2, f2).setPosition(P[k.hand_l].clone().addScaledVector(F, this.own ? 0.118 : 0.088).addScaledVector(front, this.own ? 0.031 : 0.032).addScaledVector(T, 0.012));
+      fan.matrix.scale(new THREE.Vector3().setScalar(this.size));
       fan.matrixWorldNeedsUpdate = true;
       const n = this.held, step = this.own ? 0.185 : 0.16, R = 0.2;
       this.cards.forEach((c, i) => {
         if (i >= n) return;
         const u = c.userData;
-        u.lift = go(u.lift, u.want, 18, dt);
+        u.lift = go(u.lift, u.want, u.want > 0.032 ? 40 : 18, dt);
         u.x = u.fresh ? ((u.fresh = 0), i - (n - 1) / 2) : go(u.x, i - (n - 1) / 2, 12, dt);
         const g = -u.x * step, r = R + u.lift;
-        c.position.set(-Math.sin(g) * r, Math.cos(g) * r - R + H * 0.5, 0.0011 * i);
+        c.position.set(-Math.sin(g) * r, Math.cos(g) * r - R + H * 0.5, 0.0026 * i);
         c.rotation.set(0, 0, g);
       });
     } else for (const c of this.cards) c.userData.fresh = 1;

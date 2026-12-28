@@ -1,9 +1,10 @@
 // The revolver: made in Blender from measurements, one for everybody at the table.
 import * as THREE from './three.js';
+import { unpack } from './unpack.js';
 
 let data = null;
 export async function loadGun(url) {
-  const raw = await (await fetch(url)).arrayBuffer(), n = new DataView(raw).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, n))), from = 8 + n;
+  const raw = await unpack(await (await fetch(url)).arrayBuffer()), n = new DataView(raw).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, n))), from = 8 + n;
   const get = (T, [o, c]) => new T(raw, from + o, c), parts = {};
   for (const [k, h] of Object.entries(head.parts)) {
     const g = new THREE.BufferGeometry();

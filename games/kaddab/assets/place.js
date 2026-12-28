@@ -3,7 +3,10 @@
 // table, the lamp, the chairs and the people in front of it are real, and take their light from it.
 import * as THREE from './three.js';
 
-export const EYE = new THREE.Vector3(0, 1.36, 0.88);
+// How big the table is. Everybody sits around it, so a bigger one also gives everybody more room.
+export const WIDE = 1.05, AWAY = WIDE - 0.6;
+// My eyes. I sit up straight: from here one sees the cards on the table and not only the faces.
+export const LOW_EYE = 1.4, EYE = new THREE.Vector3(0, 1.56, 0.88 + AWAY);
 const LON = 105, LOW = -58, HIGH = 42, D = Math.PI / 180;
 export const TOP = 0.78;
 const PLACE = {
@@ -31,7 +34,7 @@ function backdrop() {
     fragmentShader: 'uniform sampler2D map; uniform float dim, flick; uniform vec4 box; varying vec2 vUv; void main(){ vec3 c = texture2D( map, vUv ).rgb; float in_ = smoothstep( box.x - .012, box.x + .004, vUv.x ) * smoothstep( box.y + .012, box.y - .004, vUv.x ) * smoothstep( box.z - .02, box.z + .004, vUv.y ) * smoothstep( box.w + .02, box.w - .004, vUv.y ); gl_FragColor = linearToOutputTexel( vec4( c * dim * mix( 1., flick, in_ ), 1. ) ); }',
   });
   const s = new THREE.Mesh(g, m);
-  s.position.copy(EYE);
+  s.position.set(EYE.x, LOW_EYE, EYE.z); // painted from here
   s.renderOrder = -10;
   s.frustumCulled = false;
   return s;
@@ -89,29 +92,29 @@ export class Place {
     scene.background = new THREE.Color(0x070403);
     this.sky = backdrop();
     scene.add(this.sky);
-    const lamp = (this.lamp = new THREE.SpotLight(0xffdcb2, 10, 6, 1.06, 0.6, 2));
+    const lamp = (this.lamp = new THREE.SpotLight(0xffdcb2, 13, 7, 1.12, 0.6, 1.8));
     lamp.position.set(0, 1.92, 0);
     lamp.target.position.set(0, 0.7, 0);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(shadow, shadow);
     Object.assign(lamp.shadow.camera, { near: 0.15, far: 3.4 });
     ((lamp.shadow.bias = -0.0006), (lamp.shadow.normalBias = 0.006), (lamp.shadow.radius = 5));
-    this.up = new THREE.PointLight(0xffa86c, 0.4, 2.6, 1.6); // the lit table throws warm light back up into the faces
-    this.up.position.set(0, 0.92, 0);
+    this.up = new THREE.PointLight(0xffc793, 2.3, 3.4, 1.5); // the glow under the lamp: it shines into every face at the table
+    this.up.position.set(0, 1.46, 0);
     this.left = new THREE.PointLight(0xff3018, 2.4, 5, 1.7);
     this.left.position.set(-1.9, 1.75, -1.7);
     this.right = new THREE.PointLight(0x4fb4d8, 2.6, 5.5, 1.7);
     this.right.position.set(2.0, 1.7, -1.5);
     this.front = new THREE.PointLight(0xffc890, 0.9, 3.2, 1.8); // a little light from my side, or the faces are too dark
-    this.front.position.set(0, 1.75, 0.95);
+    this.front.position.set(0, 1.75, 0.95 + AWAY);
     this.air = new THREE.HemisphereLight(0x33415c, 0x4a2814, 0.85);
     scene.add(lamp, lamp.target, this.up, this.left, this.right, this.front, this.air);
 
     this.wood = new THREE.MeshStandardMaterial({ roughness: 0.42, envMapIntensity: 0.9 });
     const brass = new THREE.MeshStandardMaterial({ color: 0xb98a3c, metalness: 1, roughness: 0.3, envMapIntensity: 1.6 }), iron = new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: 0.5, metalness: 0.6 }),
-      top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.585, 0.045, 72), this.wood), rim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.012, 10, 90), brass), leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.72, 20), iron), foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.3, 0.05, 32), iron);
+      top = new THREE.Mesh(new THREE.CylinderGeometry(WIDE, WIDE - 0.015, 0.045, 96), this.wood), rim = new THREE.Mesh(new THREE.TorusGeometry(WIDE, 0.012, 10, 120), brass), leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.72, 20), iron), foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.3, 0.05, 32), iron);
     const uv = top.geometry.attributes.uv, at = top.geometry.attributes.position; // boards straight across the whole top
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / 1.24 + 0.5, at.getZ(i) / 1.24 + 0.5);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / (WIDE * 2 + 0.04) + 0.5, at.getZ(i) / (WIDE * 2 + 0.04) + 0.5);
     top.position.y = 0.7575;
     rim.position.y = 0.762;
     rim.rotation.x = Math.PI / 2;
@@ -121,13 +124,15 @@ export class Place {
     scene.add(top, rim, leg, foot);
     this.shade = new THREE.MeshStandardMaterial({ color: 0x173d2c, roughness: 0.35, side: THREE.DoubleSide, emissive: 0x3a1c08, emissiveIntensity: 0.5 });
     const cone = new THREE.Mesh(new THREE.LatheGeometry([[0.03, 0.21], [0.045, 0.17], [0.09, 0.13], [0.2, 0.03], [0.24, 0], [0.236, 0], [0.19, 0.03], [0.08, 0.12]].map(([a, b]) => new THREE.Vector2(a, b)), 48), this.shade), bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffdca0).multiplyScalar(3) })), cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 8), iron);
-    cone.position.y = 1.94;
-    bulb.position.y = 1.96;
-    cord.position.y = 2.74;
+    // a little above my eyes, or it hangs in front of the others
+    cone.position.y = 2.1;
+    bulb.position.y = 2.12;
+    cord.position.y = 2.9;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.86, 1.18, 48, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'varying float h; varying vec3 n, v; void main(){ h = uv.y; vec4 p = modelViewMatrix * vec4( position, 1. ); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
       fragmentShader: 'varying float h; varying vec3 n, v; void main(){ float e = pow( abs( dot( normalize( n ), normalize( v ) ) ), 2.2 ); gl_FragColor = vec4( vec3( 1., .68, .38 ) * .06 * e * h * h, 1. ); }' }));
-    beam.position.y = 1.37;
+    beam.scale.y = 1.13;
+    beam.position.y = 1.45;
     this.haze = smoke(14);
     scene.add(cone, bulb, cord, beam, this.haze);
     // glasses: whisky in the bar, tea in the coffee house
@@ -155,10 +160,21 @@ export class Place {
       this.chairs.push(c);
     }
   }
+  // The sharp picture of a place. Until it is here the small one stands behind the people.
+  sharp(name) {
+    return ((this.fine ??= {})[name] ??= Promise.all([this.load(name), new THREE.TextureLoader().loadAsync(`${this.base}${name}.webp`)]).then(([x, map]) => {
+      ((map.colorSpace = THREE.SRGBColorSpace), (map.generateMipmaps = false), (map.minFilter = THREE.LinearFilter));
+      this.renderer.initTexture(map);
+      const small = x.map;
+      x.map = map;
+      if (this.name === name) this.sky.material.uniforms.map.value = map;
+      small.dispose();
+    }).catch((e) => { delete this.fine[name]; throw e; }));
+  }
   // Loads a place. It stays in memory, so changing back and forth is quick.
   load(name) {
     return (this.ready[name] ??= (async () => {
-      const [map, wood, raw] = await Promise.all([new THREE.TextureLoader().loadAsync(`${this.base}${name}.webp`), new THREE.TextureLoader().loadAsync(`${this.base}${name}_table.webp`), fetch(`${this.base}${name}_light.bin`).then((r) => r.arrayBuffer())]);
+      const [map, wood, raw] = await Promise.all([new THREE.TextureLoader().loadAsync(`${this.base}${name}_s.webp`), new THREE.TextureLoader().loadAsync(`${this.base}${name}_table.webp`), fetch(`${this.base}${name}_light.bin`).then((r) => r.arrayBuffer())]);
       for (const t of [map, wood]) t.colorSpace = THREE.SRGBColorSpace;
       ((map.generateMipmaps = false), (map.minFilter = THREE.LinearFilter), (wood.anisotropy = 8));
       const w = 96, h = 48, b = new Uint8Array(raw), f = new Float32Array(w * h * 4);
@@ -203,7 +219,7 @@ export class Place {
       if (a === undefined) return;
       c.position.set(-Math.sin(a) * far, 0, Math.cos(a) * far);
       c.rotation.y = Math.PI - a;
-      const r = 0.47, b = a + (i ? 0.2 : 0.5);
+      const r = WIDE - 0.14, b = a + (i ? 0.17 : 0.42);
       for (const k of ['bar', 'ahwa']) this.glasses[k][i].position.set(-Math.sin(b) * r, TOP, Math.cos(b) * r);
     });
   }
@@ -215,7 +231,7 @@ export class Place {
     u.dim.value = 0.25 + 0.75 * this.dark;
     u.flick.value = (t % 7.3 < 0.5 && Math.sin(t * 61) > 0.1) || (t % 19 < 0.9 && Math.sin(t * 43) > 0.4) ? 0.35 : 1;
     this.lamp.intensity = 10 * swing;
-    for (const [l, k] of [[this.left, 2.4], [this.right, 1.1], [this.front, 0.9]]) l.intensity = k * (0.2 + 0.8 * this.dark);
+    for (const [l, k] of [[this.left, 0.9], [this.right, 1.0], [this.front, 1.15]]) l.intensity = k * (0.2 + 0.8 * this.dark);
     this.haze.tick(t);
   }
 }

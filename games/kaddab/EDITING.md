@@ -53,7 +53,8 @@ node tools/play.mjs --test kaddab
 | 1 to 5, or a click on a card | Picks a card |
 | Enter | Plays the cards |
 | Space or L | Liar! With the gun in the hand: pulls the trigger |
-| Mouse, or a finger on a phone | Turns the head. Friends see where you look |
+| Mouse | Only chooses cards. It never moves the view |
+| Pull at an empty place, with the mouse or a finger | Turns the head for a moment. Friends see where you look |
 
 ## On ONVO
 
@@ -83,3 +84,11 @@ The files to upload are then in `onvo/upload/`, with `index.html` at the top. Th
 - The revolver is never spun again: after three empty pulls the bullet is one of three.
 - `ONLY_ROOMS` (set before `main.js` runs) takes away playing alone, for a copy that is only online.
 - `CREDITS.md` and the names in the menu have to stay.
+
+## Files that load fast
+
+People and the gun are pressed together; `assets/unpack.js` opens them again. The first page only waits for the code, the letters and a small picture of the place (`places/*_s.webp`). Everybody else arrives while you look at it (`bring()` in `assets/main.js`).
+
+How big the table is: `WIDE` in `assets/place.js`. The chairs, the glasses and your own eyes move with it. How high your eyes are: `EYE` in the same file.
+
+The view turns by itself to whoever plays, shouts or holds the gun. `gaze()` in `assets/stage.js` says at whom and how close, `#goal` how far it turns, and `assets/acts.js` and `mood()` in `assets/main.js` say when. Where the cards lie on the table (one pile, the newest cards fanned on top): `PILE` in `assets/stage.js`. In the first round of a game the card of the round stands behind the pile: `ASKED` and `ASKED_SIZE`. In later rounds it is shown for a moment while the cards are dealt, and then a small text stays there: `asked()` in `assets/hud.js`. A card bends a little, so it has to lie some millimetres above the wood or its middle disappears.

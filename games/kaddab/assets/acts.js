@@ -50,7 +50,7 @@ export class Acts {
   }
   #calm() {
     const st = this.stage;
-    ((st.dark = 1), (st.focus = null));
+    ((st.dark = 1), st.gaze(null));
     this.sound.hush(false);
     for (const p of st.people) if (!p.dead) (p.do('rest'), (p.gun.cock = p.gun.squeeze = 0));
   }
@@ -61,6 +61,9 @@ export class Acts {
       [0, () => {
         this.#calm();
         this.hud.verdict(null);
+        this.hud.claimed(null);
+        this.hud.asked(null);
+        st.ask(null);
         this.sound.shuffle(0.45);
         st.deal(e.counts, mine());
         for (const p of st.people) if (!p.dead && p.mood !== 'relief') p.feel('calm');
@@ -68,13 +71,16 @@ export class Acts {
         this.seen(e);
       }],
       [330, () => this.sound.toss(5)],
-      [620, () => (this.hud.sign(e.kind), this.sound.pop(0.9))],
+      // The card of this round: big in front of everybody. In the first round it stands on the table then, later its name is written there.
+      [560, () => (st.ask(e.kind, 'show'), this.hud.sign(e.kind), this.sound.pop(0.9))],
+      [1420, () => (e.round > 1 ? (st.ask(e.kind, 'away'), this.hud.asked(e.kind)) : st.ask(e.kind, 'stand'))],
     ];
   }
   play(e, { left, done }) {
     const st = this.stage, p = st.people[e.p], k = e.k;
     return [
       [0, () => {
+        st.gaze(e.p || null, 0.45);
         if (!done) st.lay(e.p, k, left);
         this.sound.toss(k);
         this.hud.said(e.p, k);
@@ -85,13 +91,16 @@ export class Acts {
         if (e.p) this.voice(e.p, 'mumble');
       }],
       [420, () => this.seen(e)],
+      [470, () => st.gaze(null)],
     ];
   }
   call(e) {
     const st = this.stage, by = st.people[e.by], of = st.people[e.of], kinds = e.cards.map(kindOf), n = kinds.length, done = CALL + (n - 1) * FLIP + VERDICT, loser = e.lie ? e.of : e.by;
     const marks = [
       [0, () => {
-        st.focus = e.by || null;
+        // Whoever shouts. When it is me: whoever I shout at.
+        st.gaze(e.by || e.of, 0.85);
+        this.hud.called(e.by, e.of);
         by.feel('shout', 0.9, 'angry');
         by.do('point', 1.5, of.head());
         this.#look(of.head(), e.of);
@@ -100,10 +109,10 @@ export class Acts {
         this.voice(e.by, 'shout');
         this.sound.slam(0.8);
         st.shake = Math.max(st.shake, 0.5);
-        this.hud.say(e.by, this.hud.words('check'), 'red');
+        this.hud.say(e.by, this.hud.words('check'), 'red', 0.8);
         for (const i of this.#others(e.by, e.of)) st.people[i].feel('shock', 1.1);
       }],
-      [CALL - 160, () => (st.focus = 'cards')],
+      [CALL - 160, () => st.gaze('cards')],
       [done, () => {
         this.hud.verdict(e.lie ? 'lie' : 'true', loser);
         this.sound.reveal(!e.lie, 0);
@@ -121,13 +130,13 @@ export class Acts {
         this.raise(loser);
       }],
     ];
-    kinds.forEach((k, i) => marks.push([CALL + i * FLIP, () => (st.flip(i, k), this.sound.pick(fits(e.cards[i], e.kind)))]));
+    kinds.forEach((k, i) => marks.push([CALL + i * FLIP, () => (st.flip(i, k, fits(e.cards[i], e.kind)), this.sound.pick(fits(e.cards[i], e.kind)))]));
     return marks;
   }
   // The gun goes up. Also used when the page opens in the middle of it.
   raise(p) {
     const st = this.stage, x = st.people[p];
-    ((st.focus = p), (st.dark = 0.32));
+    (st.gaze(p, p ? 1 : 0.45), (st.dark = 0.32));
     this.sound.hush(true);
     this.sound.cock();
     x.feel('scared');
@@ -141,7 +150,7 @@ export class Acts {
   }
   pull(e) {
     const st = this.stage, p = st.people[e.p], h = HOLD;
-    const marks = [[0, () => ((p.gun.squeeze = 1), p.feel('brace'), (st.focus = e.p), (st.dark = 0.2), this.hud.trigger(false))]];
+    const marks = [[0, () => ((p.gun.squeeze = 1), p.feel('brace'), st.gaze(e.p, e.p ? 1 : 0.6), (st.dark = 0.2), this.hud.trigger(false))]];
     if (e.bang)
       marks.push(
         [h, () => {
@@ -190,7 +199,9 @@ export class Acts {
     const st = this.stage, p = st.people[e.p];
     return [[0, () => {
       this.#calm();
-      st.focus = e.p || null;
+      st.gaze(e.p || null, 0.7);
+      st.ask(null);
+      this.hud.asked(null);
       this.seen(e);
       p.feel('laugh');
       p.hold(0);

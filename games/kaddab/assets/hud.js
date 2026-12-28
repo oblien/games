@@ -3,7 +3,7 @@
 // pressed (`on`). My cards are real cards in my hand: stage.js draws them.
 import { CROWD, PLACES_ } from './crowd.js';
 import { PLACES } from './rules.js';
-import { LANGS, claim, kindMany, lang, raw, spoken, t } from './words.js';
+import { LANGS, claim, lang, raw, spoken, t } from './words.js';
 
 function el(tag, props = {}, ...kids) {
   const node = document.createElement(tag);
@@ -35,6 +35,8 @@ const drum = () => {
   s.className = 'drum';
   return s;
 };
+// Small pictures of a card: k times the same one.
+const minis = (k, kind) => el('span', { className: 'minis', dir: 'ltr' }, ...Array.from({ length: k }, () => el('i', { className: 'mini', style: `--k:${kind}` })));
 const face = (look) => el('span', { className: 'face', style: `--l:${look}` });
 const SIGNS = [['laugh', '😂'], ['slam', '👊'], ['point', '👉'], ['nod', '🙂']];
 
@@ -56,11 +58,15 @@ export class Hud {
     this.menuButton = el('button', { className: 'round', on: () => this.open('menu') }, icon('menu'));
     this.soundButton = el('button', { className: 'round', on: () => on.sound() }, icon('sound'));
     this.top = el('div', { className: 'top' }, this.menuButton, this.soundButton);
-    // In the room: names, the card everybody has to play, the verdict
+    // In the room: names, the verdict. The card everybody has to play stands on the table in the first round (stage.js, ask()). After that its name is written there, for whoever forgets.
+    this.askedText = el('span');
+    this.askedKind = el('b', { dir: 'auto' });
+    this.askedNode = el('div', { className: 'reminder', role: 'status', hidden: true }, this.askedText, this.askedKind);
     this.world = el('div', { className: 'world' });
-    this.askSmall = el('small');
-    this.askBig = el('b');
-    this.asked = el('div', { className: 'asked', hidden: true }, el('span', { className: 'mini' }), el('div', {}, this.askSmall, this.askBig));
+    // What the newest cards on the table are supposed to be, right where they lie
+    this.claimText = el('b', { dir: 'auto' });
+    this.claimCards = el('span');
+    this.claim = el('div', { className: 'claimed', role: 'status', hidden: true }, this.claimText, this.claimCards);
     this.shoutBig = el('b');
     this.shoutSmall = el('span');
     this.shout = el('div', { className: 'shout', role: 'status', hidden: true }, this.shoutBig, this.shoutSmall);
@@ -76,7 +82,7 @@ export class Hud {
     this.gunText = el('b');
     this.gunInfo = el('small');
     this.gunButton = el('button', { className: 'trigger', hidden: true, on: () => on.pull() }, el('i', { className: 'ring' }), el('span', {}, this.gunText, this.gunInfo));
-    this.signs = el('div', { className: 'signs', role: 'group' }, ...SIGNS.map(([what, sign]) => el('button', { 'data-sign': what, on: () => on.sign(what) }, sign)));
+    this.signs = el('div', { className: 'signs', role: 'group' }, ...SIGNS.map(([what, sign]) => el('button', { 'data-sign': what, on: () => (set(this.signs, 'open', false), on.sign(what)) }, sign)), el('button', { className: 'more', 'aria-expanded': 'false', on: () => set(this.signs, 'open', !this.signs.classList.contains('open')) }, '😜'));
     this.acts = el('div', { className: 'acts' }, this.playButton, this.liarButton);
     this.dock = el('div', { className: 'dock' }, this.mine.node, this.prompt, this.acts, this.gunButton);
     this.flashBox = el('div', { className: 'flash' });
@@ -84,6 +90,9 @@ export class Hud {
     this.nightSmall = el('span');
     this.night = el('div', { className: 'night', hidden: true }, this.nightBig, this.nightSmall);
     this.toastBox = el('div', { className: 'toasts', role: 'status' });
+    // Who is still on the way: a line that fills up.
+    this.lateText = el('span');
+    this.late = el('div', { className: 'late', role: 'status', hidden: true }, this.lateText, el('i'));
     this.trouble = el('div', { className: 'trouble', role: 'status' });
     // Home
     this.logo = el('h1');
@@ -120,7 +129,7 @@ export class Hud {
     // Menu and rules
     this.sheetBox = el('div', { className: 'sheet' });
     this.sheet = el('div', { className: 'cover', on: (e) => e.target === this.sheet && this.close() }, this.sheetBox);
-    r.append(this.world, this.asked, this.shout, this.dock, this.signs, this.flashBox, this.night, this.home, this.room, this.over, this.top, this.trouble, this.toastBox, this.sheet);
+    r.append(this.askedNode, this.claim, this.world, this.shout, this.dock, this.signs, this.flashBox, this.night, this.home, this.room, this.over, this.top, this.trouble, this.toastBox, this.late, this.sheet);
     for (const x of [this.home, this.room, this.over, this.sheet, this.trouble, this.top, this.dock, this.signs]) x.hidden = true;
     addEventListener('keydown', (e) => this.#key(e));
     // After a click the keys belong to the game again, not to the button that was clicked.
@@ -168,11 +177,12 @@ export class Hud {
     const r = document.documentElement;
     ((r.lang = lang), (this.root.dir = lang === 'ar' ? 'rtl' : 'ltr'));
     document.title = t('title');
-    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.liarText, 'check'], [this.askSmall, 'asks'], [this.gunText, 'trigger']]) put(node, t(key));
+    if (this.askedOf != null) this.asked(this.askedOf);
+    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.liarText, 'check'], [this.gunText, 'trigger']]) put(node, t(key));
     for (const x of [this.whereHome, this.whereRoom]) (put(x.label, t('where')), x.buttons.forEach((b, i) => put(b.firstChild, raw('places')[PLACES_[i]])));
     for (const x of [this.faceHome, this.faceRoom]) (put(x.label, t('face')), x.buttons.forEach((b, i) => b.setAttribute('aria-label', raw('names')[i])));
     for (const b of r.querySelectorAll('.langs button')) (set(b, 'on', b.dataset.lang === lang), b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    for (const b of this.signs.children) ((b.title = raw('signs')[b.dataset.sign]), b.setAttribute('aria-label', b.title));
+    for (const b of this.signs.children) ((b.title = raw('signs')[b.dataset.sign ?? 'more']), b.setAttribute('aria-label', b.title));
     this.menuButton.setAttribute('aria-label', t('menu'));
     this.nameBox.placeholder = t('name');
     this.roomSign = '';
@@ -193,7 +203,7 @@ export class Hud {
     hide(this.signs, !game);
     hide(this.world, !game);
     hide(this.top, name === '');
-    if (!game) (hide(this.asked, true), hide(this.shout, true), this.black(false));
+    if (!game) (this.claimed(null), this.asked(null), hide(this.shout, true), this.black(false));
     this.root.dataset.page = name;
   }
   // The middle of what the panel leaves free, in px away from the middle of the screen.
@@ -234,8 +244,6 @@ export class Hud {
       if (p.ring !== ring) p.node.style.setProperty('--left', (p.ring = ring));
       set(p.node, 'hurry', x.turn && m.think !== null && m.think < 0.27);
     });
-    hide(this.asked, m.kind === null);
-    if (m.kind !== null) (put(this.askBig, kindMany(m.kind)), this.asked.style.setProperty('--k', m.kind));
     put(this.prompt, m.prompt);
     set(this.prompt, 'now', m.canPlay || m.canCall);
     const armed = !!m.gun;
@@ -262,26 +270,49 @@ export class Hud {
   follow(stage) {
     if (this.now !== 'game') return;
     const w = innerWidth, h = innerHeight, strip = w < h * 0.95;
-    if (this.strip !== strip) (set(this.root, 'strip', (this.strip = strip)), this.plates.forEach((p) => ((p.node.style.transform = ''), (p.x = null))));
+    if (this.strip !== strip) (set(this.root, 'strip', (this.strip = strip)), this.plates.forEach((p) => ((p.node.style.translate = ''), (p.x = null))));
     if (!strip)
       this.plates.forEach((p, i) => {
         if (p.node.hidden || !stage.people[i + 1]) return;
-        const at = stage.above(i + 1, 0.3), half = (p.wide ||= p.node.offsetWidth) / 2, tall = (p.tall ||= p.node.offsetHeight), show = !!at && at[0] > -half * 1.5 && at[0] < w + half * 1.5;
+        const at = stage.above(i + 1, 0.3), half = (p.wide ||= p.node.offsetWidth) / 2, tall = (p.tall ||= p.node.offsetHeight), show = !!at;
         set(p.node, 'off', !show);
         if (!show) return;
-        const signs = h < 480 ? 58 : 8, rtl = this.root.dir === 'rtl', x = Math.round(Math.min(w - half - (rtl ? 8 : signs), Math.max(half + (rtl ? signs : 8), at[0])) * 2) / 2, corner = x - half < 200 || x + half > w - 118, y = Math.round(Math.max(this.insets.top + tall + (corner ? 78 : 10), Math.min(h * 0.62, at[1])) * 2) / 2;
-        if (p.x !== x || p.y !== y) p.node.style.transform = `translate(${(p.x = x)}px, ${(p.y = y)}px) translate(-50%, -100%)`;
+        const low = h < 480, rtl = this.root.dir === 'rtl', signs = low && at[1] < this.insets.top + tall + 62 ? 120 : low || Math.abs(at[1] - h / 2) < 150 ? 66 : 14;   // on a sideways phone a name moves next to the round buttons, not down over the face
+        const x = Math.round(Math.min(w - half - (rtl ? 8 : signs), Math.max(half + (rtl ? signs : 8), at[0])) * 2) / 2, corner = rtl ? x - half < 118 : x + half > w - 118, y = Math.round(Math.max(this.insets.top + tall + (corner ? 62 : 10), Math.min(h * 0.62, at[1])) * 2) / 2;
+        if (p.x !== x || p.y !== y) p.node.style.translate = `calc(${(p.x = x)}px - 50%) calc(${(p.y = y)}px - 100%)`;
         if (p.said.hidden) return;
-        // What they say stays on the screen, and beside the asked card and the round buttons.
-        const wide = (p.saidWide ||= p.said.offsetWidth) / 2, high = y - tall - 44 < this.insets.top + 78, from = high ? (rtl ? 118 : 186) : 8, to = w - (high ? (rtl ? 186 : 118) : 8);
+        // What they say stays on the screen, and beside the round buttons.
+        const wide = (p.saidWide ||= p.said.offsetWidth) / 2, high = y - tall - 44 < this.insets.top + 62, from = high && rtl ? 118 : 8, to = w - (high && !rtl ? 118 : 8);
         const dx = Math.round(x - wide < from ? from - x + wide : Math.min(0, to - x - wide));
         if (p.dx !== dx) p.said.style.setProperty('--dx', (p.dx = dx) + 'px');
       });
+    this.#beside(stage, w, h);
+    this.#remind(stage, w);
     const now = performance.now();
     for (const p of [this.mine, ...this.plates]) if (p.until < now && !p.said.hidden) hide(p.said, true);
     if (this.shoutOff < now) hide(this.shout, true);
   }
+  // The claim stands beside the cards it is about: on their right, or on their left when there is no room.
+  #beside(stage, w) {
+    const c = this.claim;
+    if (c.hidden) return;
+    const at = stage.claimAt();
+    if (!at) return;
+    const wide = (c.wide ||= c.offsetWidth), right = at[1] + 8 + wide < w - 6, x = Math.round(Math.max(6, right ? at[1] + 8 : Math.min(at[0] - 8, w - 6) - wide) * 2) / 2, y = Math.round(at[2] * 2) / 2;
+    if (c.at !== x + ' ' + y) ((c.at = x + ' ' + y), (c.style.translate = `${x}px calc(${y}px - 62%)`));
+  }
+  // “This round: KINGS”, in the middle of the table.
+  #remind(stage, w) {
+    const c = this.askedNode;
+    if (c.hidden) return;
+    const at = stage.askedAt();
+    set(c, 'off', !at);
+    if (!at) return;
+    const half = (c.wide ||= c.offsetWidth) / 2, x = Math.round(Math.max(half + 6, Math.min(w - half - 6, at[0])) * 2) / 2, y = Math.round(at[1] * 2) / 2;
+    if (c.at !== x + ' ' + y) ((c.at = x + ' ' + y), (c.style.translate = `calc(${x}px - 50%) calc(${y}px - 104%)`));
+  }
   sized() {
+    this.claim.wide = this.askedNode.wide = 0;
     for (const p of this.plates) p.wide = p.tall = p.saidWide = 0;
   }
 
@@ -301,12 +332,45 @@ export class Hud {
     b.said.offsetWidth;
     b.said.style.animation = '';
   }
-  // “Two Kings” stays over the player as long as somebody can call it.
+  // Somebody puts cards down and says what they are.
   said(p, k) {
     for (const x of [this.mine, ...this.plates]) if (x.said.classList.contains('claim')) hide(x.said, true);
-    this.say(p, claim(k, this.model.kind ?? 0), 'claim', 1e6);
+    const kind = this.model.kind ?? 0;
+    this.say(p, claim(k, kind) + '!', 'claim', 1.7);
+    (p ? this.plates[p - 1] : this.mine).said.prepend(minis(k, kind));
+    this.claimed(p, k, kind);
+  }
+  // “Pasha: 2 × King” lies beside the cards until somebody calls it or plays on top of it.
+  claimed(p, k, kind) {
+    if (p === null) return hide(this.claim, true);
+    put(this.claimText, p || this.model.watching ? t('says', { name: this.#name(p) }) : t('saysMe'));
+    this.claimCards.replaceChildren(minis(k, kind), el('b', {}, claim(k, kind)));
+    hide(this.claim, false);
+    again(this.claim, 'new');
+    ((this.claim.at = null), (this.claim.wide = 0));
+  }
+  // Which card everybody has to play, as a small text on the table. null: no text.
+  asked(kind) {
+    this.askedOf = kind;
+    if (kind === null) return hide(this.askedNode, true);
+    (put(this.askedText, t('round')), put(this.askedKind, raw('kinds')[kind]));
+    ((this.askedNode.at = null), (this.askedNode.wide = 0));
+    hide(this.askedNode, false);
+    again(this.askedNode, 'new');
+  }
+  // Somebody shouts “Liar!”: who, and at whom.
+  called(by, of) {
+    const me = this.model.watching ? -1 : 0;
+    this.claimed(null);
+    this.#big('call', t('check'), by === me ? t('callMe', { name: this.#name(of) }) : of === me ? t('calledMe', { by: this.#name(by) }) : t('callInfo', { by: this.#name(by), name: this.#name(of) }), 720);
+  }
+  // It is my turn.
+  turn(small) {
+    this.#big('turn', t('turnBig'), small, 1100);
   }
   silence() {
+    this.claimed(null);
+    this.asked(null);
     for (const p of [this.mine, ...this.plates]) hide(p.said, true);
     this.verdict(null);
     this.black(false);
@@ -320,8 +384,7 @@ export class Hud {
   }
   // A new round: everybody plays Kings.
   sign(kind) {
-    this.#big('round', raw('kinds')[kind], t('asks'), 1100);
-    again(this.asked, 'new');
+    this.#big('asks', raw('kinds')[kind], t('asks'), 1050);
   }
   // what: 'lie', 'true' or null.
   verdict(what, loser) {
@@ -336,6 +399,14 @@ export class Hud {
   }
   flash() {
     again(this.flashBox, 'on');
+  }
+  // k: 0 to 1, or null when everybody is here. waits: a game waits for them.
+  coming(k, waits) {
+    hide(this.late, k === null);
+    if (k === null) return;
+    set(this.late, 'waits', waits);
+    put(this.lateText, t('loadPeople'));
+    this.late.style.setProperty('--far', Math.max(0.04, k).toFixed(3));
   }
   toast(text, time = 2600) {
     if (this.toastBox.lastChild?.textContent === text) this.toastBox.lastChild.remove();
