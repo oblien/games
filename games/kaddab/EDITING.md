@@ -1,6 +1,6 @@
 # Editing Kaddab
 
-A bluffing card game for two to four players in a Cairo street café. Play cards face down, say a number, and lie when you must. Friends play together online. Whoever plays alone gets bots.
+A bluffing card game for two to four players, seen from your own chair in a bar or an Egyptian coffee house. Everybody has five cards and a revolver. Put cards face down and lie when you must. Whoever is caught, or calls somebody a liar who is not, pulls the trigger. The last one sitting wins. It is a joke: whoever is out sees stars, and there is no blood. Friends play together online. Whoever plays alone gets bots.
 
 ## Run it
 
@@ -28,21 +28,32 @@ node tools/play.mjs --test kaddab
 
 | File | What it holds |
 | --- | --- |
-| `assets/words.js` | **All texts**, English and Egyptian Arabic, and the names of the people |
-| `assets/rules.js` | **The rules**: dealing, playing, passing, checking, winning |
-| `assets/bots.js` | **How often the bots lie and check** |
-| `assets/timing.js` | **How long everything takes**: the jokes, turning the cards, and the time to call somebody a liar |
-| `assets/acts.js` | **The twelve jokes** when somebody is caught |
-| `assets/people.js`, `figures.js`, `flesh.js` | The eight people: looks, clothes, movement, skin |
-| `assets/people.bin` | Their shapes. Made in Blender, so it cannot be edited by hand |
-| `assets/cafe.js`, `crowd.js` | The street, the table, the people walking by, the cat |
-| `assets/cards.js`, `courts.webp` | The 52 cards |
-| `assets/stage.js`, `effects.js` | Camera, light, photos, confetti, and the graphics level for slow devices |
-| `assets/hud.js`, `style.css` | Buttons, name plates, my cards, all pages |
+| `assets/words.js` | **All texts**, English and Egyptian Arabic, the names of the people and what they shout |
+| `assets/rules.js` | **The rules**: 20 cards, dealing, playing, calling, the revolver, winning |
+| `assets/bots.js` | **How often the bots lie and call** |
+| `assets/timing.js` | **How long everything takes** |
+| `assets/crowd.js` | Who can sit at the table, and who sits down first in which place |
+| `assets/acts.js` | **The scenes**: what everybody sees when cards are dealt or played, at "Liar!", and with the gun |
+| `assets/actor.js` | One person: moods, hands, cards in the hand, the gun at the head |
+| `assets/folk.js`, `human.js` | Skin, fur, cloth, eyes and bones, and how people breathe and laugh |
+| `assets/stage.js` | My chair, the camera, the cards on the table, sharpness for slow devices |
+| `assets/place.js` | The bar and the coffee house: light, smoke, table, chairs, glasses |
+| `assets/cards.js`, `gun.js`, `fx.js` | The cards, the revolver, the flash with smoke and stars |
+| `assets/hud.js`, `style.css` | Buttons, names over the heads, what people say, all pages |
 | `assets/sound.js` | All sounds and the music. They are made by code, there are no sound files |
 | `assets/table.js`, `net.js`, `watch.js` | The referee, the messages between devices, and what each device has shown so far |
+| `folk/`, `places/` | The people, the two rooms, the cards and the revolver. Made in Blender, so they cannot be edited by hand |
 | `onvo/pretend.mjs` | A pretend ONVO, to try rooms on one computer |
 | `onvo/build.mjs`, `onvo.json` | The version for ONVO, online only and without bots, and its texts for the Store |
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| 1 to 5, or a click on a card | Picks a card |
+| Enter | Plays the cards |
+| Space or L | Liar! With the gun in the hand: pulls the trigger |
+| Mouse, or a finger on a phone | Turns the head. Friends see where you look |
 
 ## On ONVO
 
@@ -57,18 +68,18 @@ The files to upload are then in `onvo/upload/`, with `index.html` at the top. Th
 
 | What happens in a room | What the game does |
 | --- | --- |
-| Somebody leaves | The others play on. The chair stays free and is passed over |
-| The same person comes back | They get their chair and their cards back |
-| Somebody new comes | They take the free chair with its cards |
-| Everybody else has left | The last person waits 40 seconds and is then back at the table |
-| Somebody does nothing on their turn | After 20 seconds the referee moves for them |
+| Somebody leaves | Their cards are gone for this round, and the others play on |
+| They come back within 40 seconds | They keep their chair and their revolver |
+| They stay away longer | They are out |
+| Somebody new comes in the middle | They watch, and play in the next game |
+| Everybody else has left | The last person wins after 40 seconds |
+| Somebody does nothing on their turn | After 25 seconds the referee plays for them |
+| Somebody does not pull the trigger | After 6 seconds it goes off by itself |
 
 ## Good to know
 
-- The game never waits for a joke. A scene in `acts.js` holds the game only for a moment, and the fun goes on behind the next turn (`#after`). The next scene cuts it off. After "Liar!" the next move is possible in about a second and a half, and a test watches over that.
-- The cards of a check turn over in the page itself (`hud.js`, `verdict`), so everybody can read them.
-- One device is the referee and knows all hands. The others get only their own cards.
-- Bots play only when somebody plays alone. In a room there are only people: a chair that somebody leaves stays free until they come back or somebody new sits down.
+- One device is the referee and knows all hands and where the bullets are. The others get only their own cards. The state that everybody can read never holds a hand or a bullet, and a test watches over that.
+- A place is one picture all round, painted from exactly the point of my eyes. So the camera may turn, but not move.
+- The revolver is never spun again: after three empty pulls the bullet is one of three.
 - `ONLY_ROOMS` (set before `main.js` runs) takes away playing alone, for a copy that is only online.
-- The first second of the first game can stop for a moment on a slow laptop.
-- `CREDITS.md` and the names under How to play have to stay.
+- `CREDITS.md` and the names in the menu have to stay.

@@ -9,14 +9,11 @@ import { Acts } from './acts.js';
 import { Hud } from './hud.js';
 import { Sound } from './sound.js';
 import { Room, Solo } from './net.js';
-import { CROWD, LOOKS } from './crowd.js';
-import { loadCards } from './cards.js';
-import { loadFigures } from './figures.js';
-import { prepare } from './people.js';
+import { FIRST, LOOKS, PLACES_ } from './crowd.js';
+import { MOST, PLACES, fits, kindOf } from './rules.js';
 import { cleanName, present } from './table.js';
-import { CHANCE, CHANCE_ROOM, LAST } from './timing.js';
 import { before, follow, from } from './watch.js';
-import { cardCount, lang, nameOf, rankName, raw, setLang, spoken, t } from './words.js';
+import { kindMany, lang, nameOf, raw, setLang, spoken, t } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 // The copy for ONVO is only for friends: no bots, and every person has the name from ONVO.
@@ -25,19 +22,20 @@ const ROOMS = globalThis.ONLY_ROOMS === true;
 
 /* ---- What this player likes. ONVO's storage, or the browser's own ---- */
 
-const likes = { name: '', look: Math.floor(Math.random() * LOOKS), players: 4, lang: '', sound: true, music: true, quality: 'auto', seen: false };
+const KEY = 'kaddab-night';
+const likes = { name: '', look: Math.floor(Math.random() * 4), place: PLACES_[0], players: 4, lang: '', sound: true, music: true, quality: 'auto', seen: false };
 let onvo = null, revision, likesTimer = 0, likesKnown = false;
 const local = {
   get() {
     try {
-      return JSON.parse(localStorage.getItem('kaddab') ?? 'null');
+      return JSON.parse(localStorage.getItem(KEY) ?? 'null');
     } catch {
       return null;
     }
   },
   set(x) {
     try {
-      localStorage.setItem('kaddab', JSON.stringify(x));
+      localStorage.setItem(KEY, JSON.stringify(x));
     } catch {
       // A page without storage: the likes hold until it is closed.
     }
@@ -47,10 +45,10 @@ function take(x) {
   if (!x || typeof x !== 'object') return;
   if (typeof x.name === 'string') likes.name = cleanName(x.name);
   if (Number.isInteger(x.look) && x.look >= 0 && x.look < LOOKS) likes.look = x.look;
+  if (PLACES_.includes(x.place)) likes.place = x.place;
   if ([2, 3, 4].includes(x.players)) likes.players = x.players;
   if (['en', 'ar'].includes(x.lang)) likes.lang = x.lang;
-  if (['auto', 'high', 'balanced', 'low'].includes(x.quality)) likes.quality = x.quality;
-  if (x.pace && typeof x.pace === 'object') likes.pace = { ratio: +x.pace.ratio, shadows: x.pace.shadows !== false };
+  if (['auto', 'high', 'low'].includes(x.quality)) likes.quality = x.quality;
   for (const k of ['sound', 'music', 'seen']) if (typeof x[k] === 'boolean') likes[k] = x[k];
 }
 function remember() {
@@ -59,8 +57,8 @@ function remember() {
     local.set(likes);
     if (!onvo?.storage) return;
     try {
-      if (revision === undefined) revision = (await onvo.storage.get('likes'))?.revision ?? null;
-      revision = (await onvo.storage.set('likes', { ...likes }, revision)).revision;
+      if (revision === undefined) revision = (await onvo.storage.get(KEY))?.revision ?? null;
+      revision = (await onvo.storage.set(KEY, { ...likes }, revision)).revision;
     } catch {
       revision = undefined;
     }
@@ -80,17 +78,15 @@ let room = null; // stays there as long as the page lives, when ONVO is there
 let state = null; // the newest state of the referee
 let shown = null; // what the pictures have shown so far
 let queued = 0; // the number of the last event that waits for its scene
-let locked = false; // a scene runs in which nobody can play
 let hands = []; // my cards as the referee told them: { g, n, c }, the newest last
-let pending = null; // cards I have just played, before the referee has said yes
-let checking = 0; // the number of the play that I am checking just now
+let cards = []; // my cards as they are in my hand just now, sorted
+let picked = []; // the ones I want to put down
+let pending = null; // what I have just done, before the referee has said yes: { t, n, cards, at }
 let newest = null; // the last cards I played: the next host may ask for them
-let believed = 0;
-let turnAt = 0, turnKey = '';
-let landed = { n: 0, at: 0 }; // since when the newest cards lie on the table
-let seated = '';
-let page = '';
-let teaseAt = 0, late = 0;
+let turnAt = 0, turnKey = '', myTurn = 0;
+let seated = '', sitting = false, placed = '';
+let lasted = null; // the round in which I was out
+let page = '', signAt = 0, beatAt = 0, idleAt = 0, tensed = 0;
 
 const me = () => net?.me ?? -1;
 const base = () => Math.max(0, me());
@@ -103,7 +99,7 @@ const title = (p) => nameOf(state?.who[p]);
 /* ---- News from the referee ---- */
 
 const view = {
-  wants: () => ({ name: ROOMS ? onvo.player?.name ?? onvo.player?.displayName ?? '' : likes.name, look: likes.look }),
+  wants: () => ({ name: ROOMS ? onvo.player?.name ?? onvo.player?.displayName ?? '' : likes.name, look: likes.look, place: likes.place }),
   mine: () => {
     const h = hands.at(-1);
     return { g: h?.g ?? 0, c: h?.c ?? [], l: newest };
@@ -113,7 +109,7 @@ const view = {
     state = s;
     if (s.phase === 'lobby') {
       if (was?.phase !== 'lobby') clear();
-      return seatPeople();
+      return;
     }
     const g = s.game;
     if (shown?.g !== s.g) {
@@ -124,33 +120,37 @@ const view = {
       seatPeople();
       if (!whole) return jump();
     }
-    if (me() !== view.me) ((view.me = me()), jump());
+    if (me() !== view.me) ((view.me = me()), (seated = ''), jump());
     // Another device is the referee now and has not heard of the last move. So it did not happen.
     if (g.n < queued || g.n < shown.n) return ((hands = hands.filter((h) => h.n <= g.n)), jump());
-    // Somebody was faster: my cards come back to me, and I see why.
-    if (pending && g.log.some((e) => e.n === pending.n + 1 && !(e.t === 'play' && e.p === me()))) ((pending = null), myCards());
+    // Somebody was faster: my cards come back to me.
+    if (pending && g.log.some((e) => e.n === pending.n + 1 && !(e.t === pending.t && (e.p ?? e.by) === me()))) ((pending = null), jump());
     const news = g.log.filter((e) => e.n > queued);
     // Too much has happened, or this page was asleep: show how it is now.
-    if (document.hidden || (news.length && news[0].n !== queued + 1) || acts.queue.length + news.length > 5) return jump();
+    if (document.hidden || (news.length && news[0].n !== queued + 1) || acts.queue.length + news.length > 4) return jump();
     for (const e of news) scene(e);
   },
   hand(m) {
     if (hands.at(-1)?.g !== m.g) hands = [];
     hands.push(m);
     if (hands.length > 12) hands.shift();
-    if (pending && m.n > pending.n) pending = null;
-    myCards();
+    if (stage) myCards();
   },
   refused(m, why) {
-    if (m.t === 'check') checking = 0;
-    if (m.t !== 'play' && m.t !== 'pass' && m.t !== 'check') return;
-    if (m.t === 'play') pending = null;
-    myCards();
-    if (why === 'late' || why === 'nothing') hud.toast(t(m.t === 'check' ? 'tooLate' : 'late'), 1800);
+    if (!['play', 'call', 'pull'].includes(m.t)) return;
+    pending = null;
+    if (shown) jump();
+    if (why === 'late') hud.toast(t('late'), 1800);
   },
-  tease(p, m) {
-    if (!state || state.phase === 'lobby' || !(m.to >= 0 && m.to < count()) || document.hidden) return;
-    acts.tease(place(p), place(m.to), ['slipper', 'tomato', 'kiss'].includes(m.what) ? m.what : 'kiss');
+  sign(p, m) {
+    if (!state || state.phase !== 'play' || !shown || document.hidden || sitting || !raw('signs')[m.what]) return;
+    const to = Number.isInteger(m.to) && m.to >= 0 && m.to < count() ? place(m.to) : null;
+    acts.gesture(place(p), m.what, to);
+  },
+  // Where a friend looks just now.
+  glance(p, yaw, pitch) {
+    const x = !sitting && state?.phase !== 'lobby' && p !== me() ? stage.people[place(p)] : null;
+    if (x) ((x.eyes = [yaw, -pitch]), (x.eyesAt = stage.time));
   },
   left() {
     if (net === room) goHome();
@@ -160,14 +160,9 @@ const view = {
 
 function clear() {
   acts.stop();
-  acts.forget();
   hud.silence();
-  hud.unpick();
-  ((shown = null), (queued = 0), (locked = false), (pending = null), (checking = 0), (newest = null), (believed = 0));
-  stage.goHome();
-  stage.deck.set([0], 0);
-  stage.deck.own = null;
-  hud.setHand([]);
+  ((shown = null), (queued = 0), (pending = null), (newest = null), (cards = []), (picked = []));
+  stage.clear();
 }
 
 // Shows the newest state without any scene.
@@ -176,127 +171,166 @@ function jump() {
   hud.silence();
   shown = from(state.g, state.game);
   queued = shown.n;
-  ((locked = false), (checking = 0));
   if (pending && shown.n > pending.n) pending = null;
   seatPeople();
-  stage.goHome();
-  stage.deck.set(turned(shown.counts), shown.pile);
-  if (shown.last) hud.claim(place(shown.last.p), shown.last.k, shown.last.r);
-  myCards();
+  restore();
+}
+// Everybody and every card where they belong.
+function restore() {
+  if (!shown || sitting) return;
+  stage.clear();
+  sort();
+  stage.set({ counts: turned(shown.counts), pile: shown.pile, last: shown.last && { p: place(shown.last.p), k: shown.last.k }, dead: turned(shown.alive).map((a) => !a), mine: cards.map(kindOf) });
+  show();
+  if (shown.last) hud.said(place(shown.last.p), shown.last.k);
+  if (shown.gun !== null) acts.raise(place(shown.gun));
 }
 
 function scene(e) {
   queued = e.n;
   const g = state.g, mine = { ...e };
   for (const k of ['p', 'by', 'of', 'first']) if (e[k] !== undefined) mine[k] = place(e[k]);
-  acts.add(
-    function* () {
-      begin(e);
-      if (e.t === 'deal') yield* acts.deal(mine, turned(shown.counts));
-      else yield* acts[e.t](mine, g);
-    },
-    () => finish(e, g),
-  );
-}
-// A scene begins.
-function begin(e) {
-  if (e.t === 'deal') {
-    locked = true;
-    follow(shown, e);
-    myCards(true);
-  } else if (e.t === 'check') {
-    locked = true; // the cards I have picked already stay picked
-  } else if (e.t === 'win') {
-    locked = true;
-    follow(shown, e);
-  }
+  if (e.counts) mine.counts = turned(e.counts);
+  const own = e.t === 'play' && e.p === me() && pending?.t === 'play' && pending.n === e.n - 1;
+  acts.add(mine, { mine: () => (sort(e.n), cards.map(kindOf)), get left() { return shown ? Math.max(0, shown.counts[e.p] - e.k) : 0; }, done: own }, () => {
+    // The scene is over. If it has not changed the numbers, they change now.
+    if (shown?.g === g && shown.n < e.n) (follow(shown, e), myCards());
+  });
 }
 // The moment when the numbers change. The scene says when.
-function seen(raw) {
-  const e = state?.game?.log.find((x) => x.n === raw.n) ?? null;
+function seen(mine) {
+  const e = state?.game?.log.find((x) => x.n === mine.n);
   if (!shown || !e || !follow(shown, e)) return;
-  if (pending && e.n > pending.n + 1) pending = null;
-  if (e.t === 'check') locked = false;
-  if (e.n >= checking) checking = 0;
-  myCards();
-}
-// The scene is over, also when it was skipped or went wrong.
-function finish(e, g) {
-  if (!shown || shown.g !== g) return;
-  if (shown.n < e.n) {
-    // The event is no longer in the list of the referee, or the scene has not said it.
-    follow(shown, e);
-    myCards();
-  }
-  if (e.n >= checking) checking = 0;
-  locked = false;
-  const counts = turned(shown.counts);
-  if (!stage.deck.same(counts, shown.pile)) stage.deck.set(counts, shown.pile);
+  if (pending && e.n > pending.n) pending = null;
+  if (e.t === 'deal') picked = [];
+  if (e.t === 'pull' && e.bang && e.p === me()) lasted = { g: shown.g, n: shown.round };
+  if (e.t !== 'deal') myCards();
 }
 
 // My cards as they were at the event that was shown last.
-function myCards(slow = false) {
-  if (me() < 0 || !shown) return void (hud.setHand([]), (stage.deck.own = null));
-  const h = hands.filter((x) => x.g === shown.g && x.n <= shown.n).at(-1);
-  let cards = h?.c ?? [];
-  if (pending) cards = cards.filter((c) => !pending.cards.includes(c));
-  else if (cards.length > shown.counts[me()] && newest) cards = cards.filter((c) => !newest.includes(c));
-  hud.setHand(cards, slow);
-  stage.deck.own = [0, cards];
+function sort(n = shown?.n ?? 0) {
+  const had = cards.join();
+  if (me() < 0 || !shown) cards = [];
+  else {
+    const h = hands.filter((x) => x.g === shown.g && x.n <= n).at(-1);
+    cards = [...(h?.c ?? [])].sort((a, b) => kindOf(a) - kindOf(b) || a - b);
+    if (pending?.t === 'play') cards = cards.filter((c) => !pending.cards.includes(c));
+  }
+  picked = picked.filter((c) => cards.includes(c));
+  return cards.join() !== had;
+}
+function myCards() {
+  if (sitting || !stage.people.length) return;
+  const changed = sort(), kinds = cards.map(kindOf);
+  if (stage.dealing) return void (stage.dealing.mine = kinds);
+  const x = stage.people[0];
+  if (me() < 0 || !x || !shown) return;
+  const n = Math.min(cards.length, shown.counts[me()]);
+  if (changed || x.held !== n) x.hold(n, kinds);
+  show();
+}
+// The picked cards stand a little higher.
+function show(over = -1) {
+  if (me() < 0) return;
+  stage.people[0]?.cards.forEach((c, i) => (c.userData.want = picked.includes(cards[i]) ? 0.03 : i === over ? 0.009 : 0));
 }
 
-function seatPeople() {
-  if (!state || state.who.length < 1) return;
-  const looks = turned(state.who).map((w) => w.look), sign = looks.join();
+/* ---- Who sits where ---- */
+
+async function seatPeople() {
+  const s = state;
+  let looks, mode, where;
+  if (net && s?.who.length) ((looks = turned(s.who).map((w) => w.look)), (mode = me() >= 0 ? 'mine' : 'watch'), (where = s.place));
+  else {
+    const others = FIRST[likes.place].filter((l) => l !== likes.look);
+    ((looks = [likes.look, ...others.slice(0, 2)]), (mode = 'home'), (where = likes.place));
+  }
+  const sign = [looks, mode, where].join('|');
   if (sign === seated) return;
   // Not in the middle of a scene: it holds on to the people.
-  if (acts.busy && looks.length === stage.people.length) return;
-  seated = sign;
-  if (stage.seat(looks)) photos();
-  if (shown) stage.deck.set(turned(shown.counts), shown.pile);
+  if (acts.busy && !sitting && looks.length === stage.people.length && page === 'game') return;
+  ((seated = sign), (sitting = true));
+  try {
+    await Promise.all([placed === where ? null : stage.place.go(where), Promise.all(looks.map((l) => stage.dress(l)))]);
+    placed = stage.place.name;
+    if (seated !== sign) return; // something newer is on its way
+    if (!(await stage.seat(looks, mode))) return;
+    sitting = false;
+    if (mode === 'home') greet();
+    else if (shown) restore();
+  } catch (error) {
+    // No internet for a moment: try again soon.
+    console.error(error);
+    if (seated === sign) setTimeout(() => ((seated = ''), seatPeople()), 1500);
+  }
 }
-function photos() {
-  const list = stage.photos();
-  hud.album = stage.album;
-  hud.photos(list);
-  hud.roomSign = '';
+function greet() {
+  const p = stage.people[0];
+  stage.focus = 0;
+  stage.people.slice(1).forEach((x, i) => (x.hold(5), (x.watch = p.head())));
+  p.watch = stage.cam.position.clone();
+  p.feel(['laugh', 'smug'][Math.floor(Math.random() * 2)], 2.4, 'smug');
+  if (greeted) (acts.voice(0, 'laugh', 0.6), (p.nod = 0.8));
+  greeted = true;
 }
+let greeted = false;
 
 /* ---- What the player presses ---- */
 
 const wish = (m) => net?.wish(m);
+const quiet = () => !!shown && !!state?.game && !sitting && !acts.busy && !stage.dealing && shown.g === state.g && shown.n === state.game.n;
+const myMove = () => quiet() && !pending && shown.winner === null && shown.gun === null && me() >= 0 && shown.turn === me() && shown.alive[me()];
+const must = () => !!shown.last && shown.counts.every((c, p) => p === me() || !c);
+const mayPlay = () => myMove() && cards.length > 0 && !must();
+const mayCall = () => myMove() && !!shown.last && shown.last.p !== me();
+const mayPull = () => quiet() && !pending && shown.gun !== null && shown.gun === me();
+
 const on = {
   click: () => (sound.wake(), sound.click()),
-  pick: (up) => (sound.wake(), sound.pick(up)),
+  pick(i) {
+    if (!cards[i] && cards[i] !== 0) return;
+    if (me() < 0 || !shown || shown.gun !== null || stage.dealing || pending) return;
+    sound.wake();
+    const c = cards[i], at = picked.indexOf(c);
+    if (at >= 0) picked.splice(at, 1);
+    else if (picked.length >= MOST) return (hud.toast(t('pickFirst'), 1500), sound.tap());
+    else picked.push(c);
+    sound.pick(at < 0);
+    show();
+  },
   sound() {
     likes.sound = !likes.sound;
     (sound.wake(), sound.set(likes.sound), hud.soundIcon(likes.sound), remember());
   },
   music: () => ((likes.music = sound.music = !likes.music), sound.wake(), remember()),
   quality() {
-    const all = ['auto', 'high', 'balanced', 'low'];
+    const all = ['auto', 'high', 'low'];
     likes.quality = all[(all.indexOf(likes.quality) + 1) % all.length];
     (stage.quality(likes.quality), remember());
   },
   lang(to) {
     likes.lang = to;
     (setLang(to), hud.texts(), hud.soundIcon(likes.sound), remember(), sound.click());
+    if (shown?.last && !acts.busy && page === 'game') hud.said(place(shown.last.p), shown.last.k);
     if (page === 'over') over();
   },
-  settings: () => ({ sound: likes.sound, music: likes.music, quality: likes.quality, canLeave: page === 'game' && !!net?.host, leaveKey: net === room ? 'toLobby' : 'toHome' }),
+  settings: () => ({ sound: likes.sound, music: likes.music, quality: likes.quality, canLeave: (page === 'game' || page === 'over') && !!net?.host, leaveKey: net === room ? 'toLobby' : 'toHome' }),
   name(x) {
     likes.name = cleanName(x);
     remember();
   },
-  look(step) {
-    sound.wake();
-    const taken = net === room && state ? state.who.filter((w, i) => !w.bot && (w.liked || w.gone) && i !== me()).map((w) => w.look) : [];
-    do likes.look = (likes.look + step + LOOKS) % LOOKS;
-    while (taken.includes(likes.look));
+  look(i) {
+    on.click();
+    likes.look = i;
     remember();
-    if (net === room && room) return room.again();
-    homePeople();
-    greet();
+    if (net === room && room) room.again();
+  },
+  place(p) {
+    on.click();
+    if (net === room && room) return void (likes.place = p, remember(), wish({ t: 'place', place: p }));
+    if (likes.place === p) return;
+    likes.place = p;
+    remember();
   },
   players: (n) => ((likes.players = n), on.click(), remember()),
   alone() {
@@ -311,75 +345,102 @@ const on = {
     onvo.openRoom();
   },
   start: () => (sound.wake(), wish({ t: 'start' })),
-  play(cards, r) {
-    if (!mayPlay()) return;
-    pending = { n: state.game.n, cards, at: performance.now() };
-    newest = cards;
-    wish({ t: 'play', n: state.game.n, cards, r });
-    myCards();
-  },
-  pass() {
-    if (!mayPlay() || shown.rank === null) return;
-    hud.unpick();
-    wish({ t: 'pass', n: state.game.n });
-  },
-  check() {
-    if (!mayCheck()) return;
+  play() {
+    if (!mayPlay() || !picked.length) return;
     sound.wake();
-    checking = shown.last.n;
-    late = performance.now();
+    const k = picked.length, at = picked.map((c) => cards.indexOf(c)), kinds = cards.filter((c) => !picked.includes(c)).map(kindOf);
+    pending = { t: 'play', n: state.game.n, cards: picked, at: performance.now() };
+    newest = picked;
+    picked = [];
+    stage.lay(0, k, kinds.length, at, kinds);
+    sound.toss(k);
+    cards = cards.filter((c) => !pending.cards.includes(c));
+    wish({ t: 'play', n: pending.n, cards: newest });
+  },
+  call() {
+    if (!mayCall()) return;
+    sound.wake();
+    pending = { t: 'call', n: state.game.n, cards: [], at: performance.now() };
     navigator.vibrate?.(30);
-    wish({ t: 'check', n: shown.last.n });
+    wish({ t: 'call', n: pending.n });
   },
-  believe() {
-    if (!shown?.final) return;
-    believed = shown.last.n;
-    wish({ t: 'ok', n: shown.last.n });
+  pull() {
+    if (!mayPull()) return;
+    sound.wake();
+    pending = { t: 'pull', n: state.game.n, cards: [], at: performance.now() };
+    navigator.vibrate?.(40);
+    wish({ t: 'pull', n: pending.n });
   },
-  tease(i, what) {
+  sign(what) {
     const now = performance.now();
-    if (now - teaseAt < 2500 || acts.busy || !state) return;
-    teaseAt = now;
-    wish({ t: 'tease', to: (i + base()) % count(), what });
+    if (now < signAt || me() < 0 || !shown?.alive[me()] || shown.gun !== null) return;
+    signAt = now + 1500;
+    sound.wake();
+    wish({ t: 'sign', what, to: aim() });
   },
-  again: () => wish({ t: 'start' }),
-  lobby: () => (net === room ? wish({ t: 'lobby' }) : goHome()),
+  again: () => (sound.click(), wish({ t: 'start' })),
+  lobby: () => (sound.click(), net === room ? wish({ t: 'lobby' }) : goHome()),
   leave: () => on.lobby(),
 };
-const quiet = () => shown && state?.game && shown.g === state.g && shown.n === state.game.n;
-const mayPlay = () => !!quiet() && !locked && !pending && !checking && !shown.final && shown.winner === null && shown.turn === me() && me() >= 0;
-const mayCheck = () => !!shown?.last && !locked && !checking && shown.winner === null && me() >= 0 && shown.last.p !== me() && state.game?.last?.n === shown.last.n;
+// Whom do I point at? Whoever is closest to the middle of my view.
+function aim() {
+  let best = shown.last?.p ?? shown.turn, near = Infinity;
+  for (let i = 1; i < stage.people.length; i++) {
+    const a = stage.above(i, 0), d = a ? Math.abs(a[0] - innerWidth / 2) : 1e9;
+    if (d < near && !stage.people[i].dead) ((near = d), (best = (i + base()) % count()));
+  }
+  return best;
+}
+
+/* ---- Looking around, and picking cards with the finger ---- */
+
+const eye = { x: 0, y: 0, drag: null, back: 0 };
+const bend = (x) => x * Math.abs(x); // in the middle the picture hardly moves
+function watchPointer(canvas) {
+  canvas.addEventListener('pointerdown', (e) => {
+    sound.wake();
+    if (e.pointerType === 'mouse' && e.button) return;
+    eye.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: [eye.x, eye.y], far: 0, touch: e.pointerType !== 'mouse' };
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const d = eye.drag;
+    if (e.pointerType === 'mouse') {
+      ((eye.x = bend((e.clientX / innerWidth) * 2 - 1)), (eye.y = -bend((e.clientY / innerHeight) * 2 - 1) * 0.8));
+      if (page !== 'game') return;
+      const over = me() >= 0 ? stage.card(e.clientX, e.clientY) : -1;
+      canvas.style.cursor = over >= 0 ? 'pointer' : '';
+      show(over);
+    }
+    if (!d || d.id !== e.pointerId) return;
+    d.far = Math.max(d.far, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+    if (d.touch && d.far > 9) {
+      const k = 2.4 / Math.min(innerWidth, innerHeight);
+      ((eye.x = Math.max(-1, Math.min(1, d.from[0] - (e.clientX - d.x) * k))), (eye.y = Math.max(-1, Math.min(1, d.from[1] + (e.clientY - d.y) * k))));
+    }
+  });
+  const end = (e) => {
+    const d = eye.drag;
+    if (!d || d.id !== e.pointerId) return;
+    eye.drag = null;
+    if (d.touch) eye.back = performance.now() + 1600;
+    if (e.type === 'pointerup' && d.far < 10 && page === 'game') {
+      const i = stage.card(e.clientX, e.clientY, d.touch ? 34 : 0);
+      if (i >= 0) on.pick(i);
+    }
+  };
+  for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, end);
+}
 
 /* ---- Pages ---- */
 
-// I sit there with three friends, and the camera looks at me.
-const homeLooks = () => [likes.look, ...[3, 6, 9].map((x) => (likes.look + x) % LOOKS)];
-function homePeople() {
-  state = null;
-  seated = '';
-  acts.stop();
-  stage.seat(homeLooks());
-  photos();
-  stage.deck.set([9, 9, 9, 9], 6);
-  stage.deck.own = null;
-  stage.close(0, { far: 2.3, up: 0.16, side: 0.42, cut: true });
-}
-function greet() {
-  const p = stage.people[0], moods = ['laugh', 'smug', 'joy', 'sly', 'innocent', 'grin'];
-  p.mood = moods[Math.floor(Math.random() * moods.length)];
-  p.kick('squash', 2.4);
-  p.kick('up', 1.2);
-  sound.pop(1.1);
-  if (p.mood === 'laugh') sound.laugh(p.look.voice, 0.8, 0.6);
-  else sound.mumble(p.look.voice, 2);
-  acts.nextIdle = 3.5;
-}
 function goHome() {
   if (net && net !== room) net.close();
   net = null;
   hands = [];
   clear();
-  homePeople();
+  ((state = null), (seated = ''), (view.me = undefined));
+  seatPeople();
 }
 // Shows the rules once, and then goes on.
 function rules(then) {
@@ -392,6 +453,7 @@ function startAlone() {
   net?.close?.();
   hands = [];
   clear();
+  ((state = null), (seated = ''));
   net = new Solo(view, likes.players - 1);
   net.start();
 }
@@ -406,13 +468,14 @@ function draw() {
   if (next !== page) {
     page = next;
     hud.page(next);
-    if (next === 'room') stage.goHome();
-    else if (next === 'game' && hud.sheetKind === 'how') hud.close(); // the game does not wait
+    if (next === 'game' && hud.sheetKind === 'how') hud.close(); // the game does not wait
     if (next === 'over') over();
+    if (next === 'home') stage.focus = 0;
+    else if (next === 'room') stage.focus = null;
   }
   const bad = net?.trouble;
   hud.wrong(bad && (bad.what === 'hostGone' ? t('hostGone', { name: hostName() }) + (bad.left ? ' ' + bad.left : '') : t(bad.what)));
-  if (next === 'home') hud.showHome({ name: likes.name, look: raw('names')[likes.look], players: likes.players, online: !!onvo?.openRoom || window.parent === window ? !!onvo?.openRoom : true });
+  if (next === 'home') hud.showHome({ name: likes.name, look: likes.look, place: likes.place, players: likes.players, online: !!onvo?.openRoom });
   else if (next === 'room') drawRoom();
   else if (next === 'game') drawGame();
 }
@@ -421,16 +484,17 @@ const hostName = () => {
   return w ? nameOf(w) : t('host');
 };
 function drawRoom() {
-  const who = state?.who ?? [], host = !!net.host, ready = who.length >= 2;
+  const who = state?.who ?? [], host = !!net.host, ready = who.length >= 2, i = me();
   // Somebody who came by an invitation has never seen the first page with the rules.
   if (ROOMS && likesKnown && !likes.seen && who.length && !hud.sheetKind) rules();
   hud.showRoom({
-    who: who.map((w, i) => ({ name: nameOf(w), look: w.look, me: i === me(), host: w.seat === onvo.snapshot.host, away: !net.here(w), wins: w.wins })),
+    who: who.map((w, p) => ({ name: nameOf(w), look: w.look, me: p === i, host: w.seat === onvo.snapshot.host, away: !net.here(w), wins: w.wins })),
     host,
     canStart: host && ready,
-    name: likes.name,
-    look: raw('names')[(who[me()] ?? likes).look],
-    news: !host ? t('waitHost', { name: hostName() }) : !ready ? t('waitPlayers') + ' ' + t('waitPlayersInfo') : who.length === 2 ? t('joined', { name: nameOf(who.find((w, i) => i !== me())) }) : t('ready', { n: who.length }),
+    look: (who[i] ?? likes).look,
+    place: state?.place ?? likes.place,
+    taken: who.filter((w, p) => p !== i && w.liked).map((w) => w.look),
+    news: !host ? t('waitHost', { name: hostName() }) : !ready ? t('waitPlayers') : who.length === 2 ? t('joined', { name: nameOf(who.find((w, p) => p !== i)) }) : t('ready', { n: who.length }),
   });
 }
 let cameKnown = null;
@@ -446,53 +510,50 @@ function whoCame() {
 }
 function drawGame() {
   if (!shown || !state) return;
-  const now = performance.now(), i = me(), n = count(), canPlay = mayPlay(), canCheck = mayCheck(), final = shown.final && shown.last,
-    key = shown.g + '.' + shown.n + '.' + shown.turn + locked;
-  if (key !== turnKey) {
-    ((turnKey = key), (turnAt = now));
-  }
-  if (canPlay && drawGame.mine !== shown.n) {
-    drawGame.mine = shown.n;
+  const now = performance.now(), i = me(), n = count(), canPlay = mayPlay(), canCall = mayCall(), key = [shown.g, shown.n, shown.turn, shown.gun, quiet()].join();
+  if (key !== turnKey) ((turnKey = key), (turnAt = now));
+  if ((canPlay || canCall) && myTurn !== shown.n) {
+    myTurn = shown.n;
     sound.turn();
     navigator.vibrate?.(18);
   }
-  if (shown.last?.n !== believed && believed) believed = 0;
-  const think = state.think > 0 && !final && quiet() && !locked ? Math.max(0, 1 - (now - turnAt) / state.think) : null,
-    active = shown.winner !== null || final || locked ? -1 : shown.turn;
-  // How much time is left to check: until the next cards may land, or somebody has won.
-  if (shown.last && !acts.busy && landed.n !== shown.last.n) landed = { n: shown.last.n, at: now };
-  const chance = canCheck && (final || shown.turn !== i) && landed.n === shown.last.n ? Math.max(0, 1 - (now - landed.at) / (final ? LAST : net === room ? CHANCE_ROOM : CHANCE)) : null;
+  const left = state.think > 0 && quiet() ? Math.max(0, 1 - (now - turnAt) / state.think) : null,
+    up = shown.gun, active = shown.winner !== null || shown.round === 0 ? -1 : up ?? shown.turn, wait = !quiet();
   let prompt = '';
   if (i < 0) prompt = t('watching');
-  else if (shown.winner !== null || locked) prompt = '';
-  else if (final) prompt = shown.last.p === i ? t('lastMine') : t('lastOf', { name: title(shown.last.p) });
-  else if (canPlay) prompt = shown.rank === null ? t(hud.picked.length ? 'sayWhat' : 'yourTurnOpen') : t('yourTurn', { rank: lang === 'ar' ? rankName(shown.rank) : raw('many')[shown.rank] });
-  else if (pending) prompt = t('sent');
+  else if (shown.winner !== null) prompt = '';
+  else if (!shown.alive[i] && !acts.busy) prompt = t('ghost');
+  else if (wait) prompt = '';
+  else if (up !== null) prompt = up === i ? '' : t('gunOf', { name: title(up) });
+  else if (canCall && !canPlay) prompt = t('must');
+  else if (canCall) prompt = t('yourTurn2', { name: title(shown.last.p) });
+  else if (canPlay) prompt = t('yourTurn', { kind: kindMany(shown.kind) });
   else if (shown.turn >= 0 && shown.turn !== i) prompt = t('turnOf', { name: title(shown.turn) });
   hud.show({
     people: Array.from({ length: n }, (_, k) => {
       const p = (k + base()) % n, w = state.who[p];
-      return { name: nameOf(w), look: w.look, count: p === i && pending ? shown.counts[p] - pending.cards.length : shown.counts[p], turn: p === active, away: net.here && !net.here(w), bot: !!w.bot };
+      return { name: nameOf(w), look: w.look, count: p === i ? cards.length : shown.counts[p], pulls: shown.pulls[p], turn: p === active, away: net.here && !net.here(w), dead: !shown.alive[p] };
     }),
-    rank: shown.rank,
-    pile: shown.pile,
+    kind: shown.round && shown.winner === null ? shown.kind : null,
     watching: i < 0,
+    picked: picked.length,
+    lie: picked.some((c) => !fits(c, shown.kind)),
     canPlay,
-    canCheck,
-    canBelieve: !!final && final.p !== i && i >= 0 && !locked && believed !== final.n,
-    canTease: !acts.busy && i >= 0,
+    canCall,
+    must: canCall && !canPlay,
     accused: shown.last ? title(shown.last.p) : '',
     prompt,
-    think,
-    chance: chance || null,
+    think: left,
+    gun: mayPull() ? { left: left ?? 1, chance: PLACES - shown.pulls[i] } : null,
+    gunUp: up !== null,
   });
 }
 function over() {
   const g = state.game, i = me(), won = g.winner === i;
   hud.showOver({
     title: won ? t('winYou') : t('win', { name: title(g.winner) }),
-    info: won ? t('winInfo') : i >= 0 ? t('loseInfo', { cards: cardCount(g.counts[i]) }) : '',
-    list: state.who.map((w, p) => ({ name: p === i ? t('you') : nameOf(w), look: w.look, left: g.counts[p], wins: w.wins, won: p === g.winner })).sort((a, b) => b.won - a.won || a.left - b.left),
+    info: won ? t('winInfo') : i >= 0 ? t('loseInfo', { n: lasted?.g === state.g ? lasted.n : g.round }) : '',
+    list: state.who.map((w, p) => ({ name: p === i ? t('you') : nameOf(w), look: w.look, pulls: g.pulls[p], wins: w.wins, won: p === g.winner })).sort((a, b) => b.won - a.won),
     host: net.host,
     solo: net !== room,
     hostName: hostName(),
@@ -504,14 +565,13 @@ function over() {
 function meet(x) {
   if (onvo || !x) return;
   onvo = x;
-  Promise.resolve(onvo.storage?.get?.('likes')).then((doc) => {
+  Promise.resolve(onvo.storage?.get?.(KEY)).then((doc) => {
     revision = doc?.revision ?? null;
     if (!doc) return;
-    const old = likes.look;
     take(doc.value);
     ((sound.music = likes.music), sound.set(likes.sound));
     if (likes.lang) setLang(likes.lang);
-    if (hud) (hud.texts(), hud.soundIcon(likes.sound), stage.quality(likes.quality), !net && old !== likes.look && homePeople());
+    if (hud) (hud.texts(), hud.soundIcon(likes.sound), stage.quality(likes.quality));
   }).catch(() => {}).finally(() => (likesKnown = true));
   if (onvo.emit && onvo.onConnectionChanged) {
     room = new Room(onvo, view);
@@ -549,108 +609,121 @@ const mail = {
 /* ---- The loop ---- */
 
 function resize() {
-  stage.size(innerWidth, innerHeight);
+  stage.size();
   hud.sized();
 }
 let lastTime = 0, drawAt = 0;
 function frame(time) {
   requestAnimationFrame(frame);
-  const real = Math.min(0.3, Math.max(0.001, (time - lastTime) / 1000 || 0.016));
+  const real = Math.max(0.001, (time - lastTime) / 1000 || 0.016);
   lastTime = time;
-  beat(time);
-  stage.frame(real);
+  tick(Math.min(0.1, real));
+  stage.pace(real);
+  stage.draw();
 }
-function beat(time) {
+function tick(dt) {
+  const time = performance.now();
   try {
-    hud.follow(stage);
-    stage.cover(hud.covered());
     roomOrNot();
     if (net && net !== room) net.beat();
-    if (net !== room && net && quiet() && !acts.busy) net.shown();
-    // The answer of ONVO got lost? Then the buttons must come back.
-    if (pending && time - pending.at > 6000) ((pending = null), myCards(), hud.toast(t('late')));
-    if (checking && time - late > 6000) checking = 0;
-    if (!acts.busy && state && state.phase !== 'lobby') seatPeople();
-    if (state?.phase === 'lobby') seatPeople();
+    if (!sitting) acts.tick(dt);
+    if (net !== room && net && quiet()) net.shown();
+    // The answer got lost? Then the buttons must come back.
+    if (pending && time - pending.at > 6000) ((pending = null), shown && restore(), hud.toast(t('late')));
+    if (!acts.busy || !net) seatPeople();
     if (time > drawAt) {
-      drawAt = time + 60;
+      drawAt = time + 50;
       whoCame();
       draw();
-      if (shown && !locked && !acts.busy && shown.turn >= 0 && shown.winner === null) {
-        const p = place(shown.turn);
-        stage.cafe.shine(stage.spots[p] ?? null);
-        acts.thinking(p);
-      } else stage.cafe.shine(null);
     }
+    if (!sitting) mood(time);
+    if (!eye.drag && eye.back && time > eye.back) ((eye.x *= Math.exp(-3 * dt)), (eye.y *= Math.exp(-3 * dt)), Math.abs(eye.x) + Math.abs(eye.y) < 0.01 && (eye.x = eye.y = eye.back = 0));
+    page === 'home' ? stage.look(eye.x * 0.25, eye.y * 0.25) : stage.look(eye.x, eye.y);
+    stage.middle(hud.free());
+    if (net === room && room && page === 'game' && me() >= 0) room.glance(stage.yaw, stage.pitch);
   } catch (error) {
     // Whatever it was: show the newest state and go on.
     console.error(error);
-    if (time - beat.fixed > 2000 || !beat.fixed) {
-      beat.fixed = time;
-      if (state?.game) jump();
+    if (time - (tick.fixed ?? -9999) > 2000) {
+      tick.fixed = time;
+      if (state?.game && !sitting) jump();
     }
   }
+  stage.tick(dt);
+  hud.follow(stage);
 }
-
-// While somebody looks at the first page, the other people get dressed, one by one. Then a game
-// starts without a stop.
-async function dressRest() {
-  sound.build();
-  for (let l = 0; l < LOOKS; l++) {
-    await new Promise((go) => setTimeout(go, 450));
-    while (acts.busy || document.hidden) await new Promise((go) => setTimeout(go, 400));
-    await prepare([l]);
-    stage.photo(l);
+// What everybody does while nothing happens: they look at each other, think, and get nervous.
+function mood(time) {
+  const all = stage.people;
+  if (!all.length) return;
+  if (page === 'game' && shown && !acts.busy) {
+    const up = shown.gun, p = up !== null ? place(up) : shown.turn >= 0 ? place(shown.turn) : -1;
+    if (up !== null) {
+      // A heart. The more empty places are behind it, the faster it beats.
+      if (time > beatAt) ((beatAt = time + 900 - 95 * shown.pulls[up]), sound.heart(p ? 0.35 : 0.9));
+    } else if (shown.winner === null && !sitting) {
+      const upright = innerWidth < innerHeight;
+      stage.focus = upright ? (p > 0 ? p : null) : null;
+      if (tensed !== shown.n) {
+        tensed = shown.n;
+        if (p > 0) (all[p].feel('think', 3.5), all[p].do('ready'));
+      }
+    }
   }
+  if (time < idleAt) return;
+  idleAt = time + 1100 + Math.random() * 1500;
+  if (acts.busy || page === 'home') return;
+  const turn = shown && shown.winner === null ? place(shown.gun ?? shown.turn) : -1;
+  all.forEach((x, i) => {
+    if (x.dead || !i) return;
+    const r = Math.random(), other = all[Math.floor(Math.random() * all.length)];
+    x.watch = i === turn ? (r < 0.5 ? null : other.head()) : turn >= 0 && r < 0.55 ? all[turn].head() : r < 0.8 ? all[0].own ? stage.cam.position.clone() : all[0].head() : null;
+    if (x.mood === 'calm' && Math.random() < 0.16) x.feel(['nervous', 'smug', 'think'][Math.floor(Math.random() * 3)], 2 + Math.random() * 2);
+  });
 }
 
-async function begin_() {
-  const wait = $('wait'), canvas = $('stage');
-  const post = window.onvoMail,
+async function begin() {
+  const wait = $('wait'), canvas = $('stage'), post = window.onvoMail,
     fonts = Promise.race([Promise.all(['700 40px Fredoka', '400 40px "Bagel Fat One"', '500 40px "Baloo Bhaijaan 2"', '700 40px "Baloo Bhaijaan 2"', '400 40px Lalezar'].map((f) => document.fonts.load(f, 'AKQJ10 كداب'))), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
   let far = 0;
-  const bar = (k) => wait.style.setProperty('--far', (far = Math.max(far, k)).toFixed(3));
+  const bar = (k) => wait.style.setProperty('--far', (far = Math.min(1, far + k)).toFixed(3));
+  document.documentElement.lang = lang;
+  try {
+    stage = new Stage(canvas);
+  } catch (error) {
+    console.error(error);
+    $('waitText').textContent = t('noGraphics');
+    return;
+  }
+  const first = [likes.look, ...FIRST[likes.place].filter((l) => l !== likes.look).slice(0, 2)];
   for (let there = false; !there; ) {
     $('waitText').textContent = t('loading');
     try {
-      await Promise.all([loadFigures((k) => bar(k * 0.6)), loadCards(), fonts]);
-      await prepare(homeLooks(), () => bar(far + 0.1));
+      const people = setTimeout(() => ($('waitText').textContent = t('loadPeople')), 1800);
+      await Promise.all([stage.load(() => bar(0.12)), stage.place.go(likes.place).then(() => bar(0.2)), ...first.map((l) => stage.dress(l).then(() => bar(0.14))), fonts]);
+      clearTimeout(people);
       there = true;
     } catch (error) {
       // No internet for a moment. One tap tries again.
       console.error(error);
       $('waitText').textContent = t('noLoad');
       await new Promise((go) => wait.addEventListener('click', go, { once: true }));
+      far = 0;
     }
   }
-  try {
-    stage = new Stage(canvas, { signText: 'قهوة الكدابين' });
-  } catch (error) {
-    console.error(error);
-    $('waitText').textContent = t('noGraphics');
-    return;
-  }
+  placed = likes.place;
   hud = new Hud($('ui'), on, ROOMS);
-  $('ui').inert = true; // no keyboard while everything loads
-  acts = new Acts(stage, { say: (...a) => hud.say(...a), board: hud, sound, words: spoken, flash: (kind) => hud.flash(kind), seen });
+  acts = new Acts(stage, { hud, sound, words: spoken, seen });
   hud.soundIcon(likes.sound);
-  hud.pictures(stage.pictures);
   stage.quality(likes.quality);
-  stage.begin(likes.pace);
-  stage.slower = (pace) => ((likes.pace = pace), local.set(likes));
   hud.insets = { top: 0, right: 0, bottom: 0, left: 0 };
   resize();
   addEventListener('resize', resize);
-  homePeople();
-  const done = hud.rehearse();
-  await new Promise((go) => setTimeout(go, 350));
-  done();
-  hud.page('home');
-  page = 'home';
+  watchPointer(canvas);
+  await seatPeople();
   draw();
   // The first tap may start the sound.
   for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => sound.wake(), { passive: true });
-  canvas.addEventListener('pointerdown', () => acts.skip());
   document.addEventListener('visibilitychange', () => {
     sound.hidden();
     lastTime = performance.now();
@@ -665,14 +738,17 @@ async function begin_() {
     post.hear = read;
     for (const m of post.mail.splice(0)) read(...m);
   }
-  stage.cover(hud.covered());
-  stage.warm();
-  stage.frame(0.016); // paints everything once, which takes the longest
-  requestAnimationFrame((time) => ((lastTime = time), requestAnimationFrame(frame)));
-  dressRest();
-  $('ui').inert = false;
-  setTimeout(() => (wait.classList.add('done'), setTimeout(() => wait.remove(), 600)), 120);
+  for (let i = 0; i < 40; i++) stage.middle(hud.free());
+  stage.tick(0.016);
+  stage.draw(); // paints everything once, which takes the longest
+  if (!new URLSearchParams(location.search).has('still')) requestAnimationFrame((time) => ((lastTime = time), requestAnimationFrame(frame)));
+  setTimeout(() => (wait.classList.add('done'), setTimeout(() => wait.remove(), 500)), 100);
+  // While somebody looks at the first page, the others get dressed. Then a game starts without a stop.
+  (async () => {
+    for (const l of FIRST[likes.place]) await stage.dress(l).catch(() => {});
+    for (const p of PLACES_) await stage.place.load(p).catch(() => {});
+  })();
   // For the tests on this computer.
-  window.kaddab = { get stage() { return stage; }, get acts() { return acts; }, get hud() { return hud; }, get net() { return net; }, get state() { return state; }, get shown() { return shown; }, get hands() { return hands; }, on, likes, sound, info: () => ({ page, locked, pending, checking, queued, busy: acts.busy, mayPlay: !!mayPlay(), mayCheck: !!mayCheck() }) };
+  window.kaddab = { stage, acts, hud, on, likes, sound, tick, get net() { return net; }, get state() { return state; }, get shown() { return shown; }, get cards() { return cards; }, get picked() { return picked; }, info: () => ({ page, pending, queued, sitting, busy: acts.busy, dealing: !!stage.dealing, quiet: quiet(), mayPlay: mayPlay(), mayCall: mayCall(), mayPull: mayPull() }) };
 }
-begin_();
+begin();

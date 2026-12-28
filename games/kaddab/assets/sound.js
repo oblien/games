@@ -257,6 +257,41 @@ export class Sound {
   sip() {
     this.#noise(0.42, { f: [1500, 3300], q: 4, gain: 0.05, at: 0.95, attack: 0.2 });
   }
+  /* ---- The revolver ---- */
+
+  // The gun comes up from the table, and the hammer goes back: two clicks.
+  cock() {
+    this.#noise(0.12, { f: [1800, 900], q: 1.2, gain: 0.25 });
+    for (const [at, f] of [[0.34, 2600], [0.44, 3400]]) (this.#noise(0.035, { f: [f, f * 0.6], q: 1.6, gain: 1.1, at, attack: 0.001 }), this.#tone([f * 0.5, f * 0.3], 0.05, { at, gain: 0.24, type: 'square' }));
+  }
+  // Nothing happened.
+  empty() {
+    this.#noise(0.03, { f: [3200, 1400], q: 1.2, gain: 1.6, attack: 0.001 });
+    this.#tone([1500, 700], 0.07, { gain: 0.45, type: 'square' });
+    this.#noise(0.05, { f: [5200], q: 6, gain: 0.12, at: 0.03 });
+  }
+  bang() {
+    this.#noise(0.09, { f: [2800, 300], type: 'lowpass', q: 0.5, gain: 1.5, attack: 0.001 });
+    this.#noise(0.7, { f: [900, 90], type: 'lowpass', q: 0.4, gain: 0.9, attack: 0.001, at: 0.01 });
+    this.#tone([190, 34], 0.42, { gain: 1.0 });
+    // and the birds round the head
+    for (let i = 0; i < 7; i++) this.#tone([2100 + (i % 3) * 420, 2700 + (i % 2) * 300, 2000], 0.1, { gain: 0.045, at: 1.15 + i * 0.17 });
+  }
+  // One beat of a heart. hard: 0 to 1.
+  heart(hard = 0.5) {
+    (this.#tone([78, 42], 0.14, { gain: 0.5 + 0.4 * hard }), this.#tone([64, 38], 0.16, { gain: 0.3 + 0.35 * hard, at: 0.17 }));
+  }
+  // What comes out of an animal that shouts, laughs or gets a fright.
+  creature(kind, p = 1, loud = 1) {
+    if (kind === 'meow') return this.#voice(3.4 * p, 0.42, { vowel: 'e', gain: 0.26 * loud, glide: [0.85, 1.3, 1.1, 0.7] });
+    if (kind === 'moo') return this.#voice(0.62 * p, 0.85, { vowel: 'u', gain: 0.6 * loud, glide: [0.85, 1.05, 1.0, 0.8] });
+    if (kind === 'bray') return void [0, 1, 2].forEach((i) => (this.#voice(2.5 * p, 0.15, { vowel: 'i', gain: 0.24 * loud, at: i * 0.32, glide: [0.9, 1.2] }), this.#voice(1.15 * p, 0.17, { vowel: 'a', gain: 0.32 * loud, at: i * 0.32 + 0.15, glide: [1.1, 0.8] })));
+    if (kind === 'woof') return void [0, 0.19].forEach((at) => (this.#voice(1.25 * p, 0.13, { vowel: 'a', gain: 0.6 * loud, at, glide: [1.35, 0.75] }), this.#noise(0.08, { f: [900, 500], gain: 0.2 * loud, at })));
+  }
+  // Quieter while somebody holds the gun.
+  hush(yes) {
+    if (this.ctx) this.band.gain.setTargetAtTime(yes ? 0.03 : 0.2, this.ctx.currentTime, 0.25);
+  }
   turn() {
     (this.#tone([N(72)], 0.16, { type: 'triangle', gain: 0.2 }), this.#tone([N(79)], 0.32, { type: 'triangle', gain: 0.2, at: 0.1 }));
   }

@@ -1,403 +1,331 @@
-// The stage: camera, lights, the people on their chairs and the loop that draws everything.
-// It also watches the speed and makes the picture simpler when the device is slow.
-import { Color, DirectionalLight, Fog, HemisphereLight, PCFSoftShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, Matrix4 } from './three.js';
-import { Cafe } from './cafe.js';
-import { Person } from './people.js';
-import { Deck, TOP, atlas } from './cards.js';
-import { Effects } from './effects.js';
+// The table as I see it from my own chair. Number 0 is always me. The next player sits on my
+// left. This file knows no rules: main.js tells it what has happened.
+import * as THREE from './three.js';
+import { loadPerson, V, clamp } from './folk.js';
+import { loadHuman } from './human.js';
+import { Actor, go } from './actor.js';
+import { BACK, Card, H, loadCards } from './cards.js';
+import { loadGun } from './gun.js';
+import { Bang } from './fx.js';
+import { EYE, Place, TOP } from './place.js';
+import { CROWD, LOOKS } from './crowd.js';
 
-const FAR = 1.32; // from the middle of the table to a chair
-// Where the players sit, seen from me. I am always at the bottom, and my turn goes to the left.
-const ANGLES = { 1: [0], 2: [0, 180], 3: [0, -118, 118], 4: [0, -88, 180, 88] };
-const SIDES = ['top', 'bottom', 'left', 'right'];
-const V = new Vector3(), W = new Vector3(), M = new Matrix4(), Q = new Quaternion(), UP = new Vector3(0, 1, 0);
+const FOLK = new URL('../folk/', import.meta.url).href, PLACES = new URL('../places/', import.meta.url).href;
+const coarse = matchMedia('(pointer: coarse)').matches;
 
 export class Stage {
-  constructor(canvas, { signText, quality = 'auto' }) {
+  constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setClearColor('#14132f');
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
-    this.renderer.shadowMap.autoUpdate = false; // frame() says when
-    this.count = 0;
-    this.scene = new Scene();
-    this.scene.fog = new Fog('#1a1638', 9, 19);
-    this.camera = new PerspectiveCamera(34, 1, 0.1, 40);
-    this.sky = new HemisphereLight('#8d93d8', '#8a5640', 1.6);
-    this.scene.add(this.sky);
-    const lamp = (this.lamp = new DirectionalLight('#ffdfb4', 2.75));
-    lamp.position.set(1.7, 5.2, 2.3);
-    lamp.castShadow = true;
-    Object.assign(lamp.shadow.camera, { left: -2.7, right: 2.7, top: 2.7, bottom: -2.7, near: 1, far: 9 });
-    lamp.shadow.mapSize.set(1024, 1024);
-    lamp.shadow.bias = -0.0012;
-    lamp.shadow.normalBias = 0.02;
-    this.scene.add(lamp, lamp.target);
-    const moon = new DirectionalLight('#7f8dff', 0.75);
-    moon.position.set(-3, 3.4, -4);
-    this.scene.add(moon);
-    // A soft light that comes from the camera, so that every face can be read.
-    this.fill = new DirectionalLight('#ffeedd', 0.95);
-    this.scene.add(this.fill, this.fill.target);
-    this.lights = [lamp, moon, this.fill];
-
-    this.cafe = new Cafe({ signText });
-    this.scene.add(this.cafe.group);
-    this.people = [];
-    this.spots = [];
-    this.album = new Map(); // look → photo
-    this.pictures = atlas();
-    this.deck = new Deck(this.pictures, () => this.people);
-    this.scene.add(this.deck.mesh);
-    this.effects = new Effects();
-    this.scene.add(this.effects.mesh);
-
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.shadowMap.enabled = true;
+    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    this.cam = new THREE.PerspectiveCamera(54, 1, 0.04, 30);
+    this.cam.rotation.order = 'YXZ';
+    this.place = new Place(gl, this.scene, { shadow: coarse ? 1024 : 2048, base: PLACES });
+    this.flash = new THREE.PointLight(0xffd9a0, 0, 3, 1.5);
+    this.scene.add(this.flash);
+    this.data = {}; // everybody who has been loaded
+    this.cast = {}; // look → Actor
+    this.people = []; // who sits where, 0 is me
+    this.angles = [];
+    this.bangs = Array.from({ length: 4 }, () => new Bang(this.scene, this.flash));
+    this.pile = [];
     this.time = 0;
-    this.speed = 1;
-    this.view = { pos: new Vector3(0, 5, 5), look: new Vector3(0, 0.8, 0), wantPos: new Vector3(0, 5, 5), wantLook: new Vector3(0, 0.8, 0), quick: 3.2, shake: 0, shot: null, drift: 0 };
-    this.free = { top: 0, bottom: 0, left: 0, right: 0 }; // what the buttons cover, in CSS pixels
-    this.tweens = [];
-    this.before = [];
-    this.pace = { quality, ratio: 1, slow: 0, times: [], shadows: true };
-    this.size(1, 1);
+    ((this.yaw = 0), (this.pitch = -0.13), (this.turnX = 0), (this.turnY = 0), (this.shake = 0), (this.zoom = 0));
+    this.focus = null; // the number of the person everybody looks at, or a point
+    this.sharp = 1;
+    this.slow = 0;
+    this.layers = 1;
+  }
+  async load(step = () => {}) {
+    await Promise.all([loadHuman(), loadCards(PLACES + 'cards.webp'), loadGun(PLACES + 'gun.bin')].map((p) => p.then(step)));
+  }
+  // Makes a character ready. It is only loaded once.
+  dress(look) {
+    const id = CROWD[look].id;
+    return (this.data[id] ??= loadPerson(id, FOLK).then((d) => { this.cast[look] ??= new Actor(d); return this.cast[look]; }, (e) => { delete this.data[id]; throw e; }));
   }
 
   /* ---- Who sits where ---- */
 
-  seat(looks) {
-    const same = looks.length === this.people.length && looks.every((l, i) => this.people[i].number === l);
-    if (same) return false;
-    const spots = (ANGLES[looks.length] ?? ANGLES[4]).map((a) => {
-      const t = (a * Math.PI) / 180;
-      return { x: Math.sin(t) * FAR, z: Math.cos(t) * FAR, angle: t + Math.PI, t };
-    });
-    const old = this.people;
+  // looks: the faces, mine first. mode 'mine': I am number 0. 'watch': I have no chair and look over
+  // the shoulder of number 0. 'home': the first page, number 0 sits opposite and looks at me.
+  async seat(looks, mode = 'mine') {
+    const wish = (this.wish = looks.join() + mode);
+    await Promise.all(looks.map((l) => this.dress(l)));
+    if (this.wish !== wish) return false;
+    for (const p of this.people) this.scene.remove(p.group);
+    // With four at the table the neighbours sit a little further away than a quarter of the circle: that shows more of them.
+    this.angles = mode === 'home' ? [Math.PI, 2.05, 2 * Math.PI - 2.05].slice(0, looks.length) : [[0], [0, Math.PI], [0, 2.15, 2 * Math.PI - 2.15], [0, 1.76, Math.PI, 2 * Math.PI - 1.76]][looks.length - 1];
+    ((this.watching = mode === 'watch'), (this.home = mode === 'home'));
+    this.looks = looks;
     this.people = looks.map((l, i) => {
-      const keep = old.findIndex((p) => p && p.number === l);
-      let p;
-      if (keep >= 0) ((p = old[keep]), (old[keep] = null));
-      else {
-        p = new Person(l);
-        p.number = l;
-        p.pose.squash = 1;
-        p.now.squash = 0.3; // pops up on the chair
-        p.now.up = -0.4;
-        this.scene.add(p.root);
-      }
-      p.place(spots[i].x, spots[i].z, spots[i].angle);
-      // The cards of the people at the sides turn a little towards the camera.
-      p.fanTurn = Math.sin(spots[i].t) * 0.5;
+      const p = this.cast[l], a = this.angles[i], me = !i && mode === 'mine', far = me ? p.far + 0.03 : p.far;
+      p.group.position.set(-Math.sin(a) * far, 0, Math.cos(a) * far);
+      p.group.rotation.y = Math.PI - a;
+      p.reset();
+      p.mine(me);
+      p.hold(0);
+      this.scene.add(p.group);
       return p;
     });
-    old.forEach((p) => p && this.#forget(p));
-    this.spots = spots;
-    this.cafe.seats(spots);
-    this.#fit();
+    this.place.seat(this.angles, 0.84);
+    this.place.chairs[0].visible = mode !== 'mine';
+    this.size();
     return true;
   }
-  #forget(p) {
-    this.scene.remove(p.root);
-    p.dispose();
+  // Only shows the place, with some people for the first page.
+  clear() {
+    for (const c of this.pile) this.scene.remove(c);
+    this.pile = [];
+    this.bangs.forEach((b) => b.stop());
+    this.flash.intensity = 0;
+    this.people.forEach((p) => (p.reset(), p.hold(0)));
+    ((this.focus = null), (this.dark = 1), (this.zoom = 0));
+  }
+  point(i) {
+    return this.people[i].head();
+  }
+  // Where a name plate belongs, in px, or null when it is behind me.
+  above(i, up = 0.3) {
+    const p = this.people[i], v = p.dead ? p.group.localToWorld(V(0, 1.22, 0.1)) : p.head();
+    v.y += p.dead ? 0 : up;
+    v.project(this.cam);
+    return v.z > 1 ? null : [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h];
   }
 
-  /* ---- Camera ---- */
+  /* ---- Cards ---- */
 
-  size(width, height) {
-    ((this.width = Math.max(1, width)), (this.height = Math.max(1, height)));
-    const most = Math.min(devicePixelRatio || 1, 2),
-      // Never more than about two million pixels. Phones have more than anybody can see.
-      cap = Math.sqrt(2.1e6 / (this.width * this.height));
-    const ratio = Math.min(most, cap) * this.pace.ratio, sign = [this.width, this.height, ratio].join();
-    this.camera.aspect = this.width / this.height;
-    this.#fit();
-    if (sign === this.sized) return;
-    // A new size wipes the picture, so it is painted again at once: no dark blink.
-    this.sized = sign;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(this.width, this.height, false);
-    if (this.painted) this.renderer.render(this.scene, this.camera);
+  // Puts everything where it has to be, at once.
+  set({ counts, pile = 0, last = null, dead = [], mine }) {
+    for (const c of this.pile) this.scene.remove(c);
+    this.pile = [];
+    const n = pile + (last?.k ?? 0);
+    for (let i = 0; i < n; i++) { const c = this.#down(i, i >= pile); c.position.copy(c.userData.at); c.quaternion.copy(c.userData.turn); c.userData.t = 9; }
+    this.people.forEach((p, i) => {
+      p.hold(counts[i], i === 0 ? mine : null);
+      if (dead[i] && !p.dead) { p.die(true); this.bangs[i].go(p.head(), V(1, 0, 0), true); }
+    });
+    if (dead[0] && !this.watching) this.people[0].group.visible = false;
   }
-  cover(free) {
-    this.wantFree = free;
+  // a card that lies on the table, face down
+  #down(i, fresh) {
+    const c = new Card(BACK), r = (k) => { const x = Math.sin((i + 1) * 91.7 + k * 47.3 + 5) * 43758.5; return x - Math.floor(x) - 0.5; }, u = c.userData;
+    u.at = V(r(1) * 0.13, TOP + 0.002 + i * 0.0011, r(2) * 0.11);
+    u.turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, r(3) * 2.6, 'YXZ'));
+    ((u.t = 0), (u.time = 0.32), (u.delay = 0), (u.fresh = fresh), (u.lift = 0.1));
+    this.scene.add(c);
+    this.pile.push(c);
+    return c;
   }
-  // The picture glides to its new place when the buttons come and go.
-  #glide(dt) {
-    const want = this.wantFree;
-    if (!want || SIDES.every((k) => this.free[k] === want[k])) return;
-    const e = this.glided ? 1 - Math.exp(-6 * dt) : 1;
-    this.glided = true;
-    for (const k of SIDES) this.free[k] = Math.abs(want[k] - this.free[k]) < 1 ? want[k] : this.free[k] + (want[k] - this.free[k]) * e;
-    this.#fit();
-  }
-  // The free part of the picture gets the middle of the view.
-  #window() {
-    const { top, bottom, left, right } = this.free, w = this.width, h = this.height,
-      x = (right - left) / 2, y = (bottom - top) / 2;
-    this.camera.setViewOffset(w, h, x, y, w, h);
-    return { w: Math.max(60, w - left - right) / w, h: Math.max(60, h - top - bottom) / h };
-  }
-  // How far away the camera has to be so that all points are inside the free part.
-  #distance(points, look, dir, part, room = 0.94) {
-    const cam = this.camera,
-      th = Math.tan((cam.fov * Math.PI) / 360), tw = th * (part.aspect ?? cam.aspect);
-    M.lookAt(dir, V.set(0, 0, 0), UP);
-    Q.setFromRotationMatrix(M).invert();
-    let far = 0;
-    for (const p of points) {
-      W.set(...p).sub(look).applyQuaternion(Q);
-      far = Math.max(far, W.z + Math.abs(W.x) / (tw * part.w * room), W.z + Math.abs(W.y) / (th * part.h * room));
+  // Number p puts k cards on the table. picked: which ones of my hand, left: what I still have, as kinds.
+  lay(p, k, count, picked = null, left = null) {
+    const a = this.people[p], from = [], n = a.held;
+    a.do('play', 0.42);
+    a.group.updateMatrixWorld(true);
+    const go = picked ?? Array.from({ length: k }, (_, i) => n - 1 - i);
+    for (const i of go) {
+      const c = i >= 0 && i < n ? a.cards[i] : null;
+      from.push(c ? [c.getWorldPosition(V()), c.getWorldQuaternion(new THREE.Quaternion())] : null);
     }
-    return far;
-  }
-  #fit() {
-    if (!this.width) return;
-    const part = this.#window(), tall = (this.width * part.w) / (this.height * part.h) < 0.95,
-      look = new Vector3(0, 0.85, tall ? 0.12 : 0.05),
-      dir = new Vector3(0, tall ? 1.25 : 0.86, 1).normalize(),
-      points = this.spots.flatMap(({ x, z }, i) => (i ? [[x * 1.12, 1.74, z * 1.12], [x * 1.2, 0.72, z * 1.12]] : []));
-    // Of me only the shoulders are needed: my cards are bigger at the bottom of the page.
-    points.push([-0.8, TOP, 0.45], [0.8, TOP, 0.45], [0, TOP, 0.9]);
-    // As near as possible: the same room above the people as below.
-    let far = 0;
-    for (let i = 0; i < 5; i++) {
-      far = Math.min(13, this.#distance(points, look, dir, part));
-      let low = 9, high = -9;
-      for (const p of points) {
-        W.set(...p).sub(look).applyQuaternion(Q);
-        ((low = Math.min(low, W.y / (far - W.z))), (high = Math.max(high, W.y / (far - W.z))));
-      }
-      look.addScaledVector(V.set(0, 1, 0).applyQuaternion(Q.clone().invert()), ((low + high) / 2) * far);
-    }
-    this.home = { pos: dir.clone().multiplyScalar(far).add(look), look };
-    if (!this.view.shot) this.#go(this.home.pos, this.home.look);
-    else this.view.shot();
-  }
-  #go(pos, look, cut) {
-    this.view.wantPos.copy(pos);
-    this.view.wantLook.copy(look);
-    if (cut) (this.view.pos.copy(pos), this.view.look.copy(look));
-  }
-  // Whoever sits between the camera and the scene leaves the picture, as in a film.
-  #clear(dir, except) {
-    this.spots.forEach(({ x, z }, i) => {
-      const away = dir && !except.includes(i) && x * dir.x + z * dir.z > 0.55 * Math.hypot(x, z) * Math.hypot(dir.x, dir.z),
-        p = this.people[i];
-      if (p) p.root.visible = !away;
-      if (this.cafe.chairs[i]) this.cafe.chairs[i].visible = !away;
-      this.deck.away[i] = !!away;
+    // the others move together
+    const stay = a.cards.slice(0, n).map((c, i) => [c.userData.x, i]).filter(([, i]) => !go.includes(i));
+    a.hold(count, left);
+    stay.forEach(([x], i) => a.cards[i] && Object.assign(a.cards[i].userData, { x, want: 0 }));
+    for (const c of this.pile) c.userData.fresh = false;
+    from.forEach((f, i) => {
+      const c = this.#down(this.pile.length, true), u = c.userData;
+      u.from = f ?? [a.group.localToWorld(V(0, 1, 0.5)), new THREE.Quaternion()];
+      u.delay = 0.05 + i * 0.05;
+      c.position.copy(u.from[0]);
+      c.quaternion.copy(u.from[1]);
     });
   }
-  goHome(quick = 3.4) {
-    this.#clear();
-    this.view.shot = null;
-    this.view.quick = quick;
-    this.#go(this.home.pos, this.home.look);
+  // The newest cards turn to me, one after the other. kinds: what they are, ok: is each one true?
+  flip(i, kind) {
+    const last = this.pile.filter((c) => c.userData.fresh), c = last[i], u = c?.userData;
+    if (!c) return;
+    c.show(kind);
+    const x = (i - (last.length - 1) / 2) * 0.088, turn = this.cam.rotation.y;
+    ((u.from = [c.position.clone(), c.quaternion.clone()]), (u.t = 0), (u.delay = 0), (u.time = 0.26), (u.lift = 0.07));
+    u.at = V(Math.cos(turn) * x, this.w < this.h ? 1.235 : 1.215, 0.36 - Math.sin(turn) * x); // in the middle of my view, over my own hand
+    u.turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, turn * 0.8, -0.05 * (i - (last.length - 1) / 2), 'YXZ'));
   }
-  // A small push of the usual view towards some people. Never a cut, and never another side:
-  // the eye stays where the game is.
-  push(list, { by = 0.13, toward = 0.32, quick = 7 } = {}) {
-    this.#clear();
-    const shot = () => {
-      const mid = new Vector3();
-      for (const p of list) mid.add(V.set(this.spots[p]?.x ?? 0, 1.1, this.spots[p]?.z ?? 0));
-      const look = this.home.look.clone().lerp(mid.divideScalar(list.length || 1), toward);
-      this.#go(this.home.pos.clone().sub(this.home.look).multiplyScalar(1 - by).add(look), look);
-    };
-    this.view.quick = quick;
-    shot();
-    this.view.shot = shot;
+  // All cards go away, to the middle and down.
+  sweep() {
+    const old = this.pile;
+    this.pile = [];
+    old.forEach((c, i) => { const u = c.userData; ((u.from = [c.position.clone(), c.quaternion.clone()]), (u.at = V(0, TOP + 0.002 + i * 0.0006, 0)), (u.turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))), (u.t = 0), (u.delay = 0), (u.time = 0.25), (u.lift = 0.02), (u.gone = 0.45)); });
+    this.leaving = [...(this.leaving ?? []), ...old];
   }
-  // One face, from the front.
-  close(a, { far = 1.25, up = 0.35, cut = true, side = 0.35, top = 1.74, low = 0.9, look: eye = 1.3 } = {}) {
-    const shot = () => {
-      const p = this.spots[a];
-      if (!p) return;
-      const look = new Vector3(p.x, eye, p.z),
-        dir = new Vector3(-p.x, 0, -p.z).normalize().applyAxisAngle(UP, side),
-        part = this.#window();
-      this.#clear(dir, [a]);
-      dir.y = up;
-      dir.normalize();
-      const d = Math.max(far, this.#distance([[p.x, top, p.z], [p.x, low, p.z], [p.x + 0.34, eye, p.z], [p.x - 0.34, eye, p.z]], look, dir, part));
-      this.#go(dir.multiplyScalar(d).add(look), look, cut);
-    };
-    this.view.quick = 4;
-    shot();
-    this.view.shot = shot;
+  // Five cards fly to everybody.
+  deal(counts, mine) {
+    this.sweep();
+    this.dealing = { t: 0, counts: [...counts], mine, sent: 0, fly: [] };
+    this.people.forEach((p) => p.hold(0));
   }
-  shake(power) {
-    this.view.shake = Math.max(this.view.shake, power);
+  #dealing(dt) {
+    const d = this.dealing;
+    if (!d) return;
+    d.t += dt;
+    const order = [];
+    for (let k = 0; k < 5; k++) this.people.forEach((_, i) => d.counts[i] > k && order.push(i));
+    while (d.sent < order.length && d.t > 0.32 + d.sent * 0.042) {
+      const i = order[d.sent++], c = new Card(BACK), p = this.people[i];
+      this.scene.add(c);
+      d.fly.push({ c, p, i, t: 0, to: p.group.localToWorld(V(0.08, 1.02, 0.5)) });
+    }
+    for (const f of d.fly) {
+      if (f.done) continue;
+      f.t += dt / 0.3;
+      const k = Math.min(1, f.t), e = k * k * (3 - 2 * k);
+      f.c.position.set(0, TOP + 0.02, 0).lerp(f.to, e);
+      f.c.position.y += 0.12 * Math.sin(k * Math.PI);
+      f.c.rotation.set(Math.PI / 2 - e * 0.9, f.p.group.rotation.y * e, e * 6 + d.sent);
+      if (k === 1) {
+        f.done = true;
+        this.scene.remove(f.c);
+        const n = f.p.held + 1;
+        f.p.hold(n, f.i === 0 && !this.watching ? d.mine : null);
+        this.dealt?.(f.i, n);
+      }
+    }
+    if (d.sent === order.length && d.fly.every((f) => f.done)) this.dealing = null;
   }
 
   /* ---- The loop ---- */
 
-  // Calls run(0…1) on every frame for some seconds. The end always comes, also when somebody
-  // skips the scene.
-  tween(seconds, run, ease = (k) => k) {
-    const t = { left: seconds, all: seconds, run, ease };
-    this.tweens.push(t);
-    return t;
+  size() {
+    const w = (this.w = innerWidth), h = (this.h = innerHeight), pr = Math.min(devicePixelRatio || 1, coarse ? 2 : 1.75) * this.sharp;
+    if (this.canvas.width !== Math.round(w * pr) || this.canvas.height !== Math.round(h * pr)) ((this.gl.setPixelRatio(pr)), this.gl.setSize(w, h, false));
+    this.cam.aspect = w / h;
+    // Everybody has to be in sight on a wide screen. An upright phone sees one person and turns.
+    const wide = Math.tan((w < h ? 23 : 43) * Math.PI / 180) / this.cam.aspect;
+    this.fov = clamp((Math.atan(wide) * 360) / Math.PI, 50, 80);
+    this.cam.fov = this.fov;
+    if (this.off?.[0] || this.off?.[1]) this.cam.setViewOffset(w, h, -this.off[0], -this.off[1], w, h);
+    this.cam.updateProjectionMatrix();
+    // my own gun must be in the picture, on a narrow screen it comes closer to the middle
+    const half = Math.atan(Math.tan((this.fov * Math.PI) / 360) * this.cam.aspect);
+    for (const p of Object.values(this.cast)) ((p.narrow = w < h ? 0.075 : 0), (p.near = w < h ? V(-0.03, 1.29, 0.3) : V(-0.33 * Math.tan(Math.min(0.42, half * 0.62)), 1.275, 0.2)));
   }
-  finish() {
-    for (const t of this.tweens.splice(0)) t.run(1);
+  // Moves the middle of the picture, when a page covers one side of it. In px.
+  middle([x, y]) {
+    const s = (this.off ??= [0, 0]);
+    if (Math.abs(s[0] - x) + Math.abs(s[1] - y) < 1) return;
+    this.off = [s[0] + (x - s[0]) * 0.16, s[1] + (y - s[1]) * 0.16];
+    if (Math.abs(this.off[0]) + Math.abs(this.off[1]) < 1) return void ((this.off = [0, 0]), this.cam.clearViewOffset());
+    this.cam.setViewOffset(this.w, this.h, -this.off[0], -this.off[1], this.w, this.h);
   }
-  // Where a point of the world is on the screen, in CSS pixels.
-  spot(point) {
-    V.copy(point).project(this.camera);
-    return { x: ((V.x + 1) / 2) * this.width, y: ((1 - V.y) / 2) * this.height };
+  // x, y: -1 to 1, where I want to look
+  look(x, y) {
+    ((this.turnX = clamp(x, -1, 1)), (this.turnY = clamp(y, -1, 1)));
   }
-  frame(real) {
-    // A slow device shows fewer pictures, but never a slower game.
-    const dt = Math.min(0.25, real) * this.speed;
+  // Which way a person is from my chair.
+  bearing(i) {
+    const p = this.people[i];
+    if (!p) return 0;
+    const v = p.group.position;
+    return -Math.atan2(v.x * 0.72, EYE.z - v.z * 0.72);
+  }
+  #camera(dt) {
+    const upright = this.w < this.h, f = this.focus, me = f === 0 && !this.watching && !this.home;
+    let yaw = 0, pitch = upright ? -0.2 : -0.15;
+    if (typeof f === 'number' && (f > 0 || this.home)) ((yaw = this.bearing(f) * (upright ? 1 : 0.42)), (pitch += upright ? 0.08 : 0.02));
+    else if (me) pitch -= upright ? 0.06 : 0.03;
+    if (f === 'cards') pitch -= 0.04;
+    yaw += -this.turnX * (upright ? 1.1 : 0.62);
+    pitch += this.turnY * 0.3;
+    this.yaw = go(this.yaw, clamp(yaw, -1.2, 1.2), 7, dt);
+    this.pitch = go(this.pitch, clamp(pitch, -0.62, 0.42), 7, dt);
+    this.shake = Math.max(0, this.shake - dt * 2.2);
+    const t = this.time, k = this.shake * this.shake, tense = this.dark < 0.6 && f === 0 ? 1 : 0;
+    const c = this.cam;
+    c.position.copy(EYE);
+    if (this.watching) c.position.set(0, 1.72, 1.45);
+    c.position.x += 0.004 * Math.sin(t * 0.7) + 0.012 * k * Math.sin(t * 71);
+    c.position.y += 0.003 * Math.sin(t * 1.3) + 0.012 * k * Math.sin(t * 83);
+    c.rotation.set(this.pitch + (this.watching ? -0.12 : 0) + 0.02 * k * Math.sin(t * 64) + 0.003 * tense * Math.sin(t * 31), this.yaw + 0.02 * k * Math.sin(t * 57), 0.02 * k * Math.sin(t * 49));
+    this.zoom = go(this.zoom, tense ? 1 : 0, 2.5, dt);
+    const fov = this.fov * (1 - 0.1 * this.zoom);
+    if (Math.abs(c.fov - fov) > 0.01) ((c.fov = fov), c.updateProjectionMatrix());
+  }
+  tick(dt) {
     this.time += dt;
-    // Small steps keep the springs calm when a frame takes long.
-    const steps = Math.max(1, Math.ceil(dt / 0.017)), step = dt / steps;
-    for (const f of this.before) f(dt);
-    for (const t of [...this.tweens]) {
-      t.left -= dt;
-      const k = Math.min(1, 1 - t.left / t.all);
-      t.run(t.ease(k), k);
-      if (t.left <= 0) this.tweens.splice(this.tweens.indexOf(t), 1);
+    this.#dealing(dt);
+    const all = [...this.pile, ...(this.leaving ?? [])];
+    for (const c of all) {
+      const u = c.userData;
+      if (u.gone !== undefined && (u.gone -= dt) < 0) { this.scene.remove(c); continue; }
+      if (u.delay > 0) { u.delay -= dt; continue; }
+      if (u.t >= 1 || !u.from) continue;
+      u.t = Math.min(1, u.t + dt / u.time);
+      const e = u.t * u.t * (3 - 2 * u.t);
+      c.position.lerpVectors(u.from[0], u.at, e);
+      c.position.y += u.lift * Math.sin(u.t * Math.PI);
+      c.quaternion.slerpQuaternions(u.from[1], u.turn, e);
     }
-    for (const p of this.people) {
-      for (let i = 0; i < steps; i++) p.update(step);
-      p.apply(this.time);
+    if (this.leaving) this.leaving = this.leaving.filter((c) => c.userData.gone > 0);
+    for (const p of this.people) p.tick(dt, this.time);
+    this.scene.updateMatrixWorld(true);
+    this.people.forEach((p, i) => this.bangs[i].t !== null && this.bangs[i].tick(dt, p.head(), this.time));
+    this.place.tick(dt, this.dark ?? 1);
+    this.#camera(dt);
+  }
+  draw() {
+    this.gl.render(this.scene, this.cam);
+  }
+  // Which of my cards is under this point of the screen? -1: none.
+  card(x, y, wide = 0) {
+    const me = this.people[0];
+    if (!me || me.dead || this.watching || this.home || !me.held) return -1;
+    this.ray ??= new THREE.Raycaster();
+    this.ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.cam);
+    let best = -1, near = 9;
+    for (let i = 0; i < me.held; i++) for (const hit of this.ray.intersectObject(me.cards[i])) if (hit.distance < near) ((near = hit.distance), (best = i));
+    // a finger is thick: next to a card counts too
+    if (best < 0 && wide) for (let i = 0; i < me.held; i++) { const [a, b] = this.cardAt(i), d = Math.hypot(a - x, b - y); if (d < Math.min(wide, near === 9 ? 1e3 : near)) ((near = d), (best = i)); }
+    return best;
+  }
+  // The place of my card on the screen, for the keyboard and for tests.
+  cardAt(i) {
+    const c = this.people[0].cards[i], v = c.localToWorld(V(-0.02, H * 0.3, 0)).project(this.cam);
+    return [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h];
+  }
+  bang(i) {
+    const p = this.people[i], h = p.head().add(V(0, 0.09, 0)), side = p.gun.group.localToWorld(p.gun.muzzle.clone()).sub(h).normalize(), at = p.gun.group.localToWorld(p.gun.muzzle.clone());
+    this.bangs[i].go(at, side);
+    this.shake = 1;
+    p.die();
+  }
+
+  /* ---- Fast enough? ---- */
+
+  // Lowers the sharpness, and then the number of hairs, when pictures take too long.
+  pace(real) {
+    if (this.fixed || document.hidden || real > 0.25) return;
+    this.mean = (this.mean ?? 0.016) * 0.96 + real * 0.04;
+    if (this.mean > 0.027 && this.time - this.slow > 2.5) {
+      this.slow = this.time;
+      this.mean = 0.018;
+      if (this.sharp > 0.62) ((this.sharp *= 0.84), this.size());
+      else if (this.layers > 0.35) this.hairs(this.layers * 0.65);
     }
-    // Everything of a person is drawn only when the camera is near.
-    for (const p of this.people) p.detail = this.#large(p) ? 0 : 1;
-    this.#glide(Math.min(0.25, real));
-    const v = this.view, k = 1 - Math.exp(-v.quick * Math.min(0.25, real));
-    v.pos.lerp(v.wantPos, k);
-    v.look.lerp(v.wantLook, k);
-    const c = this.camera, sway = v.shot ? 0.012 : 0.02,
-      dx = Math.sin(this.time * 0.35) * sway + (v.shake > 0.001 ? (Math.random() - 0.5) * v.shake : 0),
-      dy = Math.sin(this.time * 0.27) * sway + (v.shake > 0.001 ? (Math.random() - 0.5) * v.shake : 0);
-    v.shake *= Math.exp(-6.5 * real);
-    c.position.copy(v.pos).add(V.set(dx, dy, 0));
-    c.lookAt(v.look);
-    this.fill.position.copy(c.position).sub(v.look).normalize().multiplyScalar(5).add(V.set(0, 0.8, 0));
-    c.updateMatrixWorld(true);
-    this.cafe.bulbs.visible = false; // from above they look like dots, from the side they hang in front of the lens
-    this.deck.update(dt);
-    this.cafe.update(Math.min(0.1, dt), this.time);
-    this.cafe.shineOn(this.sky, this.lights);
-    this.effects.update(dt, this.time);
-    this.renderer.shadowMap.needsUpdate = this.pace.shadows || (this.count = (this.count + 1) % 3) === 0;
-    this.renderer.render(this.scene, c);
-    this.painted = true;
-    this.#measure(real);
   }
-
-  // Is a head higher than about 150 points of the screen?
-  #large(p) {
-    const tall = this.height * this.renderer.getPixelRatio(), from = this.camera.position,
-      near = Math.hypot(from.x - p.root.position.x, from.y - 1.4, from.z - p.root.position.z);
-    return (0.4 * tall) / (0.61 * Math.max(0.3, near)) > 150;
+  // 'auto', 'high' or 'low'
+  quality(q) {
+    this.fixed = q !== 'auto';
+    this.sharp = q === 'low' ? 0.66 : 1;
+    this.gl.shadowMap.enabled = this.place.lamp.castShadow = q !== 'low';
+    this.hairs(q === 'low' ? 0.4 : 1);
+    this.size();
   }
-
-  /* ---- Speed ---- */
-
-  // Every second: if most frames were late, draw fewer pixels, then drop the shadows.
-  #measure(real) {
-    const p = this.pace;
-    if (real > 0.25 || this.time < 2.5) return; // the tab was hidden, or everything is still loading
-    p.times.push(real * 1000);
-    if (p.times.length < 30) return;
-    const sorted = p.times.sort((a, b) => a - b), middle = sorted[Math.floor(sorted.length / 2)];
-    p.times = [];
-    p.last = middle;
-    if (p.quality !== 'auto') return;
-    p.slow = middle > 20 ? p.slow + (middle > 27 ? 2 : 1) : 0;
-    if (p.slow < 2) return;
-    p.slow = 0;
-    if (p.ratio > 0.7) this.#ratio(p.ratio - (middle > 27 ? 0.3 : 0.15));
-    else if (p.shadows) this.shadows(false);
-    else if (p.ratio > 0.5) this.#ratio(p.ratio - 0.1);
-    else return;
-    this.slower?.({ ratio: p.ratio, shadows: p.shadows });
-  }
-  // What this device could do the last time.
-  begin({ ratio, shadows } = {}) {
-    if (this.pace.quality !== 'auto' || !(ratio >= 0.4 && ratio < 1)) return;
-    // Perhaps it was only a slow moment: try a little more than the last time.
-    this.shadows(shadows !== false || ratio > 0.55);
-    this.#ratio(Math.min(1, ratio + 0.05));
-  }
-  #ratio(x) {
-    this.pace.ratio = x;
-    this.size(this.width, this.height);
-  }
-  shadows(on) {
-    // Without them every material would have to be built again, which stops the picture for a
-    // moment. So they are only drawn again less often.
-    this.pace.shadows = on;
-  }
-  quality(name) {
-    const p = this.pace;
-    p.quality = name === 'balanced' || name === 'low' || name === 'high' ? name : 'auto';
-    p.slow = 0;
-    this.shadows(p.quality !== 'low');
-    this.#ratio(p.quality === 'low' ? 0.65 : p.quality === 'balanced' ? 0.85 : 1);
-  }
-
-  // Photos for the name plates. Every face is taken only once.
-  photos() {
-    return this.people.map((p) => this.photo(p.number));
-  }
-  photo(look, size = 144) {
-    const had = this.album.get(look);
-    if (had) return had;
-    let p = this.people.find((x) => x.number === look);
-    const guest = !p, r = this.renderer, cam = new PerspectiveCamera(26, 1, 0.1, 30), side = size / r.getPixelRatio();
-    if (guest) ((p = new Person(look)), p.place(0, 0, 0), this.scene.add(p.root));
-    const others = [this.deck.mesh, this.effects.mesh, this.cafe.group, ...this.people.filter((q) => q !== p).map((q) => q.root)], were = others.map((o) => o.visible), was = p.root.visible, light = this.fill.position.clone();
-    others.forEach((o) => (o.visible = false));
-    p.root.visible = true;
-    p.detail = 0;
-    // A calm smile, also when this person is just popping up on the chair.
-    const { now, speed, mood, pose, gaze } = p;
-    ((p.now = { ...now, squash: 1, up: 0 }), (p.speed = { ...speed, squash: 0, up: 0 }), (p.mood = 'grin'), (p.pose = {}), (p.gaze = null), (p.blink = 9));
-    for (let n = 0; n < 40; n++) p.update(0.017);
-    p.apply(this.time);
-    const face = p.root.localToWorld(new Vector3(0, 1.36, 0.05)), from = p.root.localToWorld(new Vector3(0.42, 1.46, 1.35));
-    cam.position.copy(from);
-    cam.lookAt(face);
-    this.fill.position.copy(from).sub(face).normalize().multiplyScalar(5);
-    r.setClearColor(['#e0584a', '#2b8fbf', '#3d9a5b', '#c78a1e', '#7a5bc0', '#d2467c', '#27979b', '#8a9a2e'][look % 8], 1);
-    // In a corner of the canvas. The next picture paints over it before anybody sees it.
-    r.setViewport(0, 0, side, side);
-    r.setScissor(0, 0, side, side);
-    r.setScissorTest(true);
-    r.shadowMap.needsUpdate = true;
-    r.render(this.scene, cam);
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    c.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - size, size, size, 0, 0, size, size);
-    r.setScissorTest(false);
-    r.setViewport(0, 0, this.width, this.height);
-    r.setClearColor('#14132f', 1);
-    Object.assign(p, { now, speed, mood, pose, gaze, blink: 2 });
-    this.fill.position.copy(light);
-    others.forEach((o, i) => (o.visible = were[i]));
-    p.root.visible = was;
-    if (guest) this.#forget(p);
-    this.album.set(look, c);
-    return c;
-  }
-  // Builds all materials at once, also those that only a joke needs.
-  warm() {
-    const r = this.renderer;
-    r.compile(this.scene, this.camera);
-    for (const p of r.info.programs) p.getUniforms();
-    // Some graphics chips only get to work when something is really drawn. So everything is
-    // drawn once, very small, before anybody sees it.
-    const all = [];
-    this.scene.traverse((o) => (all.push([o, o.visible, o.frustumCulled]), (o.visible = true), (o.frustumCulled = false)));
-    r.setViewport(0, 0, 8, 8);
-    r.shadowMap.needsUpdate = true;
-    r.render(this.scene, this.camera);
-    r.setViewport(0, 0, this.width, this.height);
-    for (const [o, visible, culled] of all) ((o.visible = visible), (o.frustumCulled = culled));
+  hairs(k) {
+    this.layers = k;
+    for (const p of Object.values(this.cast)) p.man.thin?.(k);
   }
 }
+export { LOOKS };
