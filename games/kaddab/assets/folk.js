@@ -1,0 +1,266 @@
+// The people at the table. Everybody is one file made in Blender (tools for that are not part of the game): skin, clothes, hat and hair on one set of bones, with faces that move.
+// They are stored sitting, hands on the table: with every bone at rest nobody has to do anything to sit well.
+import * as THREE from './three.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
+  Q = () => new THREE.Quaternion(),
+  clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+  X = V(1, 0, 0),
+  Y = V(0, 1, 0),
+  Z = V(0, 0, 1);
+
+// --- loading ---------------------------------------------------------------------------------
+const picture = (url, colour, aniso = 4) =>
+  new Promise((ok, no) => {
+    const t = new THREE.TextureLoader().load(url, () => ok(t), undefined, no);
+    t.flipY = false;
+    t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = aniso;
+  });
+
+export async function loadPerson(name, base = new URL('../folk/', import.meta.url).href) {
+  const at = (x) => `${base}${name}${x}`,
+    [raw, skin, skinN, cloth, clothN, hair, eye] = await Promise.all([
+      fetch(at('.bin')).then((r) => {
+        if (!r.ok) throw new Error(`${name}: ${r.status}`);
+        return r.arrayBuffer();
+      }),
+      picture(at('_skin.webp'), true),
+      picture(at('_skin_n.webp'), false),
+      picture(at('_cloth.webp'), true),
+      picture(at('_cloth_n.webp'), false),
+      picture(at('_hair.webp'), true),
+      picture(at('_eye.webp'), true),
+    ]),
+    len = new DataView(raw).getUint32(4, true),
+    head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, len))),
+    from = 8 + len,
+    get = (T, [o, n]) => new T(raw, from + o, n),
+    geos = {};
+  for (const [g, h] of Object.entries(head.groups)) {
+    const geo = new THREE.BufferGeometry(),
+      n = h.n,
+      p = get(Uint16Array, h.pos),
+      pos = new Float32Array(n * 3);
+    for (let i = 0; i < n * 3; i++) pos[i] = (p[i] / 65535) * head.size[i % 3] + head.lo[i % 3];
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(get(Int8Array, h.nor), 3, true));
+    geo.setAttribute('uv', new THREE.BufferAttribute(get(Uint16Array, h.uv), 2, true));
+    geo.setAttribute('shade', new THREE.BufferAttribute(get(Uint8Array, h.ao), 1, true));
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(get(Uint8Array, h.bone), 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(get(Uint8Array, h.weight), 4, true));
+    geo.setIndex(new THREE.BufferAttribute(get(Uint16Array, h.index), 1));
+    if (h.moves) moves(geo, h, get, g === 'skin');
+    geo.boundingSphere = new THREE.Sphere(V(0, 0.9, 0.2), 1.3);
+    geos[g] = geo;
+  }
+  return { name, head, geos, maps: { skin, skinN, cloth, clothN, hair, eye } };
+}
+// what every face movement does to the points, and to the way they catch the light
+function moves(geo, h, get, light) {
+  const n = h.n,
+    pos = geo.attributes.position.array,
+    idx = geo.index.array,
+    mp = [],
+    mn = [];
+  let same, base;
+  const normals = (p) => {
+    const N = new Float32Array(n * 3);
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = same[idx[i]] * 3, b = same[idx[i + 1]] * 3, c = same[idx[i + 2]] * 3,
+        ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2],
+        vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2],
+        x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z; }
+    }
+    for (let i = 0; i < n; i++) {
+      const s = same[i] * 3, l = Math.hypot(N[s], N[s + 1], N[s + 2]) || 1;
+      if (s === i * 3) { N[s] /= l; N[s + 1] /= l; N[s + 2] /= l; }
+      else { N[i * 3] = N[s]; N[i * 3 + 1] = N[s + 1]; N[i * 3 + 2] = N[s + 2]; }
+    }
+    return N;
+  };
+  if (light) {   // points that lie in the same place (the edges of the picture) count as one
+    same = new Uint32Array(n);
+    const seen = new Map();
+    for (let i = 0; i < n; i++) {
+      const k = `${pos[i * 3].toFixed(5)},${pos[i * 3 + 1].toFixed(5)},${pos[i * 3 + 2].toFixed(5)}`;
+      if (!seen.has(k)) seen.set(k, i);
+      same[i] = seen.get(k);
+    }
+    base = normals(pos);
+  }
+  for (const m of h.moves) {
+    const d = new Float32Array(n * 3), id = get(Uint16Array, m.id), q = get(Int16Array, m.d);
+    for (let i = 0; i < id.length; i++) for (let c = 0; c < 3; c++) d[id[i] * 3 + c] = (q[i * 3 + c] / 32767) * m.r;
+    mp.push(new THREE.BufferAttribute(d, 3));
+    if (light) {
+      const p = pos.slice();
+      for (let i = 0; i < p.length; i++) p[i] += d[i];
+      const N = normals(p);
+      for (let i = 0; i < N.length; i++) N[i] -= base[i];
+      mn.push(new THREE.BufferAttribute(N, 3));
+    }
+  }
+  geo.morphAttributes.position = mp;
+  if (light) geo.morphAttributes.normal = mn;
+  geo.morphTargetsRelative = true;
+}
+
+// --- surfaces ----------------------------------------------------------------------------------
+// Light goes a little way into skin and comes out red: the edge of the shadow is soft and warm.
+const inside = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+  'vec3 irradiance = dotNL * directLight.color;',
+  `vec3 irradiance = dotNL * directLight.color;
+	float bareNL = dot( geometryNormal, directLight.direction );
+	vec3 deep = vec3( .32, .13, .08 );
+	vec3 softly = saturate( ( vec3( bareNL ) + deep ) / ( ( 1. + deep ) * ( 1. + deep ) ) ) * directLight.color;`,
+).replace(
+  'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+  'reflectedLight.directDiffuse += softly * BRDF_Lambert( material.diffuseColor );',
+);
+if (!inside.includes('softly * BRDF')) console.warn('skin: three.js changed its light code');
+function shaded(mat, skin, extra) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, mat.userData);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shade; varying float vShade; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = shade; vRest = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vShade; varying vec3 vRest;\n${extra?.pars ?? ''}`).replace('#include <map_fragment>', `#include <map_fragment>\n${extra?.colour ?? ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${extra?.rough ?? ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `float ao_ = vShade; reflectedLight.indirectDiffuse *= ao_; reflectedLight.indirectSpecular *= ao_; reflectedLight.directDiffuse *= mix( ${skin ? 'vec3( .62, .42, .36 )' : 'vec3( .6 )'}, vec3( 1. ), ao_ ); reflectedLight.directSpecular *= ao_;`);
+    if (skin) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', inside);
+  };
+  mat.customProgramCacheKey = () => `kd-${skin}-${extra?.key ?? ''}`;
+  return mat;
+}
+
+// --- one person --------------------------------------------------------------------------------
+const FINGERS = ['index', 'middle', 'ring', 'pinky'];
+export class Person {
+  constructor(data) {
+    const { head, geos, maps } = data;
+    this.data = data;
+    this.group = new THREE.Group();
+    this.names = head.bones.map((b) => b.n);
+    this.at = head.bones.map((b) => V(...b.at));
+    this.par = head.bones.map((b) => b.p);
+    this.bones = head.bones.map((b) => Object.assign(new THREE.Bone(), { name: b.n }));
+    this.k = Object.fromEntries(this.names.map((n, i) => [n, i]));
+    this.bones.forEach((b, i) => {
+      const p = this.par[i];
+      if (p < 0) b.position.copy(this.at[i]);
+      else { b.position.copy(this.at[i]).sub(this.at[p]); this.bones[p].add(b); }
+    });
+    this.group.add(this.bones[0]);
+    this.group.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(this.bones), soot = { value: 0 }, wet = { value: 0 }, flush = { value: 0 };
+    this.look = { soot, wet, flush };
+    const headAt = this.at[this.k.head], face = `vec3( ${[headAt.x, headAt.y + 0.075, headAt.z + 0.08].map((x) => x.toFixed(4)).join(', ')} )`;
+    const mats = {
+      skin: shaded(Object.assign(new THREE.MeshStandardMaterial({ map: maps.skin, normalMap: maps.skinN, roughness: 0.52, normalScale: new THREE.Vector2(0.75, -0.75), envMapIntensity: 0.8 }), { userData: { soot, wet, flush } }), true, {
+        key: 'skin',
+        pars: 'uniform float soot, wet, flush; float sootNoise( vec3 p ) { return fract( sin( dot( floor( p ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); } float cloud( vec3 p ) { vec3 f = fract( p ); f = f * f * ( 3. - 2. * f ); float a = 0.; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ); vec3 w = mix( 1. - f, f, o ); a += w.x * w.y * w.z * sootNoise( p + o ); } return a; } float black;',
+        colour: `{ vec3 p = vRest - ${face}; float onHead = step( ${(headAt.y - 0.05).toFixed(3)}, vRest.y ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.25, .62, .55 ), flush * onHead * smoothstep( .16, .03, length( p ) ) );
+          // powder marks: a burst on the side of the gun and a few smudges, never the whole face
+          float n = cloud( vRest * 60. ) * .5 + cloud( vRest * 140. ) * .3 + cloud( vRest * 330. ) * .2; vec3 q = p - vec3( -.088, .04, 0. ); float ray = cloud( vec3( atan( q.y, q.z ) * 5., 3., 1. ) );
+          black = soot * onHead * max( smoothstep( .075, .0, length( q ) - .012 - .03 * ray - ( n - .5 ) * .07 ), .75 * smoothstep( .5, .72, n ) * smoothstep( .42, .7, cloud( vRest * 17. + 2. ) ) );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .05, .046, .044 ) * ( .5 + n ), clamp( black, 0., .85 ) ); }`,
+        rough: `{ float drops = smoothstep( .62, .8, cloud( vRest * vec3( 210., 150., 210. ) ) ) * step( ${(headAt.y + 0.02).toFixed(3)}, vRest.y ); roughnessFactor = mix( roughnessFactor, .3, wet * .55 ); roughnessFactor = mix( roughnessFactor, .06, wet * drops ); roughnessFactor = mix( roughnessFactor, .95, clamp( black, 0., 1. ) ); }`,
+      }),
+      cloth: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false),
+      hat: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false),
+      hair: shaded(new THREE.MeshStandardMaterial({ map: maps.hair, color: 0xcfc4ba, roughness: 0.78, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true, envMapIntensity: 0.35 }), false),
+    };
+    this.mats = mats;
+    this.mesh = {};
+    for (const g of Object.keys(geos)) {
+      const m = new THREE.SkinnedMesh(geos[g], mats[g]);
+      m.bind(skeleton, new THREE.Matrix4());
+      m.castShadow = g !== 'hair';
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      if (geos[g].morphAttributes.position) m.morphTargetInfluences = head.moves.map(() => 0);
+      this.mesh[g] = m;
+      this.group.add(m);
+    }
+    // eyes: a ball each, turned by where they look
+    const r = head.eyes.r, ball = new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), uv = ball.attributes.uv, p = ball.attributes.position;
+    ball.rotateX(Math.PI / 2);
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.acos(clamp(p.getZ(i) / r, -1, 1)) / (Math.PI / 2), b = Math.atan2(p.getY(i), p.getX(i)), q = Math.min(1, a) * 0.98;
+      uv.setXY(i, 0.5 + 0.5 * q * Math.cos(b), 0.5 - 0.5 * q * Math.sin(b));
+    }
+    const wetEye = new THREE.MeshStandardMaterial({ map: maps.eye, roughness: 0.07, envMapIntensity: 1.6 });
+    this.eyes = head.eyes.at.map((a) => {
+      const e = new THREE.Mesh(ball, wetEye);
+      e.position.set(...a).sub(headAt);
+      this.bones[this.k.head].add(e);
+      return e;
+    });
+    this.moveIndex = Object.fromEntries(head.moves.map((m, i) => [m, i]));
+    this.face = Object.fromEntries(head.moves.map((m) => [m, 0]));
+    // bones as plain numbers: turn of each bone against its place at rest, in the axes of the person
+    this.G = this.names.map(Q);
+    this.P = this.at.map((a) => a.clone());
+    this.L = this.names.map(Q);
+    this.arms = {};
+    for (const s of ['l', 'r']) {
+      const u = this.k[`upperarm_${s}`], l = this.k[`lowerarm_${s}`], h = this.k[`hand_${s}`], a = this.at, d = head.hands[s];
+      const d1 = a[l].clone().sub(a[u]), d2 = a[h].clone().sub(a[l]), n = d1.clone().cross(d2).normalize();
+      const finger = V(...d.finger), back = V(...d.back);
+      this.arms[s] = { u, l, h, L1: d1.length(), L2: d2.length(), F1: frame(d1, n).invert(), F2: frame(d2, n).invert(), F3: frame(finger, back).invert(), finger, back, curlAxis: back.clone().cross(finger).normalize(), sg: s === 'l' ? 1 : -1,
+        rest: { at: a[h].clone(), finger: finger.clone(), back: back.clone() }, at: a[h].clone(), finger: finger.clone(), back: back.clone(), pole: V(s === 'l' ? 0.9 : -0.9, -0.75, -0.35), curl: [0, 0, 0, 0], thumb: 0 };
+    }
+    this.pose = { lean: 0, twist: 0, side: 0, shrug: 0, yaw: 0, pitch: 0, roll: 0, breath: 0 };
+    this.gaze = { x: 0, y: 0 };
+  }
+  // the shape follows the wishes in this.pose, this.arms and this.face
+  apply() {
+    const { G, P, L, k, at, par, pose: o } = this, q = Q(), t = V();
+    for (const l of L) l.identity();
+    const turn = (n, x, y, z) => L[k[n]].setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+    turn('spine_01', o.lean * 0.3 + o.breath * 0.3, o.twist * 0.3, o.side * 0.3);
+    turn('spine_02', o.lean * 0.3 - o.breath * 0.5, o.twist * 0.3, o.side * 0.3);
+    turn('spine_03', o.lean * 0.4 - o.breath, o.twist * 0.4, o.side * 0.4);
+    turn('neck_01', o.pitch * 0.4 - o.lean * 0.4, o.yaw * 0.4, o.roll * 0.4);
+    turn('head', o.pitch * 0.6 - o.lean * 0.4, o.yaw * 0.6, o.roll * 0.6);
+    turn('clavicle_l', 0, 0, o.shrug);
+    turn('clavicle_r', 0, 0, -o.shrug);
+    const down = (i) => {
+      const p = par[i];
+      if (p < 0) { G[i].copy(L[i]); P[i].copy(at[i]); return; }
+      P[i].copy(at[i]).sub(at[p]).applyQuaternion(G[p]).add(P[p]);
+      G[i].multiplyQuaternions(G[p], L[i]);
+    };
+    for (let i = 0; i < G.length; i++) down(i);
+    for (const a of Object.values(this.arms)) {
+      const S = P[a.u], d = t.copy(a.at).sub(S), D = clamp(d.length(), Math.abs(a.L1 - a.L2) + 0.02, (a.L1 + a.L2) * 0.998);
+      d.normalize();
+      const c = (a.L1 * a.L1 + D * D - a.L2 * a.L2) / (2 * a.L1 * D), side = a.pole.clone().addScaledVector(d, -a.pole.dot(d)).normalize(), e = S.clone().addScaledVector(d, a.L1 * c).addScaledVector(side, a.L1 * Math.sqrt(Math.max(0, 1 - c * c))), w = S.clone().addScaledVector(d, D),
+        d1 = e.clone().sub(S), d2 = w.clone().sub(e), n = d1.clone().cross(d2).normalize();
+      G[a.u].multiplyQuaternions(frame(d1, n), a.F1);
+      G[a.l].multiplyQuaternions(frame(d2, n), a.F2);
+      G[a.h].multiplyQuaternions(frame(a.finger, a.back), a.F3);
+      for (const i of [a.u, a.l, a.h]) L[i].copy(q.copy(G[par[i]]).invert()).multiply(G[i]);
+      const s = a.sg > 0 ? 'l' : 'r';
+      FINGERS.forEach((f, j) => {
+        for (let z = 1; z < 4; z++) L[k[`${f}_0${z}_${s}`]].setFromAxisAngle(a.curlAxis, a.curl[j] * (z === 2 ? 1.25 : 0.95));
+      });
+      const ta = a.thumbAxis ?? (a.thumbAxis = a.finger0 ?? V(...this.data.head.hands[s].finger).multiplyScalar(-a.sg));
+      L[k[`thumb_01_${s}`]].setFromAxisAngle(ta, a.thumb * 0.6);
+      L[k[`thumb_02_${s}`]].setFromAxisAngle(ta, a.thumb * 0.7);
+      L[k[`thumb_03_${s}`]].setFromAxisAngle(ta, a.thumb * 0.7);
+    }
+    this.bones.forEach((b, i) => b.quaternion.copy(L[i]));
+    // eyes and lids
+    const g = this.gaze, f = this.face;
+    this.eyes.forEach((e, i) => e.rotation.set(g.y, g.x + (i ? 0.02 : -0.02), 0, 'YXZ'));
+    const lid = clamp(g.y * 0.9, -0.12, 0.45), w = { ...f, blinkL: Math.max(f.blinkL, lid) , blinkR: Math.max(f.blinkR, lid), wide: f.wide + clamp(-g.y * 1.2, 0, 0.5) };
+    for (const m of [this.mesh.skin, this.mesh.hair]) for (const [n, i] of Object.entries(this.moveIndex)) m.morphTargetInfluences[i] = w[n];
+  }
+}
+// turn that brings (Y, Z) to (d, n made square to d)
+function frame(d, n) {
+  const y = d.clone().normalize(), z = n.clone().addScaledVector(y, -n.dot(y)).normalize(), x = y.clone().cross(z);
+  return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+export { V, Q, clamp };
