@@ -225,7 +225,9 @@
     });
   addEventListener('resize', resize);
   resize();
-  const code = new URLSearchParams(location.search).get('join');
+  const options = new URLSearchParams(location.search);
+  const code = options.get('join');
   if (code) join(code);
-  else if (new URLSearchParams(location.search).has('bay')) el('bayTrip')?.click();
+  else if (options.has('arena')) el('royale')?.click();
+  else if (options.has('bay')) el('bayTrip')?.click();
 })();

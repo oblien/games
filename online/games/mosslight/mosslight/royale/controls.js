@@ -37,9 +37,12 @@ export function aimPin(s, p, i) {
 
 export function controller($, net, ui, touch, sounds) {
   const canvas = $('battle'),
+    pad = $('pad'),
+    pointers = new Map(),
     state = input(),
     keys = new Set();
-  let dx = 0,
+  let sprint = false,
+    dx = 0,
     dz = 0,
     dive = false,
     tracking = false,
@@ -87,7 +90,14 @@ export function controller($, net, ui, touch, sounds) {
       touchAim =
       state.pressed =
         false;
-    $('pad').firstChild.style.transform = '';
+    // Cancel ownership before releasing capture. Opening the map or switching
+    // apps during a grenade hold must never throw it on return.
+    for (const [el, id] of pointers) {
+      pointers.delete(el);
+      el.classList.remove('held');
+      if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+    }
+    recenter();
     release();
   }
   function turn(x, y, phone = false) {
@@ -99,7 +109,7 @@ export function controller($, net, ui, touch, sounds) {
       ((touchAim || mouseAim) && g ? (mounted(net.local()) ? 1.33 : g.zoom) : 1);
     state.yaw += x * speed * invertX;
     state.yaw = Math.atan2(Math.sin(state.yaw), Math.cos(state.yaw));
-    state.pitch = clamp(state.pitch - y * speed * invertY, -1.34, 1.31);
+    state.pitch = clamp(state.pitch - y * speed * invertY * (phone ? 0.8 : 1), -1.34, 1.31);
   }
   const trigger = () => {
     if (!canPlay()) return;
@@ -132,6 +142,7 @@ export function controller($, net, ui, touch, sounds) {
     }
   };
   addEventListener('mouseup', (e) => {
+    if (touch) return;
     if (e.button === 0) {
       fire = drag = dive = false;
     }
@@ -154,64 +165,114 @@ export function controller($, net, ui, touch, sounds) {
       e.preventDefault();
     }
   };
+  // The thumbstick, view, trigger and jump each own a pointer. A second
+  // contact must never steal the first or rely on a synthetic primary click.
   function hold(el, start, move, stop) {
-    let track = null;
     el.onpointerdown = (e) => {
-      if (!active() || track !== null || (!touch && el === canvas)) return;
+      if (!active() || el.disabled || (!touch && el === canvas)) return;
+      if (
+        el === canvas &&
+        e.pointerType !== 'mouse' &&
+        e.clientX < Math.min(248, innerWidth * 0.43) &&
+        e.clientY > innerHeight * 0.54 &&
+        !pointers.has(pad)
+      )
+        return pad.onpointerdown(e);
+      if (pointers.has(el)) return;
       e.preventDefault();
       e.stopPropagation();
       sounds.unlock();
-      track = e.pointerId;
-      el.setPointerCapture(track);
+      pointers.set(el, e.pointerId);
+      el.setPointerCapture(e.pointerId);
+      if (el !== canvas) el.classList.add('held');
       start(e);
     };
     el.onpointermove = (e) => {
-      if (track === e.pointerId) move(e);
+      if (pointers.get(el) === e.pointerId) move?.(e);
     };
     el.onlostpointercapture =
       el.onpointercancel =
       el.onpointerup =
         (e) => {
-          if (e.pointerId === track) {
-            track = null;
-            stop(e);
-          }
+          if (pointers.get(el) !== e.pointerId) return;
+          pointers.delete(el);
+          el.classList.remove('held');
+          stop?.(e);
         };
   }
-  for (const btn of [canvas, $('shoot')]) {
-    let x = 0,
-      y = 0;
+  function tap(id, action) {
+    const el = $(id);
+    if (touch) hold(el, action);
+    el.onclick = (e) => {
+      if (!touch || !e.detail) action(e);
+    };
+  }
+  // Start responding on the first intentional movement. Filter finger
+  // contact jitter only once, keeping slow, fine adjustments after it.
+  function look(el, start, stop) {
+    let x, y, moved;
     hold(
-      btn,
+      el,
       (e) => {
         x = e.clientX;
         y = e.clientY;
-        if (btn !== canvas) trigger();
+        moved = false;
+        start?.();
       },
       (e) => {
-        turn(e.clientX - x, e.clientY - y, true);
+        const h = e.clientX - x,
+          v = e.clientY - y;
+        if (!moved && h * h + v * v < 4) return;
+        moved = true;
+        turn(h, v, true);
         x = e.clientX;
         y = e.clientY;
       },
-      () => {
-        if (btn !== canvas) fire = dive = false;
-      },
+      stop,
     );
   }
-  function stickTo(e) {
-    const b = $('pad').getBoundingClientRect(),
-      r = b.width * 0.35;
-    const x = e.clientX - b.x - b.width / 2,
-      z = e.clientY - b.y - b.height / 2;
-    const n = Math.max(Math.hypot(x, z), r);
-    dx = x / n;
-    dz = -z / n;
-    $('pad').firstChild.style.transform = 'translate(' + dx * r + 'px,' + -dz * r + 'px)';
-  }
-  hold($('pad'), stickTo, stickTo, () => {
-    dx = dz = 0;
-    $('pad').firstChild.style.transform = '';
+  look(canvas);
+  look($('shoot'), trigger, () => {
+    fire = dive = false;
   });
+  let originX, originY, radius;
+  function stickTo(e) {
+    const x = e.clientX - originX,
+      z = originY - e.clientY;
+    const length = Math.hypot(x, z);
+    const reach = clamp((length / radius - 0.12) / 0.88, 0, 1);
+    const scale = reach / (length || 1);
+    dx = x * scale;
+    dz = z * scale;
+    sprint = reach >= (sprint ? 0.79 : 0.94);
+    pad.classList.toggle('sprint', sprint);
+    pad.firstChild.style.transform = 'translate(' + dx * radius + 'px,' + -dz * radius + 'px)';
+  }
+  function recenter() {
+    dx = dz = 0;
+    sprint = false;
+    pad.classList.remove('sprint');
+    pad.style.transform = pad.firstChild.style.transform = '';
+  }
+  hold(
+    pad,
+    (e) => {
+      // Read layout once per gesture. A touch on the visible stick keeps its
+      // centre. Starting on spare ground to its side brings it to the thumb.
+      const b = pad.getBoundingClientRect();
+      originX = b.x + b.width / 2;
+      originY = b.y + b.height / 2;
+      radius = b.width * 0.35;
+      if (e.currentTarget === canvas) {
+        pad.style.transform = 'translate(' + (e.clientX - originX) + 'px,' + (e.clientY - originY) + 'px)';
+        originX = e.clientX;
+        originY = e.clientY;
+      }
+      stickTo(e);
+    },
+    stickTo,
+    recenter,
+  );
   function prepare() {
     const p = net.local();
     if (canPlay() && p.frag && !p.chute && !mounted(p)) {
@@ -223,25 +284,10 @@ export function controller($, net, ui, touch, sounds) {
     if (aimingFrag && canPlay()) net.action('frag', state.yaw, state.pitch);
     aimingFrag = false;
   }
-  let fragX = 0,
-    fragY = 0;
-  hold(
-    $('frag'),
-    (e) => {
-      fragX = e.clientX;
-      fragY = e.clientY;
-      prepare();
-    },
-    (e) => {
-      if (aimingFrag) turn(e.clientX - fragX, e.clientY - fragY, true);
-      fragX = e.clientX;
-      fragY = e.clientY;
-    },
-    (e) => {
-      if (e.type === 'pointerup') toss();
-      else aimingFrag = false;
-    },
-  );
+  look($('frag'), prepare, (e) => {
+    if (e.type === 'pointerup') toss();
+    else aimingFrag = false;
+  });
   // Support keyboard activation of the focused button as well.
   $('frag').onclick = (e) => {
     if (!e.detail) {
@@ -249,8 +295,12 @@ export function controller($, net, ui, touch, sounds) {
       toss();
     }
   };
-  $('ads').onclick = () => (touchAim = !touchAim);
-  $('kneel').onclick = () => (crouch = !crouch);
+  const zoom = () => (touchAim = !touchAim);
+  look($('ads'), zoom);
+  $('ads').onclick = (e) => {
+    if (!e.detail) zoom();
+  };
+  tap('kneel', () => (crouch = !crouch));
   hold(
     $('hop'),
     () => {
@@ -262,9 +312,9 @@ export function controller($, net, ui, touch, sounds) {
       lift = false;
     },
   );
-  $('track').onclick = () => {
+  tap('track', () => {
     if (canPlay()) tracking = !tracking;
-  };
+  });
 
   for (const [id, action] of Object.entries({
     heal: 'med',
@@ -277,7 +327,7 @@ export function controller($, net, ui, touch, sounds) {
     ride: 'ride',
     cycleDragon: 'cycle',
   }))
-    $(id).onclick = () => net.action(action);
+    tap(id, () => net.action(action));
   const commands = {
     KeyE: 'get',
     KeyH: 'med',
@@ -330,6 +380,11 @@ export function controller($, net, ui, touch, sounds) {
     if (e.code === 'KeyF') fire = dive = false;
   });
   addEventListener('blur', reset);
+  addEventListener('pagehide', reset);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) reset();
+  });
+  if (touch) matchMedia('(orientation: portrait)').addEventListener('change', reset);
   const down = (...k) => Number(k.some((c) => keys.has(c)));
   return {
     state,
@@ -340,6 +395,7 @@ export function controller($, net, ui, touch, sounds) {
       return aimingFrag;
     },
     reset,
+    tap,
     capture,
     release,
     invert(x, y) {
@@ -379,7 +435,7 @@ export function controller($, net, ui, touch, sounds) {
       climb -= recover;
       state.x = on ? clamp(dx + down('KeyD') - down('KeyA'), -1, 1) : 0;
       state.z = on ? clamp(dz + down('KeyW') - down('KeyS'), -1, 1) : 0;
-      state.fast = on && !!(dive || down('ShiftLeft', 'ShiftRight') || Math.hypot(dx, dz) > 0.93);
+      state.fast = on && !!(dive || down('ShiftLeft', 'ShiftRight') || sprint);
       state.aim = on && !p?.cut && !p?.chute && (mouseAim || touchAim);
       if ((sliding && !p?.slide) || flying !== mounted(p)) crouch = false;
       flying = mounted(p);

@@ -8,9 +8,17 @@
   --sun: #ffca39;
   --glass: #0b2433dc;
   --line: #dafbff4a;
-  --inset: max(var(--onvo-top, 62px), 14px);
-  --edge: max(18px, env(safe-area-inset-left), var(--onvo-left, 0px), var(--onvo-right, 0px));
-  --floor: max(20px, var(--onvo-bottom, 0px));
+  --inset: max(var(--onvo-top, 62px), env(safe-area-inset-top, 0px), 14px);
+  --side-gap: 18px;
+  --bottom-gap: 20px;
+  --edge: max(
+    var(--side-gap),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px),
+    var(--onvo-left, 0px),
+    var(--onvo-right, 0px)
+  );
+  --floor: max(var(--bottom-gap), env(safe-area-inset-bottom, 0px), var(--onvo-bottom, 0px));
   --heavy: Barlow, Impact, sans-serif;
 }
 * {
@@ -925,6 +933,15 @@ kbd {
 .touch #portable {
   display: block;
 }
+.touch #hud button {
+  touch-action: none;
+  transition: none;
+}
+.touch #hud button.held {
+  filter: brightness(1.35);
+  outline: 2px solid #fff9;
+  outline-offset: -2px;
+}
 #portable > * {
   position: absolute;
   border-radius: 100%;
@@ -942,6 +959,11 @@ kbd {
 }
 #portable button.active {
   background: #027767ba;
+  box-shadow: inset 0 0 0 3px var(--ice);
+}
+#portable #shoot.held {
+  background: #f6750deb;
+  box-shadow: 0 0 0 5px #ffdc7240;
 }
 #portable #shoot {
   width: 80px;
@@ -979,6 +1001,16 @@ kbd {
   background: #fef8e4ed;
   border-radius: 50%;
 }
+#pad.held {
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--ice);
+}
+#pad.sprint {
+  box-shadow: inset 0 0 0 3px var(--sun);
+}
+#pad.sprint b {
+  background: var(--sun);
+}
 .touch #bottom,
 .touch #weapon {
   gap: 6px;
@@ -1007,7 +1039,7 @@ kbd {
 }
 .touch #belt button,
 .touch #reload {
-  width: 42px;
+  width: 46px;
 }
 .touch #belt svg {
   margin: 0;
@@ -1034,13 +1066,13 @@ kbd {
 }
 @media (max-width: 760px), (max-height: 510px) {
   :host {
-    --floor: max(10px, var(--onvo-bottom, 0px));
-    --edge: max(10px, var(--onvo-left, 0px), var(--onvo-right, 0px));
+    --bottom-gap: 10px;
+    --side-gap: 10px;
   }
   #home,
   .nav,
   #lobby {
-    left: 5vw;
+    left: max(5vw, var(--edge) + 7px);
   }
   .nav button,
   #prefs button,
@@ -1320,7 +1352,7 @@ kbd {
   .touch #belt button,
   #reload,
   .touch #reload {
-    width: 39px;
+    width: 44px;
     height: 45px;
   }
   #health > div {
@@ -1875,7 +1907,10 @@ kbd {
     width: 36vw;
   }
   #bottom #weapon > div {
-    display: none;
+    font-size: 12px;
+  }
+  .touch #kneel {
+    right: calc(var(--edge) + 100px);
   }
   #lobby .modes {
     font-size: 12px;
@@ -2484,12 +2519,12 @@ kbd {
     display: none;
   }
 }
-@media (min-aspect-ratio: 1/1) and (max-height: 385px) {
+@media (min-aspect-ratio: 1/1) and (max-height: 405px) {
   #partner:not([hidden]) + #feed {
     display: none;
   }
 }
-@media (min-aspect-ratio: 1/1) and (max-height: 370px) {
+@media (min-aspect-ratio: 1/1) and (max-height: 385px) {
   #countdown {
     position: absolute;
     top: 0;
@@ -2497,6 +2532,11 @@ kbd {
     width: 88px;
     margin: 0;
     font-size: 11px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 370px) {
+  .touch #powers {
+    bottom: calc(var(--floor) + 153px);
   }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 355px) {

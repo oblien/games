@@ -41,6 +41,10 @@ Win either battle royale and a **Victory crown** appears on your island hat. Ope
 
 ### Match controls
 
+On phones, use the stick or drag on open ground at the lower left. A gold ring means you pushed far enough to sprint or dive. Keep moving with one thumb while you drag the sight to aim or drag the bullet to fire and turn. Tap the sight to toggle zoom. Adjust **Look speed** in the field guide. Select **Performance** to reduce rendering load. This is the **Lite** setting in the island journal.
+
+For a local game, [open the Arena menu](http://localhost:8097/?arena=1) after starting the Wi-Fi server. Run `npm run test:arena-touch` to test simultaneous contacts in a two-player room with Playwright Chromium.
+
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
 | Move, sprint, dive on approach | WASD, hold Shift | Push the stick to its edge |
@@ -150,8 +154,9 @@ npm run test:arena-hunt
 npm run test:arena-stress -- 72
 # Check the menus and controls on phone, tablet and desktop screens
 npm run test:arena-layout
-# Temporary loopback rooms test mouse aim, saved settings and touch rescues
+# Local rooms test mouse aim, simultaneous touches, saved settings and rescues
 npm run test:arena-aim
+npm run test:arena-touch
 npm run test:arena-rescue
 # With the Wi-Fi server already running
 MOSSLIGHT_LAN=1 ONVO_PREVIEW_ORIGIN=http://127.0.0.1:8097 npm run test:royale-room

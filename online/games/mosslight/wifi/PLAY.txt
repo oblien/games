@@ -1,4 +1,4 @@
-MOSSLIGHT    /    ISLAND ARENA + DRAGON HUNT
+MOSSLIGHT    /    ISLAND ARENA + DRAGON HUNT + CLOVER BAY
 Local multiplayer for up to eight people on one trusted Wi-Fi network
 
 Only the host needs Node.js 22.15 or newer. Unzip the folder and start
@@ -74,8 +74,11 @@ In Island Arena Duos you have 20 seconds to reach your partner's
 green beacon. Press E or tap Rescue teammate and stay nearby for
 2.2 seconds. Taking damage interrupts the rescue.
 
-On a phone, drag the stick and swipe the view. The bullet button
-fires and also lets you track by dragging. Tap the sight to zoom.
+Open http://localhost:8097/?arena=1 for the Arena menu. On a phone,
+use the stick or start dragging on empty ground at the lower left.
+Push until the stick turns gold to sprint or dive. Swipe the view
+or drag the sight to aim. Drag the bullet to turn while firing.
+Tap the sight to zoom. You can jump and reload while moving.
 Tap your weapon to swap, an item to loot, or the map to set a ping.
 
 Clover Bay

@@ -406,7 +406,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
       paintedMap = -1;
       wasFlying = !!p?.chute;
       $('feed').replaceChildren();
-      $('hit').hidden = true;
+      $('hit').hidden = $('partner').hidden = $('pickup').hidden = true;
       $('number').textContent = '';
       $('float').replaceChildren();
       stage.enter($('battle'));
@@ -419,7 +419,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
   bind('quality', () => set('quality', prefs.cycle('graphics')));
   bind('sensitivity', () => set('sensitivity', prefs.cycle('speed')));
   bind('cues', () => set('cues', prefs.cycle('cues')));
-  bind('perspective', () => {
+  controls.tap('perspective', () => {
     fps = !fps;
     set('perspective', fps ? 'TPP' : 'FPP');
   });
@@ -464,7 +464,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
   bind('armory', () => panelOpen('guns'));
   bind('atlas', () => panelOpen('chart'));
   bind('back', () => toggle(''));
-  bind('pause', () => panelOpen('pauseMenu'));
+  controls.tap('pause', () => panelOpen('pauseMenu'));
   for (const id of ['showBoard', 'finalBoard']) bind(id, () => toggle('scores'));
   bind('how', () => {
     backTo = 'pauseMenu';
@@ -474,8 +474,8 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     panelOpen('');
     controls.capture();
   });
-  bind('expand', () => panelOpen('chart'));
-  bind('cycle', () => spectate());
+  controls.tap('expand', () => panelOpen('chart'));
+  controls.tap('cycle', () => spectate());
   bind('spectate', () => spectate(false));
   bind('map', (e) => {
     if (!net.state) return;

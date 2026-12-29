@@ -117,9 +117,20 @@ async function play(mobile) {
     await shot('classic');
     await travel('journal');
     await travel('graphics');
+    const setting = (id) =>
+      frame
+        .locator('[data-bay=' + id + ']:visible')
+        .first()
+        [mobile ? 'tap' : 'click']();
+    await setting('quality1');
+    await setting('close');
+    await travel('journal');
     await island('graphics').filter({ hasText: 'High' }).waitFor();
     await travel('graphics');
-    await island('graphics').filter({ hasText: 'Performance' }).waitFor();
+    await setting('quality3');
+    await setting('close');
+    await travel('journal');
+    await island('graphics').filter({ hasText: 'Lite' }).waitFor();
     await travel('x');
     await travel('royale');
     await tap('help');

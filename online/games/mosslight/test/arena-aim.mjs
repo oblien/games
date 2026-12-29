@@ -32,8 +32,10 @@ try {
     await view.waitFor();
     await key('m');
     await home('graphics').click();
-    await home('graphics').click();
-    await home('graphics').filter({ hasText: 'Performance' }).waitFor();
+    await page.locator('[data-bay=quality3]:visible').click();
+    await page.locator('[data-bay=close]:visible').first().click();
+    await key('m');
+    await home('graphics').filter({ hasText: 'Lite' }).waitFor();
     await key('m');
     await key('p');
     await click('help');

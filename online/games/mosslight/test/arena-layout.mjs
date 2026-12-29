@@ -14,8 +14,11 @@ const sizes = [
   [360, 740],
   [375, 667],
   [375, 812],
+  [375, 812, 0, 34],
   [390, 844],
+  [390, 844, 0, 34],
   [393, 852],
+  [393, 852, 0, 34],
   [412, 860],
   [430, 932],
   [480, 800],
@@ -30,10 +33,15 @@ const sizes = [
   [640, 360],
   [667, 375],
   [740, 360],
+  [740, 360, 32, 18],
   [780, 360],
   [812, 375],
+  [812, 375, 44, 21],
   [844, 390],
+  [844, 390, 47, 21],
+  [852, 393, 59, 21],
   [932, 430],
+  [932, 430, 59, 21],
   [960, 480],
   [1024, 600],
   [1024, 768],
@@ -105,10 +113,13 @@ try {
       $('battle').hidden = $('hud').hidden = mode === 'home';
       $('shell').classList.toggle('touch', touch);
     };
-    window.inspect = (mode, safeTop) => {
+    window.inspect = (mode, safeTop, side, bottom) => {
       const w = innerWidth,
         h = innerHeight;
-      document.querySelector('#battleGame').style.setProperty('--onvo-top', safeTop + 'px');
+      const style = r.host.style;
+      style.setProperty('--onvo-top', safeTop + 'px');
+      style.setProperty('--onvo-right', side + 'px');
+      style.setProperty('--onvo-bottom', bottom + 'px');
       const elements = (
         mode === 'home'
           ? 'brand modeTitle modeSub setting objective arena hunt verdant solo paired friends classic atlas armory help difficulty mute'
@@ -120,7 +131,12 @@ try {
         const el = $(id),
           r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
-        if (r.left < -2 || r.right > w + 2 || r.top < safeTop - 10 || r.bottom > h + 3)
+        if (
+          r.left < side - 2 ||
+          r.right > w - side + 2 ||
+          r.top < safeTop - 10 ||
+          r.bottom > h - bottom + 3
+        )
           bugs.push(id + ' edge');
         if (el.scrollWidth > el.clientWidth + 3 && el.clientWidth && !['feed', 'weapon'].includes(id))
           bugs.push(id + ' clipped');
@@ -141,15 +157,15 @@ try {
     };
   });
   const pics = !!dir;
-  for (const [width, height] of sizes) {
+  for (const [width, height, side = 0, bottom = 0] of sizes) {
     const touch = width < 720 || width < height || height < 514 || [1024, 1180].includes(width);
-    const key = width + 'x' + height;
+    const key = width + 'x' + height + (bottom ? '-safe' : '');
     await page.setViewportSize({ width, height });
     for (const mode of ['home', 'battle']) {
       await page.evaluate(([m, t]) => window.mode(m, t), [mode, touch]);
       for (const top of [52, 74]) {
-        const row = await page.evaluate(([m, n]) => window.inspect(m, n), [mode, top]);
-        data.push({ key, width, height, touch, mode, top, ...row });
+        const row = await page.evaluate((args) => window.inspect(...args), [mode, top, side, bottom]);
+        data.push({ key, width, height, touch, mode, top, side, bottom, ...row });
         if (row.bugs.length && top === 52) console.log(key, mode, row.bugs.join(' '));
         if (
           pics &&
@@ -158,10 +174,13 @@ try {
             '320x568',
             '360x640',
             '390x844',
+            '390x844-safe',
             '540x720',
             '768x1024',
             '568x320',
             '844x390',
+            '844x390-safe',
+            '740x360-safe',
             '1024x600',
             '1152x648',
             '1366x768',
