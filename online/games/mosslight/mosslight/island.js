@@ -75,6 +75,7 @@ export function terrain(x, z) {
   return h;
 }
 export function deck(x, z) {
+  if (x >= 9.16 && x <= 12.95 && Math.abs(z - 16.76) <= 1.06) return 0.57;
   if (z >= 40 && z <= 80 && Math.abs(x + 2) <= 4.28) return bridgeHeight(z);
   for (const axis of bridges) {
     const d = Math.abs(x - river(axis));

@@ -227,4 +227,5 @@
   resize();
   const code = new URLSearchParams(location.search).get('join');
   if (code) join(code);
+  else if (new URLSearchParams(location.search).has('bay')) el('bayTrip')?.click();
 })();

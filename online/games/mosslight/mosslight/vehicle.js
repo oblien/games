@@ -1,4 +1,6 @@
+import { enamel, factory } from './clover/garage.js';
 import * as T from 'three';
+import { coachwork } from './clover/motor.js';
 import { Batch, tint } from './mesh.js';
 import { clamp, floor } from './island.js';
 import { deltaAngle } from './drive.js';
@@ -29,16 +31,12 @@ function wheel(side, paint, parent) {
   return w;
 }
 
-export function coupe(scene, paint, id) {
-  const [body, accent, stripe] = paintJobs[id];
-  const root = new T.Group(),
-    chassis = new T.Group();
-  scene.add(root);
-  root.add(chassis);
+function sport(root, chassis, paint, id, wheels) {
+  const [, accent, stripe] = paintJobs[id];
+  const body = enamel[id];
   const b = new Batch(),
     light = new Batch(),
     brake = new Batch();
-  const wheels = [];
   // Hand-built body loft, with inset windscreen and wraparound quarter windows.
   function section(y, w, f, r, chamfer = 0.14) {
     return [
@@ -139,6 +137,29 @@ export function coupe(scene, paint, id) {
   b.mount(chassis, paint.solid);
   light.mount(chassis, paint.flat);
   const tail = brake.mount(chassis, paint.flat);
+  return (on) => {
+    tail.visible = on;
+  };
+}
+
+// Both islands share chassis dynamics and the four contact patches. Scale is
+// the number of world metres per model metre on the narrower Clover Bay lanes.
+function chassisModel(
+  scene,
+  paint,
+  id,
+  { skin = 24 + id, scale = 1, ground = floor, quality = 1, hero = false, ghost = false } = {},
+) {
+  const root = new T.Group(),
+    chassis = new T.Group(),
+    wheels = [];
+  scene.add(root);
+  root.add(chassis);
+  root.scale.setScalar(scale);
+  const lamp =
+    skin >= 24
+      ? sport(root, chassis, paint, skin % 8, wheels)
+      : coachwork(root, chassis, wheels, skin, quality, hero, paint.enamel);
   const shadow = new T.Mesh(
     new T.PlaneGeometry(3.8, 6.1),
     new T.ShaderMaterial({
@@ -164,14 +185,15 @@ export function coupe(scene, paint, id) {
   let heave = 0,
     heaveRate = 0,
     droop = 0;
-  return function draw(q, viewer, dt) {
+  function draw(q, viewer, dt) {
     root.visible = shadow.visible = (q.x - viewer.x) ** 2 + (q.z - viewer.z) ** 2 < 94 ** 2;
+    if (ghost) shadow.visible = false;
     if (!root.visible) {
       speed = undefined;
       return;
     }
     const { x, z } = q,
-      h = floor(x, z),
+      h = ground(x, z),
       dx = sin(q.yaw),
       dz = -cos(q.yaw);
     // Fit a plane to the four contact patches. The individual springs take
@@ -180,8 +202,9 @@ export function coupe(scene, paint, id) {
       pitchSlope = 0,
       rollSlope = 0;
     for (const w of wheels) {
-      const { x: u, z: v } = w.tire.position;
-      w.height = clamp(floor(x - dz * u - dx * v, z + dx * u - dz * v), h - 0.82, h + 0.82);
+      const u = w.tire.position.x * scale,
+        v = w.tire.position.z * scale;
+      w.height = clamp(ground(x - dz * u - dx * v, z + dx * u - dz * v), h - 0.82, h + 0.82);
       mean += w.height * 0.25;
       pitchSlope -= w.height / (4 * v);
       rollSlope += w.height / (4 * u);
@@ -215,22 +238,74 @@ export function coupe(scene, paint, id) {
     const height = max(h, mean, q.y ?? h);
     const lift = airborne ? clamp((height - h) / 0.7, 0, 1) : 0;
     root.rotation.set(pitch * (1 - lift) + falling * 0.018, -yaw, bank * (1 - lift), 'YXZ');
-    root.position.set(x, height + 0.046, z);
+    root.position.set(x, height + 0.036 * scale, z);
     chassis.position.y = heave;
     chassis.rotation.set(motorPitch, 0, sway);
-    shadow.position.set(x, h + 0.112, z);
+    shadow.position.set(x, h + 0.083 * scale, z);
     shadow.rotation.set(pitch, -yaw, bank, 'YXZ');
     shadow.rotateX(-Math.PI / 2);
-    shadow.scale.setScalar(1 - min(0.38, (height - h) * 0.15));
-    tail.visible = q.brake || v < 0;
-    spin -= (v * dt) / 0.426;
+    shadow.scale.setScalar(scale * (1 - min(0.38, (height - h) * 0.15)));
+    lamp(!!q.brake || v < 0);
+    spin -= (v * dt) / (0.426 * scale);
     for (const { tire, front, height: patch } of wheels) {
       const { x: u, z: w } = tire.position;
-      const travel = patch - height + w * pitchSlope - u * rollSlope;
+      const travel = (patch - height) / scale + w * pitchSlope - u * rollSlope;
       tire.position.y = 0.429 + (airborne ? 0 : clamp(travel, -0.11, 0.11)) - droop;
-      tire.rotation.set(spin, front ? -(q.steer || 0) * 0.41 : 0, 0, 'YXZ');
+      tire.rotation.set(spin, front ? -(q.autoWheel || q.steer || 0) * 0.41 : 0, 0, 'YXZ');
     }
+  }
+
+  draw.hide = () => {
+    root.visible = shadow.visible = false;
+    speed = undefined;
   };
+  draw.repaint = lamp.repaint;
+  draw.dispose = () => {
+    scene.remove(root, shadow);
+    const geometry = new Set([shadow.geometry]);
+    root.traverse((obj) => {
+      if (obj.geometry) geometry.add(obj.geometry);
+    });
+    for (const g of geometry) g.dispose();
+    shadow.material.dispose();
+  };
+  return draw;
+}
+
+// Keep idle vehicles inexpensive. Vehicle colours are small validated indices,
+// so changes to a parked car or the local garage don't affect world physics.
+export function fleetCar(scene, paint, options = {}) {
+  let current = -1,
+    draw;
+  function show(q, viewer, dt, skin) {
+    if (!q || (q.x - viewer.x) ** 2 + (q.z - viewer.z) ** 2 > (options.range ?? 94) ** 2) {
+      draw?.hide();
+      return;
+    }
+    if (skin !== current) {
+      if (draw?.repaint && skin >> 3 === current >> 3) {
+        draw.repaint(enamel[skin % 8]);
+      } else {
+        draw?.dispose();
+        draw = chassisModel(scene, paint, skin % 8, { ...options, skin });
+      }
+      current = skin;
+    }
+    draw(q, viewer, dt);
+  }
+  show.dispose = () => {
+    draw?.dispose();
+    draw = undefined;
+    current = -1;
+  };
+  return show;
+}
+
+// Mainland cars retain the original draw signature and slot identity.
+export function coupe(scene, paint, id) {
+  if (!paint.enamel) return chassisModel(scene, paint, id);
+  const draw = fleetCar(scene, paint);
+  return (pose, player, dt, skin = factory[id]) => draw(pose, player, dt, skin);
 }
 
 export function particles(scene, paint) {
@@ -327,11 +402,14 @@ export function particles(scene, paint) {
 }
 
 // Both rear tracks share one fixed buffer. Only braking tires lay rubber.
-function skidMarks(scene) {
+export function skidMarks(scene, ground = floor, scale = 1) {
   const capacity = 192;
   const geometry = new T.BufferGeometry();
   const position = new T.BufferAttribute(new Float32Array(capacity * 12 * 3), 3);
   const birth = new T.BufferAttribute(new Float32Array(capacity * 12), 1);
+  position.setUsage(T.DynamicDrawUsage);
+  birth.setUsage(T.DynamicDrawUsage);
+  geometry.setDrawRange(0, 0);
   geometry.setAttribute('position', position);
   geometry.setAttribute('birth', birth);
   const now = { value: 0 };
@@ -374,16 +452,21 @@ function skidMarks(scene) {
     if (tail && distance < 0.25) return;
     const dx = sin(p.yaw),
       dz = -cos(p.yaw);
-    const x = p.x - dx * 1.427,
-      z = p.z - dz * 1.427;
+    const x = p.x - dx * 1.427 * scale,
+      z = p.z - dz * 1.427 * scale;
     const edge = (side) => {
-      const u = x - side * dz,
-        v = z + side * dx;
-      return [u, floor(u, v) + 0.069, v];
+      const u = x - side * dz * scale,
+        v = z + side * dx * scale;
+      return [u, ground(u, v) + 0.069, v];
     };
     const strip = { x: p.x, z: p.z, points: [edge(-1.16), edge(-0.92), edge(0.92), edge(1.16)] };
     if (tail && distance < 4) {
       let i = next * 12;
+      geometry.setDrawRange(0, max(i + 12, geometry.drawRange.count));
+      position.clearUpdateRanges();
+      position.addUpdateRange(i * 3, 36);
+      birth.clearUpdateRanges();
+      birth.addUpdateRange(i, 12);
       next = (next + 1) % capacity;
       for (const k of [0, 2]) {
         const [a, b, c, d] = [tail.points[k], tail.points[k + 1], strip.points[k], strip.points[k + 1]];

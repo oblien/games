@@ -1,5 +1,6 @@
 import { floor, blocked, clamp, validPose, surface } from './island.js';
 import { cars, gates, animals, jumps, asphalt, targets, route, lanes } from './county.js';
+import { skinOK } from './clover/garage.js';
 const { sin, cos, hypot, abs, max, min } = Math;
 export const deltaAngle = (a, b) => Math.atan2(sin(a - b), cos(a - b));
 const round = (v) => Math.round(v * 100) / 100;
@@ -43,6 +44,7 @@ export function countyValid(data) {
         data.fleet.every((c) => {
           if (
             !c ||
+            (c.skin !== undefined && !skinOK(c.skin)) ||
             ![c.x, c.z, c.yaw].every(Number.isFinite) ||
             hypot(c.x, c.z) > 195 ||
             abs(c.yaw) > 3.15 ||
@@ -68,7 +70,10 @@ export function releaseMissing(fleet, players, lookup) {
   return fleet.map((c, i) => {
     if (c.driver && !players.includes(c.driver)) {
       const q = parked(carAt(c, i, lookup));
-      return hypot(q.x, q.z) <= 195 && floor(q.x, q.z) >= 0.06 ? q : parked(c);
+      return {
+        ...(hypot(q.x, q.z) <= 195 && floor(q.x, q.z) >= 0.06 ? q : parked(c)),
+        ...(c.skin === undefined ? {} : { skin: c.skin }),
+      };
     }
     if (c.rider && !players.includes(c.rider)) return { ...c, rider: null };
     return c;
@@ -94,11 +99,17 @@ export function driveAction(data, cmd, p, who, players, lookup) {
   const slot = seat(fleet, who),
     car = fleet[slot],
     { kind, id } = cmd;
+  if (kind === 'customize') {
+    if (car?.driver !== who || slot !== p.vehicle || !skinOK(id) || id === car.skin) return;
+    fleet[slot] = { ...car, skin: id };
+    return { ...data, fleet };
+  }
   if (kind === 'park') {
     if (!car) return;
     if (car.driver === who) {
       const q = parked(p);
       if (p.vehicle !== slot || hypot(q.x, q.z) > 195 || floor(q.x, q.z) < 0.06) return;
+      if (car.skin !== undefined) q.skin = car.skin;
       fleet[slot] = q;
     } else fleet[slot] = { ...car, rider: null };
     return { ...data, fleet };
@@ -205,27 +216,28 @@ function laneTurn(p, dt, cruise, traffic) {
 // Treat speed and slip as a signed horizontal velocity in polar coordinates.
 // They are both transmitted, so a passenger can resume the same simulation
 // from any packet without having to reconstruct a history of tire forces.
-function groundDrive(p, dt, throttle, steer, brake, cruise, traffic) {
+export function groundDrive(p, dt, throttle, steer, brake, cruise, traffic, course) {
   const v = p.speed,
     speed = abs(v),
     sign = Math.sign(v);
-  const road = asphalt(p.x, p.z);
+  const road = course ? course.paved : asphalt(p.x, p.z);
   const reversing = throttle * sign < 0;
   // Resolve gravity along the axle-to-axle road grade. Resting cars are held
   // by static friction, including a driver who has just boarded on a hillside.
   const dx = sin(p.slip) * 1.43,
     dz = -cos(p.slip) * 1.43;
-  const grade = clamp((floor(p.x + dx, p.z + dz) - floor(p.x - dx, p.z - dz)) / 2.86, -0.5, 0.5);
+  const ground = course?.height ?? floor;
+  const grade = clamp((ground(p.x + dx, p.z + dz) - ground(p.x - dx, p.z - dz)) / 2.86, -0.5, 0.5);
   const resistance = (brake ? 14 : !throttle ? 7.6 : road ? 1.55 : 3.2) + speed * speed * 0.012;
   const pull = (9.81 * grade) / hypot(1, grade);
-  const engine = throttle * (reversing ? 30 : road ? 15.6 : 13.8);
+  const engine = throttle * (reversing ? 30 : course ? course.power : road ? 15.6 : 13.8);
   const accel = brake && !reversing ? engine * 0.55 : engine;
   // Clamp friction at zero so coasting never turns into reversing.
   const driven = v + (accel - pull) * dt;
-  const cap = road ? 29 : 15;
+  const cap = course ? course.cap : road ? 29 : 15;
   p.speed = clamp(Math.sign(driven) * max(0, abs(driven) - resistance * dt), -10, max(cap, v - dt * 18));
 
-  if (abs(steer) < 0.065 && !brake && abs(p.steer) < 0.18) laneTurn(p, dt, cruise, traffic);
+  if (!course && abs(steer) < 0.065 && !brake && abs(p.steer) < 0.18) laneTurn(p, dt, cruise, traffic);
   const turn = brake ? 2.65 : 1.97 - (0.74 * speed) / 29;
   p.yaw += p.steer * clamp(p.speed * 0.24, -1, 1) * turn * dt;
   // The handbrake loosens the rear axle. Keep front wheel authority and

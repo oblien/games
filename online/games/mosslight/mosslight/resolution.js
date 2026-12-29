@@ -24,8 +24,11 @@ export function resolution() {
 
 // Local display and aiming options belong to the device. They never enter
 // the shared island save or the match protocol.
+// Keep existing device preset indices. The journal and Bay offer a fourth
+// level, while the arena keeps its short Auto → High → Performance cycle.
+const qualities = ['auto', 'high', 'lite', 'balanced'];
 const choices = {
-  graphics: ['Auto', 'High', 'Performance'],
+  graphics: ['Auto', 'High', 'Performance', 'Balanced'],
   speed: ['Low', 'Normal', 'High', 'Very high'],
   cues: ['On', 'Off'],
 };
@@ -36,7 +39,32 @@ export function playerOptions(game) {
     const index = saved?.[key];
     if (Number.isInteger(index) && choices[key][index]) values[key] = index;
   }
+  let selected = Number.isInteger(saved?.graphics) && !!qualities[saved.graphics],
+    profile,
+    save;
+  const sync = () => {
+    const name = qualities[values.graphics];
+    if (!profile || profile.quality === name) return;
+    profile.quality = name;
+    save();
+  };
+  const choose = (index) => {
+    if (!Number.isInteger(index) || !qualities[index]) return;
+    selected = true;
+    values.graphics = index;
+    game.saveMosslightOptions?.({ ...values });
+    sync();
+  };
   return {
+    bindGraphics(o, persist) {
+      profile = o;
+      save = persist;
+      if (!selected) values.graphics = Math.max(0, qualities.indexOf(o.quality));
+      else sync();
+    },
+    setQuality(name) {
+      choose(qualities.indexOf(name));
+    },
     get preset() {
       return values.graphics;
     },
@@ -50,6 +78,10 @@ export function playerOptions(game) {
       return choices[key][values[key]];
     },
     cycle(key) {
+      if (key === 'graphics') {
+        choose(values.graphics >= 2 ? 0 : values.graphics + 1);
+        return this.label(key);
+      }
       values[key] = (values[key] + 1) % choices[key].length;
       game.saveMosslightOptions?.({ ...values });
       return this.label(key);
@@ -60,5 +92,5 @@ export function playerOptions(game) {
 export function pixelScale(preset, auto, w, h, dpr, area = 1640000) {
   const size = Math.max(1, w * h);
   if (preset === 1) return Math.min(1.5, Math.sqrt(3200000 / size));
-  return Math.min(1.65, dpr, Math.sqrt(area / size)) * (preset === 2 ? 0.62 : auto);
+  return Math.min(1.65, dpr, Math.sqrt(area / size)) * (preset === 2 ? 0.62 : preset === 3 ? 0.79 : auto);
 }

@@ -53,6 +53,9 @@ import { targetsFor, chooseTarget, touchAim, sight } from './dragon-aim.js';
 import { dragonStep, flap, saddle, rush, breath } from './dragon-flight.js';
 import { countryScene } from './county-scene.js';
 import { coupe, particles } from './vehicle.js';
+import { clover } from './clover/visit.js';
+import { byFerry, ferry } from './clover/harbor.js';
+import { factory } from './clover/garage.js';
 import { dashboard } from './dashboard.js';
 import {
   driveAction,
@@ -92,6 +95,8 @@ export function mount(root, game, openBattle) {
   const p = spawnForSeat();
   const self = actor(env.village, 0, env.trails);
   const floatBalloon = balloon(scene, env.paint);
+  const launch = ferry(env.village ?? scene);
+  env.paint.enamel = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const others = new Map(),
     keys = new Set();
   const { sin, cos, hypot } = Math;
@@ -428,6 +433,7 @@ export function mount(root, game, openBattle) {
     }
     driving = driver();
     $('driveTools').hidden = !inCar();
+    $('garageKey').hidden = !driving;
     $('cruise').hidden = !driving;
     document.body.classList.toggle('driving', inCar());
     $('ride').hidden = !inCar();
@@ -606,10 +612,14 @@ export function mount(root, game, openBattle) {
       pitch += (0.33 - pitch) * (1 - Math.exp(-dt * 3));
     }
   }
-  function chime(hz = 560) {
+  function audioContext() {
     if (!sound || !window.AudioContext || !navigator.userActivation?.hasBeenActive) return;
     audio ??= new AudioContext();
     if (audio.state === 'suspended') audio.resume().catch(() => {});
+    return audio;
+  }
+  function chime(hz = 560) {
+    if (!audioContext()) return;
     const osc = audio.createOscillator(),
       gain = audio.createGain(),
       now = audio.currentTime;
@@ -713,6 +723,7 @@ export function mount(root, game, openBattle) {
     resetInput();
   }
   function update(old) {
+    bay.change(old);
     const next = game.snapshot;
     if (next.session !== old.session || next.host !== old.host) clockOffset = 0;
     if (next.connected && (!old.connected || next.host !== old.host)) lastSent = -2;
@@ -974,6 +985,7 @@ export function mount(root, game, openBattle) {
         else if (
           [
             'board',
+            'customize',
             'park',
             'feed',
             'stamp',
@@ -1266,6 +1278,7 @@ export function mount(root, game, openBattle) {
       if (aim >= 0) return pop(aim);
     }
     if (!cast && atBalloon(p)) return enterRoyale();
+    if (!cast && byFerry(p)) return bay.enter(true);
     if (cast) {
       const result = cast;
       cast = null;
@@ -1376,7 +1389,7 @@ export function mount(root, game, openBattle) {
     if (!$('guide').hidden) {
       $('guide').querySelector('article').scrollTop = 0;
       showCrown();
-      $('graphics').textContent = 'Graphics · ' + options.label('graphics');
+      $('graphics').textContent = 'Graphics · ' + (options.preset === 2 ? 'Lite' : options.label('graphics'));
       map(p, data, others, flock(data, team()), lookup, isHost(), me());
     }
   }
@@ -1393,9 +1406,6 @@ export function mount(root, game, openBattle) {
   }
   $('royale').onclick = $('mapGate').onclick = enterRoyale;
   $('home').onclick = () => destination('home');
-  $('graphics').onclick = () => {
-    $('graphics').textContent = 'Graphics · ' + options.cycle('graphics');
-  };
   $('weather').onclick = () => {
     if (isHost()) {
       perform({ kind: 'skyTime' });
@@ -1453,6 +1463,8 @@ export function mount(root, game, openBattle) {
     if (!focused || e.ctrlKey || e.metaKey || e.altKey) return;
     if (['Space', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if (bay.active) return bay.key(e);
+    if (e.code === 'KeyI') return bay.enter();
     if (e.code === 'KeyM') return journal();
     if (e.code === 'KeyP' && !onDragon(p)) return enterRoyale();
     if (!$('guide').hidden) {
@@ -1467,7 +1479,7 @@ export function mount(root, game, openBattle) {
       if (e.code === 'KeyX') return releaseDragon();
     }
     if (e.code === 'KeyV') return vehicle();
-    if (e.code === 'KeyG') return equip();
+    if (e.code === 'KeyG') return driver() ? bay.garage() : equip();
     if (e.code === 'KeyZ' && onDragon(p)) return dragonCamera();
     if (e.code === 'KeyZ' && inCar()) return changeView();
     if (e.code === 'KeyC') return mouse.toggle();
@@ -1545,7 +1557,7 @@ export function mount(root, game, openBattle) {
   }
   const mouse = cameraInput(canvas, {
     say,
-    active: () => focused && $('guide').hidden && game.snapshot.connected,
+    active: () => focused && !bay.active && $('guide').hidden && game.snapshot.connected,
     turn(dx, dy, touch) {
       lastLook = time;
       if (Math.abs(dx) + Math.abs(dy) > 1.5) lockKey = null;
@@ -1575,6 +1587,7 @@ export function mount(root, game, openBattle) {
   });
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (bay.active) return;
     zoom = clamp(zoom + e.deltaY * 0.006, 4.2, 12);
   };
 
@@ -1750,6 +1763,8 @@ export function mount(root, game, openBattle) {
     sunlight(night);
     env.update(p, time, camera, building ? spot() : null, quality < 0.85);
     floatBalloon(p, time);
+    launch(p, time);
+    env.paint.enamel.color.setRGB(1 - night * 0.59, 1 - night * 0.52, 1 - night * 0.32);
     country(p, time, data, quality < 0.85);
     drops.update(dt, p);
     sky.update(p, time, dt);
@@ -1762,6 +1777,11 @@ export function mount(root, game, openBattle) {
     placeName(selfName, p);
     for (const { model, tag, pose: r, pending, moving: walking } of others.values()) {
       if (!pending) continue;
+      if (bay.away(r.playerId)) {
+        model.root.visible = false;
+        tag.hidden = true;
+        continue;
+      }
       const hp = onDragon(r) ? health(data, r.playerId, r.dragon, roomTime()) : null;
       r.downed = hp === 0;
       if (hp !== null) {
@@ -1776,7 +1796,7 @@ export function mount(root, game, openBattle) {
     }
     targetFlight();
     north.update(p, self, others, data, time, dt, roomTime(), roster());
-    fleet.forEach((car, i) => autos[i](carAt(car, i, lookup), p, dt));
+    fleet.forEach((car, i) => autos[i](carAt(car, i, lookup), p, dt, car.skin));
     const qty = String(data.picked.length - 3 * data.lights.length);
     if ($('qty').textContent !== qty) $('qty').textContent = qty;
     if (cast) {
@@ -1792,6 +1812,7 @@ export function mount(root, game, openBattle) {
     flightUI(p);
     compass(p, data, yaw);
     $('royale').hidden = !$('route').hidden || inCar() || onDragon(p) || building;
+    $('bayTrip').hidden = $('royale').hidden;
     $('stick').classList.toggle('sprinting', !!p.sprinting);
     $('skid').hidden = !p.sprinting || !p.grounded || building || p.armed || inCar() || onDragon(p);
     $('skid').classList.toggle('active', !!p.sliding);
@@ -1808,6 +1829,7 @@ export function mount(root, game, openBattle) {
       action('dragon', remaining ? 'Rest ' + remaining + 's' : 'Ride');
     } else if (p.flying) action('boost', p.cooldown > 0 ? 'Wait' : 'Boost');
     else if (building) action('add', 'Place');
+    else if (!cast && byFerry(p)) action('portal', 'Clover Bay');
     else if (cast) action('cast', 'Reel');
     else if (atBalloon(p)) action('balloon', isHost() ? 'Start Arena' : 'Request Arena');
     else {
@@ -1836,6 +1858,11 @@ export function mount(root, game, openBattle) {
     time += dt;
     advancePeers(dt);
     p.crown = wearCrown && hasCrown();
+    if (bay.active) {
+      bay.frame(now, dt, game.snapshot.connected);
+      requestAnimationFrame(frame);
+      return;
+    }
     const beforeX = p.x,
       beforeY = p.y,
       beforeZ = p.z;
@@ -1910,9 +1937,44 @@ export function mount(root, game, openBattle) {
       return;
     }
     present(dt, moving);
-    quality = options.preset === 2 ? 0.62 : options.preset === 1 ? 1 : detail(dt);
+    quality = options.preset === 2 ? 0.62 : options.preset === 3 ? 0.79 : options.preset === 1 ? 1 : detail(dt);
     requestAnimationFrame(frame);
   }
+  const bay = clover({
+    graphics: options,
+    root,
+    game,
+    renderer,
+    $,
+    say,
+    motor: dashBoard.motor,
+    audio: audioContext,
+    homeSkin: () => (driver() ? (fleet[slot()].skin ?? factory[slot()]) : null),
+    customize(id) {
+      if (driver()) perform({ kind: 'customize', id });
+    },
+    before(crossing) {
+      if (p.downed || !game.snapshot.connected) return false;
+      if (!$('guide').hidden) journal();
+      resetInput();
+      if (inCar() && driver()) {
+        p.speed = p.steer = 0;
+        p.brake = true;
+        lastSent = -2;
+        motion(p.x, p.y, p.z, 0, false);
+      }
+      if (crossing && inCar()) vehicle();
+      cast = null;
+      dashBoard.motor(null);
+      return true;
+    },
+    after() {
+      previous = frames = 0;
+      lastSize = time;
+      lastSent = -2;
+      resetInput();
+    },
+  });
   game.onPlayersChanged(updateNames);
   reconcile();
   syncSeats();
@@ -1960,6 +2022,7 @@ export function mount(root, game, openBattle) {
     unlock,
     change: update,
     event(from, msg) {
+      if (msg?.kind === 'bay') return bay.event(from, msg.op);
       if (
         msg?.kind === 'battleRequest' &&
         isHost() &&
@@ -1977,10 +2040,18 @@ export function mount(root, game, openBattle) {
       if (msg?.kind === 'act') receive(from, msg);
     },
     sync(from, name, pose) {
-      if (name === 'move' || name === 'drive') receive(from, { kind: name, pose });
+      if (name === 'bay') return bay.sync(from, pose);
+      if (name === 'move' || name === 'drive') {
+        bay.back(from);
+        receive(from, { kind: name, pose });
+      }
     },
     signal(from, msg) {
-      if (msg?.kind === 'move' || msg?.kind === 'drive') receive(from, msg);
+      if (msg?.kind === 'bay') return bay.sync(from, msg.pose);
+      if (msg?.kind === 'move' || msg?.kind === 'drive') {
+        bay.back(from);
+        receive(from, msg);
+      }
     },
     viewport({ insets }) {
       for (const edge of ['top', 'left', 'right', 'bottom']) {
@@ -1988,10 +2059,12 @@ export function mount(root, game, openBattle) {
       }
     },
     look(x, y) {
+      bay.look(x, y);
       lookX = x;
       lookY = y;
     },
     focus(v) {
+      bay.focus(v);
       focused = v;
       if (!v) {
         resetInput();

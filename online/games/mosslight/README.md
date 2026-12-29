@@ -4,6 +4,8 @@ Begin in the meadow. Explore and build with friends, take a drive or fly with a 
 
 ## Play locally
 
+[Play Clover Bay](CLOVER-BAY.md) for driving, island deliveries, time trials and the shared garage. Press **I** from the meadow or use **Clover Bay** in the journal.
+
 Use Node.js 22.15 or newer. From this game folder run the following commands.
 
 ```sh

@@ -48,7 +48,7 @@ export function rush(p) {
   p.cooldown = 3.2;
   return true;
 }
-export function dragonStep(p, dx, dz, dt, vertical, data) {
+export function dragonStep(p, dx, dz, dt, vertical, data, region) {
   p.cooldown = max(0, p.cooldown - dt);
   p.boost = max(0, p.boost - dt);
   if (p.downed) {
@@ -72,11 +72,17 @@ export function dragonStep(p, dx, dz, dt, vertical, data) {
   const speed = top * (fast ? 1 : min(input, 1)) * max(0.08, cos(err));
   p.wingSpeed += (speed - p.wingSpeed) * (1 - Math.exp(-dt * (input ? 4.6 : 6.7)));
   const step = p.wingSpeed * dt;
+  const ground = (x, z) => (region ? region.height(x, z) : footing(data, x, z, p.y));
   const move = (x, z) => {
-    if ((hypot(x, z) > seaLimit && !inNorth(x, z)) || blocked(x, z, p.y, 0.98, p, data)) return;
-    const isle = isleAt(x, z);
+    if (
+      region
+        ? region.blocked(x, z, p)
+        : (hypot(x, z) > seaLimit && !inNorth(x, z)) || blocked(x, z, p.y, 0.98, p, data)
+    )
+      return;
+    const isle = !region && isleAt(x, z);
     if (isle && p.y < isle.y - 0.52 && p.y > isle.y - 7) return;
-    const dest = footing(data, x, z, p.y);
+    const dest = ground(x, z);
     if (dest > p.y + (flight ? 1.1 : 0.62)) return;
     p.x = x;
     p.z = z;
@@ -86,19 +92,19 @@ export function dragonStep(p, dx, dz, dt, vertical, data) {
     move(p.x, p.z - cos(p.yaw) * step);
     p.walk += step * 1.35;
   }
-  const floor = max(0.04, footing(data, p.x, p.z, p.y));
+  const floor = max(0.04, ground(p.x, p.z));
   if (!p.flying) {
     p.y = floor;
     return;
   }
-  const isle = isleAt(p.x, p.z);
+  const isle = !region && isleAt(p.x, p.z);
   const limit = isle && p.y < isle.y - 0.52 ? max(floor, isle.y - 7) : dragonCeiling;
   // Hover at the chosen altitude and rise ahead of slopes. Landing works
   // over shorelines, player-built platforms, and the original sky gardens.
   if (vertical !== 0) p.flightHeight = clamp(p.y + vertical * 4.8, floor, limit);
   if (p.landing) p.flightHeight = floor;
   else if (!vertical) {
-    const ahead = footing(data, p.x + sin(p.yaw) * step * 23, p.z - cos(p.yaw) * step * 23, p.y);
+    const ahead = ground(p.x + sin(p.yaw) * step * 23, p.z - cos(p.yaw) * step * 23);
     p.flightHeight = max(p.flightHeight, min(limit, max(floor, ahead) + 2.4));
     if (lifted) p.flightHeight = max(p.flightHeight, 38);
   }

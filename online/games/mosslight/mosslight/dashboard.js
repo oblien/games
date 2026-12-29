@@ -38,7 +38,7 @@ export function dashboard($) {
   const panel = $('radar').getContext('2d');
   let last = -1,
     engine;
-  function motor(audio, p) {
+  function motor(audio, p, offroad) {
     if (!audio || !p) {
       if (engine) {
         engine.gain.gain.setTargetAtTime(0, engine.audio.currentTime, 0.036);
@@ -77,7 +77,7 @@ export function dashboard($) {
     const landing = p.grounded && engine.falling < -3;
     engine.falling = p.grounded ? 0 : p.vy;
     const braking = p.brake && v > 5;
-    const gravel = !asphalt(p.x, p.z);
+    const gravel = offroad ?? !asphalt(p.x, p.z);
     const level = !p.grounded ? 0 : braking ? 0.115 : v * (gravel ? 0.0038 : 0.00083);
     engine.tires.frequency.setTargetAtTime(landing ? 130 : braking ? 1400 : gravel ? 700 : 290, t, 0.02);
     if (landing) engine.road.gain.setValueAtTime(0.42, t);

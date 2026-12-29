@@ -1,16 +1,25 @@
 import { build, context } from 'esbuild';
 import { mkdir, readFile, copyFile, writeFile, rename } from 'node:fs/promises';
+import { staticAssets } from './build-assets.mjs';
 
 await mkdir('dist', { recursive: true });
-const license = (
-  await Promise.all(
-    [
-      'node_modules/three/LICENSE',
-      'mosslight/royale/art/Barlow-OFL.txt',
-      'mosslight/royale/art/Archivo-OFL.txt',
-    ].map((f) => readFile(f, 'utf8')),
-  )
-).join('\n');
+const notices = await Promise.all(
+  [
+    'node_modules/three/LICENSE',
+    'node_modules/fflate/LICENSE',
+    'mosslight/clover/Inch-Away-LICENSE.txt',
+    'mosslight/royale/art/Barlow-OFL.txt',
+    'mosslight/royale/art/Archivo-OFL.txt',
+  ].map((f) => readFile(f, 'utf8')),
+);
+// Both font files contain their own attribution followed by the same OFL.
+// Share the body only when it is identical and keep both copyright notices.
+const barlow = notices.at(-2),
+  archivo = notices.at(-1);
+const terms = 'This Font Software is licensed under the SIL Open Font License';
+const cut = barlow.indexOf(terms);
+if (cut > 0 && archivo.endsWith(barlow.slice(cut))) notices[notices.length - 2] = barlow.slice(0, cut);
+const license = notices.join('\n');
 const options = {
   entryPoints: ['mosslight/game.js'],
   format: 'iife',
@@ -25,6 +34,7 @@ const options = {
   banner: { js: '/*\n' + license + '\n*/' },
   outfile: 'dist/game.js',
   plugins: [
+    staticAssets,
     {
       name: 'game-artifacts',
       setup(builder) {

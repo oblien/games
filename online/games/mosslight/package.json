@@ -8,6 +8,11 @@
     "capture": "node test/capture.mjs",
     "dev": "node build.mjs --watch",
     "test": "node --test test/*.test.mjs",
+    "test:clover": "npm run build:wifi && node test/clover-browser.mjs",
+    "test:clover-mobile": "npm run build:wifi && node test/clover-browser.mjs --mobile",
+    "test:clover-room": "npm run build:wifi && node test/clover-browser.mjs --room",
+    "test:clover-offline": "npm run build:solo && node test/clover-browser.mjs --offline",
+    "test:clover-render": "node test/clover-render.mjs",
     "test:solo": "npm run build:solo && node test/solo.mjs",
     "test:adventure": "npm run build:solo && node test/adventure.mjs",
     "test:dragons": "node test/dragons.mjs",
@@ -27,6 +32,7 @@
     "test:arena-stress": "node test/arena-stress.mjs"
   },
   "dependencies": {
+    "fflate": "0.8.2",
     "three": "0.180.0"
   },
   "devDependencies": {

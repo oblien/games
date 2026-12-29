@@ -77,3 +77,25 @@ green beacon. Press E or tap Rescue teammate and stay nearby for
 On a phone, drag the stick and swipe the view. The bullet button
 fires and also lets you track by dragging. Tap the sight to zoom.
 Tap your weapon to swap, an item to loot, or the map to set a ping.
+
+Clover Bay
+Open http://localhost:8097/?bay=1 to go straight to the bay. From the
+meadow, press I or choose Clover Bay from the island journal. The ferry
+waits near the boathouse. Press I again or choose Mosslight on the map
+for the return trip. The garage works in cars on both islands.
+
+Drive with WASD or the arrows. Shift boosts and Space drifts. Press G
+for the garage, E to step out, H to honk and Q to reset. Press M to
+set a map pin, then R to follow the road. Steering or braking takes over.
+On a phone use the left stick for steering, the pedals on the right,
+and the speedometer button for Cruise. Swipe the view and pinch to zoom.
+
+Choose Island post for deliveries. Pick up three ducklings and honk
+near them. For Sky mail, ride a dragon and climb with Space or descend
+with Q. Press F while driving to choose a race. Easy assists steering,
+Pro leaves the steering to you. Finish to unlock Race my best.
+
+Friends in the same room can explore the bay together. Stop near a
+friend, exit your own car and choose Ride. Races use three computer
+drivers or a replay of your own best time. Progress stays on this
+device where browser storage is available.

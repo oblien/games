@@ -227,7 +227,7 @@ export function actor(scene, index, trails) {
   return {
     root,
     outfit,
-    update(p, h, t, moving) {
+    update(p, h, t, moving, ground = floor) {
       root.visible = !(p.vehicle >= 0);
       if (p.crown && !crown) head.add((crown = victoryCrown()));
       if (crown) crown.visible = !!p.crown;
@@ -380,9 +380,9 @@ export function actor(scene, index, trails) {
         // Follow the slope underfoot, but keep the shadow flat on blocks,
         // floating islands, ice paths and the water surface.
         slope.set(0, 1, 0);
-        if (h > 0.06 && Math.abs(floor(p.x, p.z) - h) < 0.05) {
-          slope.x = clamp(floor(p.x - 0.5, p.z) - floor(p.x + 0.5, p.z), -1, 1);
-          slope.z = clamp(floor(p.x, p.z - 0.5) - floor(p.x, p.z + 0.5), -1, 1);
+        if (h > 0.06 && Math.abs(ground(p.x, p.z) - h) < 0.05) {
+          slope.x = clamp(ground(p.x - 0.5, p.z) - ground(p.x + 0.5, p.z), -1, 1);
+          slope.z = clamp(ground(p.x, p.z - 0.5) - ground(p.x, p.z + 0.5), -1, 1);
         }
         shade.quaternion.setFromUnitVectors(forwardNormal, slope.normalize());
         shade.position.set(p.x, Math.max(h, 0.01) + 0.047, p.z);
