@@ -3,8 +3,9 @@
 // does not care: wish(message), beat(), shown(), me, host, trouble.
 //
 // view gets the news: state(state), hand({ g, n, c }), refused(message, why),
-// tease(person, message), left(why), and gives mine() → { g, c, l } and wants() → { name, look }.
-import { Table, cleanName } from './table.js';
+// sign(person, message), glance(person, yaw, pitch), left(why), and gives mine() → { g, c, l } and
+// wants() → { name, look, place }.
+import { Table, cleanName, present } from './table.js';
 import { stateOf } from './watch.js';
 
 export class Solo {
@@ -17,16 +18,16 @@ export class Solo {
   // Not in the constructor: the first news come at once, and then everybody has to know this one.
   start() {
     const { view, bots } = this;
-    const { name, look } = view.wants();
+    const { name, look, place } = view.wants();
     this.table = new Table({ save: (s) => view.state(s), hand: (_, m) => view.hand(m), alone: true });
-    this.table.load(null);
+    this.table.load(null, null, place);
     this.table.people({ players: ['me'], seats: ['me'], owners: { me: 'me' }, names: { me: name || 'Player' } });
     this.table.act('me', { t: 'me', name, look });
     this.table.act('me', { t: 'bots', count: bots }, true);
     this.table.act('me', { t: 'start' }, true);
   }
   wish(m) {
-    if (m.t === 'tease') return this.view.tease(0, m);
+    if (m.t === 'sign') return this.view.sign(0, m);
     const why = this.table.act('me', m, true);
     if (why) this.view.refused(m, why);
   }
@@ -36,6 +37,7 @@ export class Solo {
   beat() {
     this.table.tick();
   }
+  glance() {}
   close() {}
 }
 
@@ -94,7 +96,7 @@ export class Room {
     return this.onvo.snapshot.self;
   }
   get me() {
-    return this.state ? this.state.who.findIndex((w) => !w.bot && w.seat === this.self) : -1;
+    return this.state ? this.state.who.findIndex((w) => present(w) && w.seat === this.self) : -1;
   }
   // What the people should read while something does not work.
   get trouble() {
@@ -103,6 +105,7 @@ export class Room {
     if (s.connection !== 'connected') return { what: 'reconnect' };
     if (!s.players.includes(s.host)) return { what: 'hostGone', left: s.hostReturnAt ? Math.max(0, Math.ceil((s.hostReturnAt - Date.now()) / 1000)) : 0 };
     if (this.table?.collect) return { what: 'collect' };
+    if (this.state?.phase === 'play' && this.state.who.filter((w, p) => present(w) && this.state.game.alive[p]).length < 2) return { what: 'lonely' };
     return null;
   }
   // Is the person on this chair connected?
@@ -110,6 +113,10 @@ export class Room {
     return w.bot || this.onvo.snapshot.players.includes(w.seat);
   }
   shown() {}
+  // My cards as the referee told them last.
+  get cards() {
+    return this.#hand;
+  }
 
   /* ---- What happens in the room ---- */
 
@@ -144,7 +151,7 @@ export class Room {
   }
   #people() {
     const s = this.onvo.snapshot;
-    return { players: s.players, seats: s.seats, owners: s.owners, names: Object.fromEntries(this.onvo.players.map((p) => [p.id, cleanName(p.displayName)])) };
+    return { players: s.players, seats: s.seats, owners: s.owners, names: Object.fromEntries(this.onvo.players.map((p) => [p.id, cleanName(p.name ?? p.displayName)])) };
   }
   #show(state) {
     this.state = state;
@@ -177,7 +184,7 @@ export class Room {
     });
     const old = stateOf(this.onvo.snapshot.data) ?? this.state;
     this.table = table;
-    table.load(old, secret);
+    table.load(old, secret, this.view.wants().place);
     table.people(this.#people());
     if (!old) this.#save(structuredClone(table.state));
     else this.#show(structuredClone(table.state));
@@ -207,7 +214,7 @@ export class Room {
     this.#saving = false;
   }
   #cards(m) {
-    if (!Array.isArray(m.c) || !m.c.every((c) => Number.isInteger(c) && c >= 0 && c < 52)) return;
+    if (!Array.isArray(m.c) || !m.c.every((c) => Number.isInteger(c) && c >= 0 && c < 20)) return;
     this.#hand = { g: m.g, n: m.n, c: m.c };
     this.view.hand(this.#hand);
   }
@@ -215,7 +222,7 @@ export class Room {
   /* ---- Messages ---- */
 
   wish(m) {
-    if (m.t === 'tease') return (this.view.tease(this.me, m), this.#say(m));
+    if (m.t === 'sign') return (this.view.sign(this.me, m), this.#say(m));
     if (this.host) {
       const why = this.table ? this.table.act(this.self, m, true) : 'late';
       if (why) this.view.refused(m, why);
@@ -224,9 +231,11 @@ export class Room {
   event(from, m) {
     const s = this.onvo.snapshot;
     if (from === s.self || !m || typeof m !== 'object' || !s.seats.includes(from)) return;
-    if (m.t === 'tease') {
+    if (m.t === 'sign' || m.t === 'eye') {
       const p = this.state?.who.findIndex((w) => !w.bot && w.seat === from) ?? -1;
-      return p >= 0 && Number.isInteger(m.to) && this.view.tease(p, m);
+      if (p < 0) return;
+      if (m.t === 'sign') return this.view.sign(p, m);
+      return Number.isFinite(m.y) && Number.isFinite(m.p) && this.view.glance(p, Math.max(-1.3, Math.min(1.3, m.y / 100)), Math.max(-0.6, Math.min(0.6, m.p / 100)));
     }
     if (from === s.host) {
       if (m.t === 'hand') return this.#cards(m);
@@ -235,8 +244,18 @@ export class Room {
     }
     if (!this.host || !this.table) return;
     const why = this.table.act(from, m, false);
-    if (why && ['play', 'pass', 'check'].includes(m.t)) this.#say({ t: 'no', m: { t: m.t, n: m.n }, why }, from);
+    if (why && ['play', 'call', 'pull'].includes(m.t)) this.#say({ t: 'no', m: { t: m.t, n: m.n }, why }, from);
   }
+  // Where I look, so that the others see my head turn. It only goes out when nothing else wants to,
+  // at most six times a second, and only when it has changed.
+  glance(yaw, pitch) {
+    const y = Math.round(yaw * 100), p = Math.round(pitch * 100), now = this.now();
+    if (now < this.#eyeAt || this.#queue.length || Math.abs(y - this.#eye[0]) + Math.abs(p - this.#eye[1]) < 4 || this.onvo.snapshot.players.length < 2) return;
+    ((this.#eyeAt = now + 160), (this.#eye = [y, p]));
+    this.#say({ t: 'eye', y, p });
+  }
+  #eye = [0, 0];
+  #eyeAt = 0;
   #say(data, to) {
     if (this.onvo.snapshot.connection !== 'connected') return;
     this.#queue.push({ data, to });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Clock, PretendRoom } from '../onvo/pretend.mjs';
 import { Room } from '../assets/net.js';
 import { before, follow, from } from '../assets/watch.js';
-import { newGame, open, play, pass, check, accept, rankOf } from '../assets/rules.js';
+import { call, deal, mustCall, newGame, open, play, pull, stuck } from '../assets/rules.js';
 
 const dice = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 
@@ -32,6 +32,8 @@ class Person {
     this.s = s;
     if (s.phase === 'lobby') return void (this.shown = null);
     if (this.shown?.g !== s.g) this.shown = s.game.log[0].n === 1 ? before(s.g, s.who.length) : from(s.g, s.game);
+    // Another device is the referee now and has not heard of the last move: as in main.js.
+    if (s.game.n < this.shown.n) this.shown = from(s.g, s.game);
     const news = s.game.log.filter((e) => e.n > this.shown.n);
     if (news.length && news[0].n > this.shown.n + 1) (this.holes++, (this.shown = from(s.g, s.game)));
     for (const e of news) (follow(this.shown, e), e.t === 'win' && this.wins++);
@@ -43,8 +45,11 @@ class Person {
   refused(m, why) {
     this.no.push(why);
   }
-  tease(p, m) {
-    this.teased = [p, m.to, m.what];
+  sign(p, m) {
+    this.signed = [p, m.what];
+  }
+  glance(p, yaw, pitch) {
+    this.seen = [p, yaw, pitch];
   }
   left(why) {
     this.gone = why ?? true;
@@ -53,7 +58,7 @@ class Person {
     return { g: this.hand.g, c: this.hand.c, l: this.newest };
   }
   wants() {
-    return { name: this.name, look: this.look };
+    return { name: this.name, look: this.look, place: 'bar' };
   }
   // Does something from time to time, when it is allowed.
   act() {
@@ -61,12 +66,14 @@ class Person {
     const g = this.s.game, me = this.net.me, r = this.random;
     this.next = this.clock.t + 400 + r() * 1500;
     if (me < 0 || g.winner !== null) return;
-    if (g.last && g.last.p !== me && r() < 0.16) return this.net.wish({ t: 'check', n: g.last.n });
-    if (g.turn !== me || g.final || this.hand.g !== this.s.g || this.hand.c.length !== g.counts[me]) return;
-    if (g.rank !== null && r() < 0.25) return this.net.wish({ t: 'pass', n: g.n });
-    const rank = g.rank ?? rankOf(this.hand.c[0]), same = this.hand.c.filter((c) => rankOf(c) === rank).slice(0, 4);
-    this.newest = same.length ? same : this.hand.c.slice(0, 1 + Math.floor(r() * Math.min(3, this.hand.c.length)));
-    this.net.wish({ t: 'play', n: g.n, r: rank, cards: this.newest });
+    if (g.gun !== null) return g.gun === me && this.net.wish({ t: 'pull', n: g.n });
+    // From time to time somebody shouts although it is not the own turn.
+    const said = g.laid.flatMap((x, of) => (x && of !== me && g.alive[of] ? [[of, x.n]] : []));
+    if (g.alive[me] && !g.done && said.length && r() < 0.06) { const [of, at] = said[Math.floor(r() * said.length)]; return this.net.wish({ t: 'call', n: g.n, of, at }); }
+    if (g.turn !== me || g.done || this.hand.g !== this.s.g || this.hand.c.length !== g.counts[me] || !this.hand.c.length) return;
+    if (g.last && g.last.p !== me && (mustCall(g) || r() < 0.3)) return this.net.wish({ t: 'call', n: g.n, of: g.last.p, at: g.last.n });
+    this.newest = this.hand.c.slice(0, 1 + Math.floor(r() * 3));
+    this.net.wish({ t: 'play', n: g.n, cards: this.newest });
   }
 }
 // The view of the room calls hand(...), but the person also keeps `hand` as data.
@@ -89,11 +96,10 @@ test('the shown numbers follow every event of whole games', () => {
   for (let seed = 1; seed < 60; seed++) {
     const r = dice(seed), players = 2 + (seed % 3), g = newGame(players, r), shown = before(7, players);
     for (let i = 0; i < 3000 && g.winner === null; i++) {
-      const p = g.turn;
-      if (g.last && r() < 0.2) check(g, (g.last.p + 1 + Math.floor(r() * (players - 1))) % players, r);
-      else if (g.final) accept(g, r);
-      else if (g.rank !== null && r() < 0.3) pass(g, p, r);
-      else play(g, p, g.hands[p].slice(0, 1 + Math.floor(r() * 4)), g.rank ?? Math.floor(r() * 13), r);
+      if (g.gun !== null) pull(g, g.gun);
+      else if (stuck(g)) deal(g, r);
+      else if (mustCall(g) || (g.last && r() < 0.3)) call(g, g.turn);
+      else play(g, g.turn, g.hands[g.turn].slice(0, 1 + Math.floor(r() * 3)));
       for (const e of g.log) follow(shown, e);
       assert.deepEqual(shown, from(7, open(g)));
     }
@@ -131,8 +137,10 @@ test('the host closes the page and comes back: the game goes on', async () => {
   const { people, run, room } = party(3, 77);
   await run(3000);
   people[0].net.wish({ t: 'start' });
+  people[0].net.table.game.bullets.fill(5); // the bullets come last, so the game is surely not over yet
   await run(30000);
   const g = people[0].s.g, n = people[0].s.game.n;
+  assert.equal(people[0].s.phase, 'play');
   room.drop(people[0].seat);
   people[0].net.stop();
   people[0].active = false;
@@ -153,55 +161,78 @@ test('another person becomes the host in the middle of a game', async () => {
   const { people, run, room } = party(3, 99);
   await run(3000);
   people[0].net.wish({ t: 'start' });
-  await run(25000);
-  const counts = () => people[1].s.game.counts.reduce((a, b) => a + b, people[1].s.game.pile + people[1].s.game.gone);
-  assert.equal(counts(), 52);
+  await run(14000);
+  const { g, game } = people[1].s;
   room.transfer(people[1].seat);
   await run(8000);
   assert.equal(people[1].net.host, true);
   assert.equal(people[0].net.host, false);
-  assert.equal(counts(), 52);
+  assert.equal(people[1].s.g, g, 'the same game');
+  assert.ok(people[1].s.game.pulls.every((x, p) => x >= game.pulls[p]), 'nobody gets a new gun');
   for (let i = 0; i < 90 && people.some((p) => p.s.phase !== 'over'); i++) await run(20000);
   assert.ok(people.every((p) => p.s.phase === 'over'));
 });
 
-test('somebody leaves, a bot plays on, and a new person takes the chair', async () => {
+test('somebody leaves for good, the others play on, and a new person watches', async () => {
   const { people, run, room, clock } = party(3, 5);
   await run(3000);
   people[0].net.wish({ t: 'start' });
-  await run(20000);
+  await run(5000);
   room.leave(people[2].seat);
   await run(3000);
-  assert.equal(people[0].s.who[2].bot, 1);
+  assert.equal(people[0].s.who[2].gone, 1);
+  assert.equal(people[0].s.game.counts[2], 0);
   assert.equal(people[2].gone, true);
   const late = new Person(room, clock, '9', dice(3));
   late.net.view = viewOf(late);
   people.push(late);
   await run(4000);
   assert.equal(late.s.phase, 'play');
-  assert.equal(late.net.me, -1, 'the chair is kept for the person who left');
-  people[0].net.wish({ t: 'lobby' });
-  await run(2000);
-  assert.equal(late.net.me, 2);
+  assert.equal(late.net.me, -1, 'watching');
+  for (let i = 0; i < 90 && people[0].s.phase !== 'over'; i++) await run(20000);
+  assert.equal(people[0].s.phase, 'over');
+  assert.notEqual(people[0].s.game.winner, 2);
+  people[0].net.wish({ t: 'start' });
+  await run(4000);
+  assert.ok(late.net.me >= 0, 'and plays in the next game');
 });
 
-test('two friends say "liar" at the same moment: only one check counts, nobody gets stuck', async () => {
+test('a doubled wish counts once', async () => {
   const { people, run } = party(4, 21);
   people.forEach((p) => (p.active = false));
   await run(3000);
   people[0].net.wish({ t: 'start' });
   await run(5000);
-  const s = people[0].s, p = people[s.game.turn];
-  p.net.wish({ t: 'play', n: s.game.n, r: 3, cards: p.hand.c.slice(0, 2) });
+  const g = () => people[0].s.game, p = people[g().turn], n = g().n;
+  for (let i = 0; i < 3; i++) p.net.wish({ t: 'play', n, cards: p.hand.c.slice(0, 2) });
   await run(2500);
-  const last = people[0].s.game.last;
-  assert.equal(last.k, 2);
-  people.filter((x) => x !== p).forEach((x) => x.net.wish({ t: 'check', n: last.n }));
+  assert.equal(g().last.k, 2);
+  assert.equal(g().counts[people.indexOf(p)], 3);
+  const m = g().n, { p: of, n: at } = g().last;
+  for (const x of people) x.net.wish({ t: 'call', n: m, of, at });
   await run(2500);
-  for (const x of people) assert.equal(x.s.game.log.filter((e) => e.t === 'check').length, 1);
-  assert.equal(people.filter((x) => x.no.includes('late')).length, 2, 'the other two hear that they were too late');
+  assert.equal(g().log.filter((e) => e.t === 'call').length, 1);
+  assert.deepEqual([g().log.at(-1).t, g().log.at(-1).of], ['call', of]);
   // The person who sleeps is not waited for. After a while the game goes on by itself.
-  const n = people[0].s.game.n;
   await run(60000);
-  assert.ok(people[0].s.game.n > n);
+  assert.ok(g().n > m + 1);
+});
+
+test('the others see where I look, but never more often than ONVO allows', async () => {
+  const { people, run, room } = party(2, 31);
+  people.forEach((p) => (p.active = false));
+  await run(3000);
+  people[0].net.wish({ t: 'start' });
+  await run(3000);
+  const from = room.log.length;
+  let y = 0;
+  for (let i = 0; i < 100; i++) (await run(20), people[1].net.glance(Math.sin((y += 0.1)), 0.1));
+  await run(1000);
+  const eyes = room.log.slice(from).filter((m) => m.from === people[1].seat).length;
+  assert.equal(people[0].seen?.[0], 1);
+  assert.ok(Math.abs(people[0].seen[1]) <= 1.3);
+  assert.ok(eyes >= 6 && eyes <= 20, 'signals in two seconds: ' + eyes);
+  people[1].net.wish({ t: 'sign', what: 'laugh' });
+  await run(500);
+  assert.deepEqual(people[0].signed, [1, 'laugh']);
 });

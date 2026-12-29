@@ -79,10 +79,10 @@ test(
   /\d+:\d{2}[\s\S]*closest/i,
   ['/game.js', '/simulation.js', '/assets/wheel-CyIAZG06.bin', '/assets/land-ground.webp'],
 );
-// The first game shows the rules. After that the cards are dealt, and somebody picks a number.
-test('kaddab', 'First deal', ['.pick .on', 'press:.home .go', 900, 'press:.sheet .go', 9000], /\bPass\b[\s\S]*LIAR!|is thinking|Your turn/i, [
-  '/assets/people.bin',
-  '/assets/courts.webp',
+// Sits down in the majlis. The first game shows the rules. Then the others arrive, everybody gets five cards, and it is my turn. Without a graphics card that takes a while.
+test('kaddab', 'First deal', ['press:.home .spot:nth-child(3)', 900, 'press:.home .go', 900, 'press:.sheet .go', 35000], /Put down (1 to 3 )?(Kings|Queens|Aces)/i, [
+  '/folk/camel.bin',
+  '/places/majlis.webp',
 ]);
 // Played only online, in ONVO rooms, so here only the first screen can be checked.
 test('domino-buddies', 'First screen', [1500, 'How to play', 600, 'key:Escape', 600], /Open the game on ONVO/i);

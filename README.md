@@ -9,7 +9,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 [LotrProject offline maps](maps/lotrproject/) are available separately from the game catalog.
 
 <!-- catalog:start -->
-**26 games** · 29 editions · 28 ready offline · 0 confirmed releases · 0 live online
+**26 games** · 29 editions · 28 ready offline · 1 confirmed releases · 0 live online
 
 | Gameplay | Game | Offline | Oblien release | Online |
 | :--- | :--- | :--- | :--- | :--- |
@@ -25,7 +25,7 @@ Open **Play.command** on an Apple silicon Mac to choose a game. Katun, Odbrana a
 | <a href="screenshots/dune-spice-run-lite.jpg"><img src="screenshots/dune-spice-run-lite.jpg" width="192" title="Dune Spice Run Lite" alt="Dune Spice Run Lite gameplay"></a> | <a href="games/dune-spice-run-lite"><strong>Dune Spice Run Lite</strong></a><br><code>dune-spice-run-lite</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/formica.jpg"><img src="screenshots/formica.jpg" width="192" title="Formica" alt="Formica gameplay"></a> | <a href="games/formica"><strong>Formica</strong></a><br><code>formica</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/galop.jpg"><img src="screenshots/galop.jpg" width="192" title="Galop" alt="Galop gameplay"></a> | <a href="games/galop"><strong>Galop</strong></a><br><code>galop</code> | 🟢 Ready | Unconfirmed | Not started |
-| <a href="screenshots/kaddab.jpg"><img src="screenshots/kaddab.jpg" width="192" title="Kaddab" alt="Kaddab gameplay"></a> | <a href="games/kaddab"><strong>Kaddab</strong></a><br><code>kaddab</code> | 🟢 Ready | Unconfirmed | Not started |
+| <a href="screenshots/kaddab.jpg"><img src="screenshots/kaddab.jpg" width="192" title="Kaddab" alt="Kaddab gameplay"></a> | <a href="games/kaddab"><strong>Kaddab</strong></a><br><code>kaddab</code> | 🟢 Ready | <a href="https://onvo.me/games/kaddab">Published</a> | Testing |
 | <a href="screenshots/katun-3d.jpg"><img src="screenshots/katun-3d.jpg" width="192" title="Katun 3D" alt="Katun 3D gameplay"></a><br><a href="screenshots/katun-pc.jpg"><img src="screenshots/katun-pc.jpg" width="192" title="Katun PC" alt="Katun PC gameplay"></a> | <a href="games/katun"><strong>Katun</strong></a><br><a href="games/katun/3d">3D</a> · <a href="games/katun/pc">PC</a> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/league-of-football.jpg"><img src="screenshots/league-of-football.jpg" width="192" title="League of Football" alt="League of Football gameplay"></a> | <a href="games/league-of-football"><strong>League of Football</strong></a><br><code>league-of-football</code> | 🟢 Ready | Unconfirmed | Not started |
 | <a href="screenshots/nacre.jpg"><img src="screenshots/nacre.jpg" width="192" title="Nacre" alt="Nacre gameplay"></a> | <a href="games/nacre"><strong>Nacre</strong></a><br><code>nacre</code> | 🟢 Ready | Unconfirmed | Not started |

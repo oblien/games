@@ -197,8 +197,9 @@
   "kaddab": {
     "title": "Kaddab",
     "offline": "ready",
-    "release": "unconfirmed",
-    "online": "not-started"
+    "release": "published",
+    "publishedUrl": "https://onvo.me/games/kaddab",
+    "online": "testing"
   },
   "domino-buddies": {
     "title": "Domino Buddies",

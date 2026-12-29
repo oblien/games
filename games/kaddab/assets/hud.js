@@ -1,144 +1,182 @@
-// Everything that is not 3D: my cards, the buttons, the name plates, speech bubbles and the
-// menus. It knows no rules. main.js tells it what to show, and it tells main.js what was
-// pressed (`on`).
-import { MOST, RANKS, rankOf } from './rules.js';
-import { cardCount, claim, lang, nameOf, rankName, raw, t } from './words.js';
-import { TOP } from './cards.js';
-import { Vector3 } from './three.js';
+// Everything that is not 3D: the buttons, the names over the heads, what people say, and the
+// pages. It knows no rules. main.js tells it what to show, and it tells main.js what was
+// pressed (`on`). My cards are real cards in my hand: stage.js draws them.
+import { CROWD, PLACES_ } from './crowd.js';
+import { splashes } from './gore.js';
+import { PLACES } from './rules.js';
+import { LANGS, claim, lang, raw, spoken, t } from './words.js';
 
-const V = new Vector3();
 function el(tag, props = {}, ...kids) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) k === 'on' ? node.addEventListener('click', v) : k in node && k !== 'list' ? (node[k] = v) : node.setAttribute(k, v);
-  node.append(...kids.filter(Boolean));
+  node.append(...kids.filter((x) => x !== null && x !== undefined && x !== false));
   return node;
 }
 // Writes only what has changed, so that the browser has nothing to do most of the time.
 const put = (node, text) => node.textContent !== text && (node.textContent = text),
   set = (node, name, on) => node.classList.contains(name) !== !!on && node.classList.toggle(name, !!on),
-  hide = (node, yes) => node.hidden !== !!yes && (node.hidden = !!yes);
+  hide = (node, yes) => node.hidden !== !!yes && (node.hidden = !!yes),
+  again = (node, name) => (node.classList.remove(name), node.offsetWidth, node.classList.add(name));
 const ICON = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
   mute: '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>',
-  left: '<path d="M15 5l-7 7 7 7"/>',
-  right: '<path d="M9 5l7 7-7 7"/>',
-  cards: '<rect x="8" y="4" width="12" height="16" rx="2"/><path d="M5 6.5 3 18"/>',
+  cards: '<rect x="3.5" y="5.5" width="11" height="15" rx="2.2" fill="#a8631a" stroke="none" transform="rotate(-12 9 13)"/><rect x="9" y="3.5" width="12" height="16.5" rx="2.2" fill="currentColor" stroke="none" transform="rotate(7 15 12)"/>',
 };
-const icon = (name) => {
+const svg = (inner, box = 24, more = '') => {
   const s = el('span', { className: 'icon' });
-  s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+  s.innerHTML = `<svg viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${more}>${inner}</svg>`;
   return s;
 };
-const TEASE = [['slipper', '🩴'], ['tomato', '🍅'], ['kiss', '😘']];
+const icon = (name) => svg(ICON[name]);
+// The six places of a revolver. The ones that were empty light up.
+const drum = () => {
+  const holes = Array.from({ length: PLACES }, (_, i) => { const a = (i / PLACES) * 2 * Math.PI - Math.PI / 2; return `<circle class="hole" cx="${(20 + 11.3 * Math.cos(a)).toFixed(1)}" cy="${(20 + 11.3 * Math.sin(a)).toFixed(1)}" r="4.4"/>`; }).join('');
+  const s = svg(`<circle cx="20" cy="20" r="18.6" class="steel"/>${holes}<circle cx="20" cy="20" r="2.6" class="pin"/>`, 40);
+  s.className = 'drum';
+  return s;
+};
+// Small pictures of k cards of one kind, each with another suit. Which ones they really are, nobody knows.
+const minis = (k, kind) => el('span', { className: 'minis', dir: 'ltr' }, ...Array.from({ length: k }, (_, i) => el('i', { className: 'mini', style: `--x:${(kind * 4 + i) % 5};--y:${Math.floor((kind * 4 + i) / 5)}` })));
+const face = (look) => el('span', { className: 'face', style: `--l:${look}` });
+const SIGNS = [['laugh', '😂'], ['slam', '👊'], ['point', '👉'], ['nod', '🙂']];
 
 export class Hud {
-  constructor(root, on) {
-    Object.assign(this, { root, on });
-    this.cards = new Map(); // card → its button
-    this.hand = [];
-    this.picked = [];
-    this.rank = null; // the number the player has chosen for a new round
+  // rooms: only for friends. Then nothing here is about playing alone or typing a name.
+  constructor(root, on, rooms = false) {
+    Object.assign(this, { root, on, rooms });
     this.model = {};
     this.plates = [];
-    this.bubbles = [];
-    this.free = { top: 0, bottom: 0, left: 0, right: 0 };
     this.insets = { top: 0, bottom: 0, left: 0, right: 0 };
     this.#build();
     this.texts();
-    new ResizeObserver(() => ((this.measured = false), this.#layout())).observe(this.handBox);
-    new ResizeObserver(() => (this.measured = false)).observe(this.home);
-    new ResizeObserver(() => (this.measured = false)).observe(this.room);
   }
 
   /* ---- Building the page ---- */
 
   #build() {
     const { on } = this, r = this.root;
-    // Over the stage
-    this.world = el('div', { className: 'world' });
-    this.pileTag = el('div', { className: 'pile-tag' });
-    this.slash = el('div', { className: 'slash', hidden: true });
-    this.world.append(this.pileTag, this.slash);
-    // Top
     this.menuButton = el('button', { className: 'round', on: () => this.open('menu') }, icon('menu'));
     this.soundButton = el('button', { className: 'round', on: () => on.sound() }, icon('sound'));
-    this.claimRank = el('b');
-    this.claimName = el('span', { className: 'claim-name' });
-    this.claimPile = el('span', { className: 'claim-pile' });
-    this.claim = el('div', { className: 'claim' }, this.claimRank, el('div', {}, this.claimName, this.claimPile));
-    this.top = el('div', { className: 'top' }, this.menuButton, this.claim, this.soundButton);
-    // Bottom: my side of the table
-    this.prompt = el('div', { className: 'prompt', role: 'status' });
-    this.ranks = el('div', { className: 'ranks', role: 'group' });
-    this.rankButtons = Array.from({ length: RANKS }, (_, i) => el('button', { on: () => (on.click(), (this.rank = i), (this.chose = true), this.#choice()) }));
-    this.ranks.append(...this.rankButtons);
+    this.top = el('div', { className: 'top' }, this.menuButton, this.soundButton);
+    // In the room: names, the verdict. The card everybody has to play stands on the table in the first round (stage.js, ask()). After that its name is written there, for whoever forgets.
+    this.askedText = el('span');
+    this.askedKind = el('b', { dir: 'auto' });
+    this.askedNode = el('div', { className: 'reminder', role: 'status', hidden: true }, this.askedText, this.askedKind);
+    this.world = el('div', { className: 'world' });
+    // What the newest cards on the table are supposed to be, right where they lie
+    this.claimText = el('b', { dir: 'auto' });
+    this.claimCards = el('span');
+    this.claim = el('div', { className: 'claimed', role: 'status', hidden: true }, this.claimText, this.claimCards);
+    this.shoutBig = el('b');
+    this.shoutSmall = el('span');
+    this.shout = el('div', { className: 'shout', role: 'status', hidden: true }, this.shoutBig, this.shoutSmall);
+    // My side of the table
     this.mine = this.#plate(true);
-    this.passButton = el('button', { className: 'button pass', on: () => on.pass() });
-    this.playButton = el('button', { className: 'button play', on: () => this.#play() });
-    this.believeButton = el('button', { className: 'button pass', on: () => on.believe() });
-    this.liarText = el('b');
-    this.liarName = el('small');
-    this.liarButton = el('button', { className: 'liar', on: () => on.check() }, el('span', {}, this.liarText, this.liarName));
-    this.handBox = el('div', { className: 'hand', role: 'group', dir: 'ltr' });
-    this.dock = el('div', { className: 'dock' }, this.prompt, this.ranks, el('div', { className: 'acts' }, this.mine.node, (this.wishes = el('div', { className: 'wishes' }, this.passButton, this.believeButton, this.playButton)), this.liarButton), this.handBox);
-    this.skipText = el('div', { className: 'skip' });
+    this.prompt = el('div', { className: 'prompt', role: 'status' });
+    this.playText = el('b');
+    this.playInfo = el('small');
+    this.playButton = el('button', { className: 'button play', on: () => on.play() }, el('span', {}, this.playText, this.playInfo));
+    // One red button: it is always about whoever has put cards down last. When somebody plays just before I press it, it
+    // means somebody else now: for a moment it does nothing, so nobody shouts at the wrong person.
+    this.liarPic = el('i', { className: 'face' });
+    this.liarText = el('b', { dir: 'auto' });
+    this.liarName = el('small', { className: 'whom', dir: 'auto' });
+    this.liarSaid = el('small', { dir: 'auto' });
+    this.liarButton = el('button', { className: 'liar', on: () => performance.now() > this.liarFrom && on.shout() }, this.liarPic, el('span', {}, this.liarText, this.liarName, this.liarSaid));
+    this.liarFrom = 0;
+    this.gunText = el('b');
+    this.gunInfo = el('small');
+    this.gunButton = el('button', { className: 'trigger', hidden: true, on: () => on.pull() }, el('i', { className: 'ring' }), el('span', {}, this.gunText, this.gunInfo));
+    this.signs = el('div', { className: 'signs', role: 'group' }, ...SIGNS.map(([what, sign]) => el('button', { 'data-sign': what, on: () => (set(this.signs, 'open', false), on.sign(what)) }, sign)), el('button', { className: 'more', 'aria-expanded': 'false', on: () => set(this.signs, 'open', !this.signs.classList.contains('open')) }, '😜'));
+    this.acts = el('div', { className: 'acts' }, this.playButton, this.liarButton);
+    this.dock = el('div', { className: 'dock' }, this.mine.node, this.prompt, this.acts, this.gunButton);
     this.flashBox = el('div', { className: 'flash' });
+    this.redPage = el('canvas', { className: 'red-page' }); // blood on my screen
+    this.nightBig = el('b');
+    this.nightSmall = el('span');
+    this.night = el('div', { className: 'night', hidden: true }, this.nightBig, this.nightSmall);
     this.toastBox = el('div', { className: 'toasts', role: 'status' });
+    // Who is still on the way: a line that fills up.
+    this.lateText = el('span');
+    this.late = el('div', { className: 'late', role: 'status', hidden: true }, this.lateText, el('i'));
     this.trouble = el('div', { className: 'trouble', role: 'status' });
     // Home
     this.logo = el('h1');
     this.tag = el('p', { className: 'tag' });
     this.nameLabel = el('span');
-    this.nameBox = el('input', { type: 'text', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done', spellcheck: false });
-    this.nameBox.addEventListener('input', () => on.name(this.nameBox.value));
-    this.nameBox.addEventListener('keydown', (e) => e.key === 'Enter' && this.nameBox.blur());
-    this.lookName = el('b');
+    this.nameBox = this.#nameBox();
     this.playersLabel = el('span');
     this.playerButtons = [2, 3, 4].map((n) => el('button', { on: () => on.players(n) }, String(n)));
     this.aloneText = el('b');
     this.aloneInfo = el('small');
     this.friendsText = el('b');
     this.friendsInfo = el('small');
-    this.friendsButton = el('button', { className: 'button friends', on: () => on.friends() }, el('span', {}, this.friendsText, this.friendsInfo));
-    this.howButton = el('button', { className: 'link', on: () => this.open('how') });
-    this.langButton = el('button', { className: 'link', on: () => on.lang() });
-    this.lookBox = el('div', { className: 'look', dir: 'ltr' }, el('button', { className: 'round', 'aria-label': '←', on: () => on.look(-1) }, icon('left')), this.lookName, el('button', { className: 'round', 'aria-label': '→', on: () => on.look(1) }, icon('right')));
-    this.home = el('div', { className: 'panel home' }, this.logo, this.tag, el('label', { className: 'field' }, this.nameLabel, this.nameBox), el('div', { className: 'field' }, this.playersLabel, el('div', { className: 'pick', dir: 'ltr' }, ...this.playerButtons)), el('div', { className: 'two' }, el('button', { className: 'button go lit', on: () => on.alone() }, el('span', {}, this.aloneText, this.aloneInfo)), this.friendsButton), el('div', { className: 'links' }, this.howButton, this.langButton));
+    this.friendsButton = el('button', { className: this.rooms ? 'button go lit' : 'button quiet', on: () => on.friends() }, el('span', {}, this.friendsText, this.friendsInfo));
+    this.howButton = el('button', { className: 'button quiet', on: () => this.open('how') });
+    [this.whereHome, this.faceHome] = [this.#where(), this.#faces()];
+    const fields = el('div', { className: 'fields' }, el('label', { className: 'field' }, this.nameLabel, this.nameBox), el('div', { className: 'field' }, this.playersLabel, el('div', { className: 'pick', dir: 'ltr' }, ...this.playerButtons)));
+    this.home = el('div', { className: 'panel home' }, this.#langs(), el('div', { className: 'title' }, this.logo, this.tag), el('div', { className: 'choose' }, this.whereHome.node, this.faceHome.node, this.rooms ? null : fields), el('div', { className: 'begin' }, this.rooms ? this.friendsButton : el('button', { className: 'button go lit', on: () => on.alone() }, el('span', {}, this.aloneText, this.aloneInfo)), el('div', { className: 'two' }, this.rooms ? null : this.friendsButton, this.howButton)));
     // Room
     this.roomTitle = el('h2');
     this.seats = el('div', { className: 'seats' });
     this.roomNews = el('p', { className: 'news', role: 'status' });
     this.startButton = el('button', { className: 'button go', on: () => on.start() });
-    this.inviteButton = el('button', { className: 'button friends', on: () => on.friends() });
-    this.roomLang = el('button', { className: 'link', on: () => on.lang() });
+    this.inviteButton = el('button', { className: 'button quiet', on: () => on.friends() });
     this.roomHow = el('button', { className: 'link', on: () => this.open('how') });
-    this.roomNameLabel = el('span');
-    this.roomNameBox = el('input', { type: 'text', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done', spellcheck: false });
-    this.roomNameBox.addEventListener('input', () => on.name(this.roomNameBox.value));
-    this.roomNameBox.addEventListener('keydown', (e) => e.key === 'Enter' && this.roomNameBox.blur());
-    this.roomLook = el('div', { className: 'look', dir: 'ltr' }, el('button', { className: 'round', 'aria-label': '←', on: () => on.look(-1) }, icon('left')), (this.roomLookName = el('b')), el('button', { className: 'round', 'aria-label': '→', on: () => on.look(1) }, icon('right')));
-    this.room = el('div', { className: 'panel room' }, this.roomTitle, el('div', { className: 'field' }, this.roomNameLabel, this.roomNameBox, this.roomLook), this.seats, this.roomNews, el('div', { className: 'two' }, this.startButton, this.inviteButton), el('div', { className: 'links' }, this.roomHow, this.roomLang));
+    [this.whereRoom, this.faceRoom] = [this.#where(), this.#faces()];
+    this.room = el('div', { className: 'panel room' }, el('div', { className: 'title' }, this.roomTitle, this.seats), el('div', { className: 'choose' }, this.whereRoom.node, this.faceRoom.node), el('div', { className: 'begin' }, this.roomNews, el('div', { className: 'two' }, this.startButton, this.inviteButton), el('div', { className: 'links' }, this.roomHow, this.#langs())));
     // The end
     this.overTitle = el('h1');
     this.overInfo = el('p');
     this.overList = el('div', { className: 'result' });
     this.againButton = el('button', { className: 'button go lit', on: () => on.again() });
-    this.homeButton = el('button', { className: 'button pass', on: () => on.lobby() });
+    this.homeButton = el('button', { className: 'button quiet', on: () => on.lobby() });
     this.over = el('div', { className: 'panel over' }, this.overTitle, this.overInfo, this.overList, el('div', { className: 'two' }, this.againButton, this.homeButton));
     // Menu and rules
     this.sheetBox = el('div', { className: 'sheet' });
     this.sheet = el('div', { className: 'cover', on: (e) => e.target === this.sheet && this.close() }, this.sheetBox);
-    this.teaseBox = el('div', { className: 'tease' });
-    r.append(this.world, this.skipText, this.flashBox, this.top, this.dock, this.home, this.room, this.over, this.trouble, this.toastBox, this.teaseBox, this.sheet);
-    for (const x of [this.home, this.room, this.over, this.sheet, this.teaseBox, this.trouble, this.top, this.dock, this.skipText]) x.hidden = true;
-    addEventListener('keydown', (e) => e.key === 'Escape' && (this.sheet.hidden ? hide(this.teaseBox, true) : this.close()));
-    r.addEventListener('pointerdown', (e) => this.teaseBox.hidden || this.teaseBox.contains(e.target) || e.target.closest?.('.plate') || hide(this.teaseBox, true));
+    r.append(this.askedNode, this.claim, this.world, this.shout, this.dock, this.signs, this.flashBox, this.night, this.redPage, this.home, this.room, this.over, this.top, this.trouble, this.toastBox, this.late, this.sheet);
+    for (const x of [this.home, this.room, this.over, this.sheet, this.trouble, this.top, this.dock, this.signs]) x.hidden = true;
+    addEventListener('keydown', (e) => this.#key(e));
+    // After a click the keys belong to the game again, not to the button that was clicked.
+    r.addEventListener('click', (e) => e.detail && document.activeElement?.tagName === 'BUTTON' && document.activeElement.blur());
   }
+  // 1 to 5: a card. Enter: play. Space or L: liar, or the trigger. Only when no button and no text has the keyboard.
+  #key(e) {
+    if (e.key === 'Escape') return this.sheet.hidden ? undefined : this.close();
+    if (this.now !== 'game' || !this.sheet.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.activeElement !== document.body) return;
+    if (/^Digit[1-5]$/.test(e.code)) return this.on.pick(+e.code[5] - 1);
+    const press = e.code === 'Space' || e.code === 'KeyL' ? (this.gunButton.hidden ? this.liarButton : this.gunButton) : e.key === 'Enter' ? this.playButton : null;
+    if (!press) return;
+    e.preventDefault();
+    if (!press.disabled && !press.hidden && !press.classList.contains('empty')) press.click();
+  }
+  #nameBox() {
+    const b = el('input', { type: 'text', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done', spellcheck: false });
+    b.addEventListener('input', () => this.on.name(b.value));
+    b.addEventListener('keydown', (e) => e.key === 'Enter' && b.blur());
+    return b;
+  }
+  #langs() {
+    return el('div', { className: 'langs', role: 'group', dir: 'ltr' }, ...LANGS.map(([key, name]) => el('button', { lang: key, 'data-lang': key, on: () => key !== lang && this.on.lang(key) }, name)));
+  }
+  // Two pictures: where do we sit?
+  #where() {
+    const label = el('span'), buttons = PLACES_.map((p, i) => el('button', { className: 'spot', style: `--p:${i}`, on: () => this.on.place(p) }, el('b')));
+    return { label, buttons, node: el('div', { className: 'field' }, label, el('div', { className: 'where' }, ...buttons)) };
+  }
+  // All the faces: who are you?
+  #faces() {
+    const label = el('span'), who = el('b'), buttons = CROWD.map((_, i) => el('button', { on: () => this.on.look(i) }, face(i)));
+    return { label, who, buttons, node: el('div', { className: 'field' }, el('span', { className: 'head' }, label, who), el('div', { className: 'faces', dir: 'ltr' }, ...buttons)) };
+  }
+  // What somebody says belongs to the name, so it can never cover one.
   #plate(mine) {
-    const photo = el('canvas', { width: 144, height: 144 }), name = el('b'), count = el('span', { className: 'count' }), note = el('small');
-    const node = el(mine ? 'div' : 'button', { className: 'plate' + (mine ? ' mine' : '') }, el('span', { className: 'photo' }, photo, count), el('span', { className: 'who' }, name, note));
-    return { node, photo, name, count, note };
+    const pic = face(0), name = el('b', { dir: 'auto' }), count = el('span'), gun = drum(), said = el('span', { className: 'said', hidden: true, dir: 'auto' }),
+      cards = el('span', { className: 'count' }, icon('cards'), count);
+    const node = el('div', { className: 'plate' + (mine ? ' mine' : '') }, pic, el('span', { className: 'who' }, name, el('span', { className: 'has' }, cards, gun)), said);
+    return { node, pic, name, count, cards, gun, said, until: 0, pulls: 0 };
   }
 
   // All texts that do not change during a game. Called again when the language changes.
@@ -146,328 +184,273 @@ export class Hud {
     const r = document.documentElement;
     ((r.lang = lang), (this.root.dir = lang === 'ar' ? 'rtl' : 'ltr'));
     document.title = t('title');
-    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.roomNameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.langButton, 'other'], [this.roomLang, 'other'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.passButton, 'pass'], [this.believeButton, 'believe'], [this.liarText, 'check'], [this.skipText, 'skip'], [this.playButton, 'choose']]) put(node, t(key));
-    this.rankButtons.forEach((b, i) => (put(b, [0, 10, 11, 12].includes(i) ? (lang === 'ar' ? rankName(i) : 'AJQK'['0,10,11,12'.split(',').indexOf(String(i))]) : rankName(i)), b.setAttribute('aria-label', rankName(i))));
+    if (this.askedOf != null) this.asked(this.askedOf);
+    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.gunText, 'trigger']]) put(node, t(key));
+    for (const x of [this.whereHome, this.whereRoom]) (put(x.label, t('where')), x.buttons.forEach((b, i) => put(b.firstChild, raw('places')[PLACES_[i]])));
+    for (const x of [this.faceHome, this.faceRoom]) (put(x.label, t('face')), x.buttons.forEach((b, i) => b.setAttribute('aria-label', raw('names')[i])));
+    for (const b of r.querySelectorAll('.langs button')) (set(b, 'on', b.dataset.lang === lang), b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    for (const b of this.signs.children) ((b.title = raw('signs')[b.dataset.sign ?? 'more']), b.setAttribute('aria-label', b.title));
     this.menuButton.setAttribute('aria-label', t('menu'));
-    this.nameBox.placeholder = this.roomNameBox.placeholder = t('name');
-    for (const [card, b] of this.cards) b.setAttribute('aria-label', rankName(rankOf(card)));
+    this.nameBox.placeholder = t('name');
+    this.roomSign = '';
     this.sheetKind && this.open(this.sheetKind);
-    this.measured = false;
-    this.#choice();
   }
 
   /* ---- Which page is open ---- */
 
-  // Behind the waiting screen: shows everything of the game once, because browsers need a
-  // moment for the first shadow, the first glow … Gives back a function that ends it.
-  rehearse() {
-    const parts = [this.dock, this.world].flatMap((x) => [x, ...x.querySelectorAll('[hidden]')]).filter((x) => x.hidden && x !== this.slash), off = [...this.root.querySelectorAll('button:disabled')];
-    this.root.classList.add('ingame');
-    parts.forEach((x) => (x.hidden = false));
-    off.forEach((x) => (x.disabled = false));
-    this.mine.node.classList.add('turn');
-    this.setHand(Array.from({ length: 13 }, (_, i) => i * 4));
-    this.say(0, '!', { kind: 'shout', time: 0.3 });
-    return () => {
-      parts.forEach((x) => (x.hidden = true));
-      off.forEach((x) => (x.disabled = true));
-      this.root.classList.remove('ingame');
-      this.mine.node.classList.remove('turn');
-      this.setHand([]);
-      this.silence();
-      this.measured = false;
-    };
-  }
   // name: 'home', 'room', 'game', 'over' or '' (only the stage).
   page(name) {
     if (this.now === name) return;
     this.now = name;
+    const game = name === 'game';
     hide(this.home, name !== 'home');
     hide(this.room, name !== 'room');
     hide(this.over, name !== 'over');
-    hide(this.dock, name !== 'game');
+    hide(this.dock, !game);
+    hide(this.signs, !game);
+    hide(this.world, !game);
     hide(this.top, name === '');
-    set(this.root, 'ingame', name === 'game' || name === 'over');
-    set(this.root, 'athome', name === 'home' || name === 'room');
-    hide(this.teaseBox, true);
-    this.measured = false;
-    if (name === 'game') this.#layout();
+    if (!game) (this.claimed(null), this.asked(null), hide(this.shout, true), this.black(false));
+    this.root.dataset.page = name;
   }
-  // During a joke the buttons go away, and the whole picture is for the people.
-  cinema(on) {
-    if (this.film === on) return;
-    this.film = on;
-    set(this.root, 'film', on);
-    hide(this.teaseBox, true);
-    this.measured = false;
-    clearTimeout(this.skipTimer);
-    hide(this.skipText, true);
-    if (on) this.skipTimer = setTimeout(() => hide(this.skipText, !this.film), 1400);
-  }
-  // What the buttons cover, in CSS pixels, for the camera.
-  covered() {
-    if (this.measured) return this.free;
-    this.measured = true;
-    const w = innerWidth, h = innerHeight, i = this.insets, wide = w > h * 1.05, f = { top: i.top + 8, bottom: i.bottom + 8, left: i.left, right: i.right };
-    const panel = this.now === 'home' ? this.home : this.now === 'room' ? this.room : null;
-    if (panel) {
-      const b = panel.getBoundingClientRect();
-      if (wide) b.left < w - b.right ? (f.left = b.right) : (f.right = w - b.left);
-      else f.bottom = h - b.top;
-    } else if (this.now === 'game' && !this.film) {
-      // Only my cards count, not the buttons above them: those come and go, and the picture
-      // must not jump. They cover nothing but my own back.
-      const hand = this.handBox.offsetHeight + i.bottom + 8;
-      f.top = i.top + (h < 460 ? 34 : 66);
-      f.bottom = wide ? hand + (h < 460 ? 0 : 26) : hand + 96;
-    }
-    return (this.free = f);
-  }
-
-  /* ---- My cards ---- */
-
-  // pics: the picture with all cards.
-  pictures(canvas) {
-    this.atlas = canvas;
-  }
-  // Every card is painted once and kept, so new cards never stop the game.
-  #picture(card) {
-    const all = (this.painted ??= new Map()), width = Math.min(200, Math.round((parseFloat(this.root.style.getPropertyValue('--cw')) || 66) * Math.min(3, devicePixelRatio || 1)));
-    let c = all.get(card);
-    if (c?.width === width && !c.isConnected) return c;
-    c = el('canvas', { width, height: Math.round(width * 1.4) });
-    const x = c.getContext('2d');
-    x.imageSmoothingQuality = 'high';
-    x.drawImage(this.atlas, (card % 9) * 200, Math.floor(card / 9) * 280, 200, 280, 0, 0, c.width, c.height);
-    all.set(card, c);
-    return c;
-  }
-  // slow: cards come one after the other, as when they are dealt.
-  setHand(hand, slow = false) {
-    if (hand.length === this.hand.length && hand.every((c, i) => c === this.hand[i])) return;
-    this.hand = [...hand];
-    this.picked = this.picked.filter((c) => hand.includes(c));
-    if (!this.picked.length) this.chose = false;
-    for (const [card, b] of this.cards)
-      if (!hand.includes(card)) {
-        this.cards.delete(card);
-        b.classList.add('gone');
-        b.disabled = true;
-        setTimeout(() => b.remove(), 320);
-      }
-    let fresh = 0;
-    for (const card of hand) {
-      if (this.cards.has(card)) continue;
-      const b = el('button', { className: 'card fresh', 'aria-label': rankName(rankOf(card)), 'aria-pressed': 'false', on: () => this.#pick(card) });
-b.append(this.#picture(card));
-      b.style.transitionDelay = (fresh++ * (slow ? 75 : 22)) + 'ms';
-      this.cards.set(card, b);
-      this.handBox.append(b);
-      setTimeout(() => (b.style.transitionDelay = ''), 500 + fresh * (slow ? 75 : 22));
-    }
-    this.#layout();
-    if (fresh) {
-      this.handBox.offsetWidth; // so that the new cards start from above
-      for (const b of this.cards.values()) b.classList.remove('fresh');
-    }
-    this.#choice();
-  }
-  #pick(card) {
-    const i = this.picked.indexOf(card);
-    if (i >= 0) this.picked.splice(i, 1);
-    else if (this.picked.length >= MOST) {
-      this.on.click();
-      const b = this.cards.get(card);
-      (b.classList.remove('no'), b.offsetWidth, b.classList.add('no'));
-      return this.toast(t('four'), 1600);
-    } else this.picked.push(card);
-    this.on.pick(i < 0);
-    if (!this.picked.length) this.chose = false;
-    this.#choice();
-  }
-  unpick() {
-    ((this.picked = []), (this.chose = false), this.#choice());
-  }
-  #layout() {
-    const box = this.handBox, w = box.clientWidth;
-    if (!w || this.dock.hidden) return;
-    const n = this.hand.length, touch = matchMedia('(pointer: coarse)').matches, h = innerHeight, low = h < 460,
-      cw = Math.round(Math.max(low ? 46 : 54, Math.min(low ? 58 : 92, innerWidth * (innerWidth < h ? 0.172 : 0.135), h * 0.115))), ch = Math.round(cw * 1.4),
-      least = Math.min(touch ? 29 : 24, cw * 0.55), up = Math.round(cw * 0.3);
-    // Groups with the same number stay together.
-    const groups = [];
-    for (const c of this.hand) groups.at(-1)?.[0] !== undefined && rankOf(groups.at(-1)[0]) === rankOf(c) ? groups.at(-1).push(c) : groups.push([c]);
-    let rows = [], step = 0, gap = 0;
-    for (let count = 1; count <= (low ? 3 : 5); count++) {
-      const most = Math.ceil(n / count);
-      rows = [[]];
-      for (const g of groups) {
-        const row = rows.at(-1), have = row.reduce((a, x) => a + x.length, 0);
-        if (have && have + g.length / 2 > most && rows.length < count) rows.push([g]);
-        else row.push(g);
-      }
-      const long = Math.max(...rows.map((r) => r.reduce((a, x) => a + x.length, 0)));
-      gap = Math.min(10, (w * 0.12) / 13);
-      const spare = w - cw - gap * (Math.max(...rows.map((r) => r.length)) - 1);
-      step = Math.min(cw * 0.72, spare / Math.max(1, long - 1));
-      if (step >= least) break;
-    }
-    const over = Math.round(ch * (low ? 0.44 : 0.5)), tall = ch + (rows.length - 1) * over + up;
-    box.style.height = tall + 'px';
-    this.root.style.setProperty('--cw', cw + 'px');
-    let z = 1;
-    rows.forEach((row, y) => {
-      const count = row.reduce((a, x) => a + x.length, 0), wide = cw + (count - 1) * step + (row.length - 1) * gap;
-      let x = (w - wide) / 2;
-      for (const g of row) {
-        for (const c of g) {
-          const b = this.cards.get(c);
-          if (!b) continue;
-          b.style.setProperty('--x', x.toFixed(1) + 'px');
-          b.style.setProperty('--y', up + y * over + 'px');
-          b.style.zIndex = z++;
-          x += step;
-        }
-        x += gap;
-      }
-    });
-  }
-  #choice() {
-    const m = this.model, open = m.canPlay && m.rank === null, k = this.picked.length;
-    for (const [card, b] of this.cards) {
-      const up = this.picked.includes(card);
-      set(b, 'up', up);
-      if (b.getAttribute('aria-pressed') !== String(up)) b.setAttribute('aria-pressed', String(up));
-      set(b, 'match', m.canPlay && m.rank !== null && rankOf(card) === m.rank);
-    }
-    // For a new round the game offers the number of the first card that was chosen.
-    if (open && k && !this.chose) this.rank = rankOf(this.picked[0]);
-    const rank = open ? (k ? this.rank : null) : m.rank;
-    hide(this.ranks, !open);
-    this.rankButtons.forEach((b, i) => set(b, 'on', open && k && i === this.rank));
-    const ready = m.canPlay && k > 0 && rank !== null && rank !== undefined;
-    this.playButton.disabled = !ready;
-    set(this.playButton, 'lit', ready);
-    put(this.playButton, ready ? t('playAs', { claim: claim(k, rank) }) : t('choose'));
-    this.saying = ready ? { cards: [...this.picked], r: rank } : null;
-  }
-  #play() {
-    if (!this.saying) return;
-    const { cards, r } = this.saying;
-    ((this.picked = []), (this.chose = false));
-    this.on.play(cards, r);
+  // The middle of what the panel leaves free, in px away from the middle of the screen.
+  free() {
+    const panel = { home: this.home, room: this.room, over: this.over }[this.now];
+    if (!panel) return [0, 0];
+    const b = panel.getBoundingClientRect(), w = innerWidth, h = innerHeight;
+    if (this.now === 'over' || b.width > w * 0.8) return [0, -Math.round((h - b.top) / 2)];
+    return [Math.round((b.left < w - b.right ? b.right : b.left - w) / 2), 0];
   }
 
   /* ---- The game ---- */
 
-  // m: { people: [{ name, look, count, turn, away, bot, wins, note }] (0 is me), rank, pile,
-  //      canPlay, canPass, canCheck, canBelieve, accused, prompt, think: 0…1 }
+  // m: { people: [{ name, look, count, pulls, turn, away, dead }] (0 is me), kind, watching, picked, lie,
+  //      canPlay, canCall, must, liar: null or { name, look, k, n }, prompt, think: 0…1 or null, gun: null, or { left: 0…1, chance } when it is my finger }
   show(m) {
     this.model = m;
     const { people } = m;
     while (this.plates.length < people.length - 1) {
-      const p = this.#plate(false), i = this.plates.length + 1;
-      p.node.addEventListener('click', () => this.#tease(i, p.node));
+      const p = this.#plate(false);
       this.plates.push(p);
-      if (this.faces?.[i]) p.photo.getContext('2d').drawImage(this.faces[i], 0, 0, 144, 144);
       this.world.append(p.node);
     }
-    this.plates.forEach((p, i) => hide(p.node, i + 1 >= people.length || m.quiet));
+    this.plates.forEach((p, i) => hide(p.node, i + 1 >= people.length));
     [this.mine, ...this.plates].forEach((p, i) => {
       const x = people[i];
       if (!x) return;
       put(p.name, i || m.watching ? x.name : t('you'));
+      if (p.look !== x.look) p.pic.style.setProperty('--l', (p.look = x.look));
       put(p.count, String(x.count));
-      put(p.note, x.note ?? '');
+      hide(p.cards, x.dead);
       set(p.node, 'turn', x.turn);
       set(p.node, 'away', x.away);
-      set(p.node, 'few', x.count <= 3);
+      set(p.node, 'dead', x.dead);
+      if (p.pulls !== x.pulls) ((p.pulls = x.pulls), [...p.gun.querySelectorAll('.hole')].forEach((h, k) => h.classList.toggle('used', k < x.pulls)), x.pulls && again(p.gun, 'hit'));
+      set(p.gun, 'hot', x.pulls >= 3);
       const ring = x.turn && m.think !== null ? m.think.toFixed(2) : '1';
       if (p.ring !== ring) p.node.style.setProperty('--left', (p.ring = ring));
       set(p.node, 'hurry', x.turn && m.think !== null && m.think < 0.27);
     });
-    hide(this.mine.node, m.watching);
-    hide(this.claim, m.rank === null && !m.pile);
-    if (m.rank !== null) (put(this.claimRank, [0, 10, 11, 12].includes(m.rank) ? 'AJQK'[[0, 10, 11, 12].indexOf(m.rank)] : rankName(m.rank)), put(this.claimName, lang === 'ar' ? rankName(m.rank) : raw('many')[m.rank]));
-    put(this.claimPile, cardCount(m.pile));
     put(this.prompt, m.prompt);
-    set(this.prompt, 'mine', m.canPlay);
-    hide(this.passButton, !m.canPlay || m.rank === null);
+    set(this.prompt, 'now', m.canPlay || m.canCall);
+    const armed = !!m.gun;
+    const loud = !!m.liar;
+    hide(this.acts, armed || !(m.canPlay || loud));
     hide(this.playButton, !m.canPlay);
-    hide(this.believeButton, !m.canBelieve);
-    if (this.liarButton.disabled !== !m.canCheck) this.liarButton.disabled = !m.canCheck;
-    put(this.liarName, m.canCheck ? t('checkInfo', { name: m.accused }) : '');
-    set(this.dock, 'my-turn', m.canPlay);
-    this.#choice();
+    const ready = m.canPlay && m.picked > 0;
+    this.playButton.disabled = !ready;
+    // Only I see whether I am about to lie.
+    (set(this.playButton, 'lit', ready), set(this.playButton, 'lie', ready && m.lie));
+    put(this.playText, ready ? t('play') + ': ' + claim(m.picked, m.kind) : t('choose'));
+    put(this.playInfo, ready ? t(m.lie ? 'aLie' : 'truth') : '');
+    hide(this.liarButton, !loud);
+    (set(this.dock, 'two', m.canPlay && loud && !armed), set(this.dock, 'one', !m.canPlay && !(loud && !armed)), set(this.dock, 'loud', loud && !m.canPlay && !m.must));
+    if (loud) {
+      const { name, look, k, n } = m.liar, key = [name, look, k, n, m.kind, lang].join();
+      set(this.liarButton, 'must', m.must);
+      if (this.liarKey !== key) {
+        // Somebody else has played: the button jumps a little.
+        if (this.liarN !== n) (again(this.liarButton, 'new'), (this.liarFrom = this.liarN ? performance.now() + 260 : 0));
+        ((this.liarKey = key), (this.liarN = n));
+        this.liarPic.style.setProperty('--l', look);
+        const said = claim(k, m.kind);
+        (put(this.liarText, t('check')), put(this.liarName, name), put(this.liarSaid, said), this.liarButton.setAttribute('aria-label', t('checkInfo', { name, claim: said })));
+      }
+    } else this.liarN = null;
+    if (armed !== !this.gunButton.hidden) this.trigger(armed);
+    if (armed) (this.gunButton.style.setProperty('--time', m.gun.left.toFixed(3)), put(this.gunInfo, m.gun.chance > 1 ? t('chance', { n: m.gun.chance }) : t('sure')), set(this.gunButton, 'sure', m.gun.chance === 1));
+    set(this.root, 'gun', m.gunUp);
+    set(this.root, 'out', m.watching || !!people[0]?.dead);
   }
-  photos(list) {
-    this.faces = list;
-    [this.mine, ...this.plates].forEach((p, i) => list[i] && p.photo.getContext('2d').drawImage(list[i], 0, 0, 144, 144));
+  trigger(yes) {
+    hide(this.gunButton, !yes);
   }
-
-  // Puts plates and bubbles next to the people. Runs on every frame.
+  // Puts the names over the people, on every frame. An upright phone has them in a row instead.
   follow(stage) {
-    if (this.now !== 'game' && this.now !== 'over') return void (hide(this.slash, true), this.bubbles.forEach((b) => hide(b.node, true)));
-    const w = innerWidth, top = this.insets.top;
-    hide(this.slash, !stage.view.split);
-    if (!this.film)
+    if (this.now !== 'game') return;
+    const w = innerWidth, h = innerHeight, strip = w < h * 0.95;
+    if (this.strip !== strip) (set(this.root, 'strip', (this.strip = strip)), this.plates.forEach((p) => ((p.node.style.translate = ''), (p.x = null))));
+    if (!strip)
       this.plates.forEach((p, i) => {
-        const person = stage.people[i + 1];
-        if (!person || p.node.hidden) return;
-        const s = stage.spot(V.set(stage.spots[i + 1].x * 1.04, 1.98, stage.spots[i + 1].z * 1.04)), half = (p.wide ||= p.node.offsetWidth) / 2;
-        const x = Math.round(Math.min(w - half - 6, Math.max(half + 6, s.x)) * 2) / 2, roof = innerHeight > 460 && Math.abs(x - w / 2) < half + 60 ? 62 : 6, y = Math.round(Math.max(top + (p.tall ||= p.node.offsetHeight) + roof, s.y) * 2) / 2;
-        if (p.x !== x || p.y !== y) p.node.style.transform = `translate(${(p.x = x)}px, ${(p.y = y)}px) translate(-50%, -100%)`;
+        if (p.node.hidden || !stage.people[i + 1]) return;
+        const at = stage.above(i + 1, 0.3), half = (p.wide ||= p.node.offsetWidth) / 2, tall = (p.tall ||= p.node.offsetHeight), show = !!at;
+        set(p.node, 'off', !show);
+        if (!show) return;
+        const low = h < 480, rtl = this.root.dir === 'rtl', signs = low && at[1] < this.insets.top + tall + 62 ? 120 : low || Math.abs(at[1] - h / 2) < 150 ? 66 : 14;   // on a sideways phone a name moves next to the round buttons, not down over the face
+        const x = Math.round(Math.min(w - half - (rtl ? 8 : signs), Math.max(half + (rtl ? signs : 8), at[0])) * 2) / 2, corner = rtl ? x - half < 118 : x + half > w - 118, y = Math.round(Math.max(this.insets.top + tall + (corner ? 62 : 10), Math.min(h * 0.62, at[1])) * 2) / 2;
+        if (p.x !== x || p.y !== y) p.node.style.translate = `calc(${(p.x = x)}px - 50%) calc(${(p.y = y)}px - 100%)`;
+        if (p.said.hidden) return;
+        // What they say stays on the screen, and beside the round buttons.
+        const wide = (p.saidWide ||= p.said.offsetWidth) / 2, high = y - tall - 44 < this.insets.top + 62, from = high && rtl ? 118 : 8, to = w - (high && !rtl ? 118 : 8);
+        const dx = Math.round(x - wide < from ? from - x + wide : Math.min(0, to - x - wide));
+        if (p.dx !== dx) p.said.style.setProperty('--dx', (p.dx = dx) + 'px');
       });
+    this.#beside(stage, w, h);
+    this.#remind(stage, w);
     const now = performance.now();
-    for (const b of this.bubbles) {
-      if (!b) continue; // nobody has spoken on this chair yet
-      if (b.until < now) {
-        hide(b.node, true);
-        continue;
-      }
-      if (b.node.hidden) continue;
-      const person = stage.people[b.p];
-      if (!person || !person.root.visible) {
-        b.node.style.visibility = 'hidden';
-        continue;
-      }
-      const s = stage.spot(person.top(V)), half = b.node.offsetWidth / 2, tall = b.node.offsetHeight;
-      const x = Math.min(w - half - 8, Math.max(half + 8, s.x)), y = Math.min(innerHeight - this.free.bottom - 6, Math.max((s.roof || top) + tall + 10, s.y - 4));
-      b.node.style.visibility = '';
-      b.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
-      b.node.style.setProperty('--tail', Math.max(-half + 22, Math.min(half - 22, s.x - x)).toFixed(0) + 'px');
-    }
+    for (const p of [this.mine, ...this.plates]) if (p.until < now && !p.said.hidden) hide(p.said, true);
+    if (this.shoutOff < now) hide(this.shout, true);
+  }
+  // The claim stands beside the cards it is about: on their right, or on their left when there is no room.
+  #beside(stage, w) {
+    const c = this.claim;
+    if (c.hidden) return;
+    const at = stage.claimAt();
+    if (!at) return;
+    const wide = (c.wide ||= c.offsetWidth), right = at[1] + 8 + wide < w - 6, x = Math.round(Math.max(6, right ? at[1] + 8 : Math.min(at[0] - 8, w - 6) - wide) * 2) / 2, y = Math.round(at[2] * 2) / 2;
+    if (c.at !== x + ' ' + y) ((c.at = x + ' ' + y), (c.style.translate = `${x}px calc(${y}px - 62%)`));
+  }
+  // “This round: KINGS”, in the middle of the table.
+  #remind(stage, w) {
+    const c = this.askedNode;
+    if (c.hidden) return;
+    const at = stage.askedAt();
+    set(c, 'off', !at);
+    if (!at) return;
+    const half = (c.wide ||= c.offsetWidth) / 2, x = Math.round(Math.max(half + 6, Math.min(w - half - 6, at[0])) * 2) / 2, y = Math.round(at[1] * 2) / 2;
+    if (c.at !== x + ' ' + y) ((c.at = x + ' ' + y), (c.style.translate = `calc(${x}px - 50%) calc(${y}px - 104%)`));
   }
   sized() {
-    for (const p of this.plates) p.wide = p.tall = 0;
-    this.measured = false;
-    this.#layout();
+    this.claim.wide = this.askedNode.wide = 0;
+    for (const p of this.plates) p.wide = p.tall = p.saidWide = 0;
   }
 
-  // kind: 'claim', 'quiet' or 'shout'. time in seconds.
-  say(p, text, { kind = 'claim', time = 1.7 } = {}) {
-    let b = this.bubbles[p];
-    if (!b) {
-      b = this.bubbles[p] = { p, inner: el('span') };
-      b.node = el('div', { className: 'bubble' }, b.inner);
-      this.world.append(b.node);
-    }
-    b.node.className = 'bubble ' + kind;
-    put(b.inner, text);
+  /* ---- What people say, and the big words (acts.js calls these) ---- */
+
+  words = (key) => t(key);
+  // kind: '', 'red', 'gold' or 'claim'. time in seconds.
+  say(p, text, kind = '', time = 1.9) {
+    const b = p ? this.plates[p - 1] : this.mine;
+    if (!b) return;
+    b.said.className = 'said ' + kind;
+    put(b.said, text);
+    b.saidWide = 0;
     b.until = performance.now() + time * 1000;
-    b.inner.style.animation = 'none';
-    b.node.hidden = false;
-    b.inner.offsetWidth;
-    b.inner.style.animation = '';
+    b.said.style.animation = 'none';
+    b.said.hidden = false;
+    // On a narrow phone two people who talk at once do not cover each other: one of them speaks a line lower.
+    const low = (x, n) => x.said.style.setProperty('--row', n);
+    low(b, 0);
+    if (this.strip && p) {
+      const mine = b.said.getBoundingClientRect(), hit = this.plates.find((q) => { const r = q !== b && !q.said.hidden && q.said.getBoundingClientRect(); return r && r.left < mine.right + 4 && r.right > mine.left - 4 && r.top < mine.bottom && r.bottom > mine.top; });
+      if (hit) low(hit === this.plates[1] ? hit : b, 1); // whoever sits in the middle
+    }
+    b.said.offsetWidth;
+    b.said.style.animation = '';
+  }
+  // Somebody puts cards down and says what they are.
+  said(p, k) {
+    for (const x of [this.mine, ...this.plates]) if (x.said.classList.contains('claim')) hide(x.said, true);
+    const kind = this.model.kind ?? 0;
+    this.say(p, claim(k, kind) + '!', 'claim', 1.7);
+    (p ? this.plates[p - 1] : this.mine).said.prepend(minis(k, kind));
+    this.claimed(p, k, kind);
+  }
+  // “Zizi: 2 × King” lies beside the cards until somebody calls it or plays on top of it.
+  claimed(p, k, kind) {
+    if (p === null) return hide(this.claim, true);
+    put(this.claimText, p || this.model.watching ? t('says', { name: this.#name(p) }) : t('saysMe'));
+    this.claimCards.replaceChildren(minis(k, kind), el('b', {}, claim(k, kind)));
+    hide(this.claim, false);
+    again(this.claim, 'new');
+    ((this.claim.at = null), (this.claim.wide = 0));
+  }
+  // Which card everybody has to play, as a small text on the table. null: no text.
+  asked(kind) {
+    this.askedOf = kind;
+    if (kind === null) return hide(this.askedNode, true);
+    (put(this.askedText, t('round')), put(this.askedKind, raw('kinds')[kind]));
+    ((this.askedNode.at = null), (this.askedNode.wide = 0));
+    hide(this.askedNode, false);
+    again(this.askedNode, 'new');
+  }
+  // Somebody shouts “Liar!”: who, and at whom.
+  called(by, of, k, kind) {
+    const me = this.model.watching ? -1 : 0, said = claim(k, kind);
+    this.claimed(null);
+    this.#big('call', t('check'), by === me ? t('callMe', { name: this.#name(of), claim: said }) : of === me ? t('calledMe', { by: this.#name(by), claim: said }) : t('callInfo', { by: this.#name(by), name: this.#name(of), claim: said }), 760);
+  }
+  // It is my turn.
+  turn(small) {
+    this.#big('turn', t('turnBig'), small, 1100);
   }
   silence() {
-    for (const b of this.bubbles) b && hide(b.node, true);
+    this.claimed(null);
+    this.asked(null);
+    for (const p of [this.mine, ...this.plates]) hide(p.said, true);
+    this.verdict(null);
+    this.black(false);
   }
-  flash(kind) {
-    const f = this.flashBox;
-    f.className = 'flash';
-    f.offsetWidth;
-    f.className = 'flash ' + kind;
+  #big(kind, big, small, time) {
+    this.shout.className = 'shout ' + kind;
+    (put(this.shoutBig, big), put(this.shoutSmall, small));
+    hide(this.shout, false);
+    again(this.shout, 'in');
+    this.shoutOff = performance.now() + time;
+  }
+  // A new round: everybody plays Kings.
+  sign(kind) {
+    this.#big('asks', raw('kinds')[kind], t('asks'), 1050);
+  }
+  // what: 'lie', 'true' or null.
+  verdict(what, loser) {
+    if (!what) return hide(this.shout, true);
+    for (const x of [this.mine, ...this.plates]) if (x.said.classList.contains('claim')) hide(x.said, true);
+    this.#big(what, t(what === 'lie' ? 'isLie' : 'isTrue'), loser || this.model.watching ? t(what + 'Info', { name: this.#name(loser) }) : t(what + 'Me'), 1400);
+  }
+  #name = (p) => this.model.people?.[p]?.name ?? '';
+  black(on, seed) {
+    if (!on) set(this.redPage, 'on', false);
+    if (on) (put(this.nightBig, t('out')), put(this.nightSmall, spoken.outInfo(seed)));
+    hide(this.night, !on);
+  }
+  flash(red = false) {
+    set(this.flashBox, 'red', red);
+    again(this.flashBox, 'on');
+  }
+  // It splashes on my screen. mine: it was me, then a lot of it, and it runs down. Otherwise a few drops that are soon gone.
+  blood(mine) {
+    const c = this.redPage, k = 0.6, w = (c.width = Math.round(innerWidth * k)), h = (c.height = Math.round(innerHeight * k)), x = c.getContext('2d'), { page, cell } = splashes(), m = Math.max(w, h), r = Math.random;
+    const drop = (px, py, size) => { const n = Math.floor(r() * 3); (x.save(), x.translate(px, py), x.rotate(r() * 6.3), x.drawImage(page, (n & 1) * cell, (n >> 1) * cell, cell, cell, -size / 2, -size / 2, size, size), x.restore()); };
+    // In the middle there are the people, or the big words.
+    const edge = () => { const a = r() * 6.3, d = 0.36 + r() * 0.2; return [w / 2 + Math.cos(a) * w * d, h / 2 + Math.sin(a) * h * d]; };
+    if (mine) {
+      for (let i = 0; i < 15; i++) {   // what runs down from the top
+        const px = ((i + r()) / 15) * w, wide = m * (0.006 + 0.009 * r()), long = h * (0.1 + 0.34 * r() ** 2), g = x.createLinearGradient(px - wide, 0, px + wide, 0);
+        for (const [q, col] of [[0, '#4c0202'], [0.3, '#a30b08'], [0.42, '#d8574c'], [0.55, '#8d0504'], [1, '#3f0101']]) g.addColorStop(q, col);
+        ((x.fillStyle = g), x.beginPath(), x.moveTo(px - wide * 2.6, -2), x.quadraticCurveTo(px - wide, long * 0.12, px - wide * 0.8, long * 0.4), x.lineTo(px - wide, long), x.arc(px, long, wide, Math.PI, 0, true), x.lineTo(px + wide * 0.8, long * 0.4), x.quadraticCurveTo(px + wide, long * 0.12, px + wide * 2.6, -2), x.fill());
+      }
+      for (let i = 0; i < 17; i++) { const [px, py] = edge(); drop(px, py, m * (0.13 + 0.3 * r() ** 1.6)); }
+    } else for (let i = 0; i < 9; i++) { const a = (i + r()) * 0.7, d = 0.3 + r() * 0.17; drop(w / 2 + Math.cos(a) * w * d, h / 2 + Math.sin(a) * h * d, m * (0.05 + 0.1 * r() ** 1.5)); }
+    (set(c, 'mine', mine), again(c, 'on'));
+  }
+  // k: 0 to 1, or null when everybody is here. waits: a game waits for them.
+  coming(k, waits) {
+    hide(this.late, k === null);
+    if (k === null) return;
+    set(this.late, 'waits', waits);
+    put(this.lateText, t('loadPeople'));
+    this.late.style.setProperty('--far', Math.max(0.04, k).toFixed(3));
   }
   toast(text, time = 2600) {
     if (this.toastBox.lastChild?.textContent === text) this.toastBox.lastChild.remove();
@@ -481,78 +464,66 @@ b.append(this.#picture(card));
     if (text) put(this.trouble, text);
   }
 
-  #tease(i, node) {
-    const same = !this.teaseBox.hidden && this.teased === i;
-    if (same || !this.model.canTease) return hide(this.teaseBox, true);
-    this.teased = i;
-    this.teaseBox.replaceChildren(...TEASE.map(([what, sign]) => el('button', { 'aria-label': raw('tease')[what], on: () => (hide(this.teaseBox, true), this.on.tease(i, what)) }, sign)));
-    hide(this.teaseBox, false);
-    const b = node.getBoundingClientRect(), w = this.teaseBox.offsetWidth;
-    this.teaseBox.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2))}px, ${b.bottom + 6}px)`;
-  }
-
   /* ---- Pages ---- */
 
-  // m: { name, look (the name of the character), players, online }
+  #choices(where, faces, m) {
+    where.buttons.forEach((b, i) => (set(b, 'on', PLACES_[i] === m.place), b.setAttribute('aria-pressed', String(PLACES_[i] === m.place)), (b.disabled = m.fixed)));
+    put(faces.who, raw('names')[m.look]);
+    faces.buttons.forEach((b, i) => (set(b, 'on', i === m.look), set(b, 'taken', m.taken?.includes(i)), b.setAttribute('aria-pressed', String(i === m.look)), (b.disabled = !!m.taken?.includes(i))));
+  }
+  // m: { name, look, place, players, online }
   showHome(m) {
     if (document.activeElement !== this.nameBox && this.nameBox.value !== m.name) this.nameBox.value = m.name;
-    put(this.lookName, m.look);
     this.playerButtons.forEach((b, i) => (set(b, 'on', i + 2 === m.players), b.setAttribute('aria-pressed', String(i + 2 === m.players))));
-    if (this.lookBox.parentNode !== this.root) this.root.append(this.lookBox);
+    this.#choices(this.whereHome, this.faceHome, { ...m, fixed: false });
     set(this.friendsButton, 'dim', !m.online);
   }
-  // m: { who: [{ name, look, me, host, bot, away, wins }], host, hostName, canStart, joined, name }
+  // m: { who: [{ name, look, me, host, away, wins }], host, canStart, news, look, place, taken }
   showRoom(m) {
     const sign = JSON.stringify([m, lang]);
     if (sign === this.roomSign) return;
     this.roomSign = sign;
-    if (document.activeElement !== this.roomNameBox && this.roomNameBox.value !== m.name) this.roomNameBox.value = m.name;
-    put(this.roomLookName, m.look);
-    const rows = m.who.map((x, i) =>
-      el('div', { className: 'seat' + (x.away ? ' away' : '') }, this.#face(x.look), el('b', {}, x.name), el('small', {}, [x.me ? t('you') : '', x.host ? t('host') : '', x.bot ? t('bot') : '', x.wins ? '🏆 ' + x.wins : ''].filter(Boolean).join(' · ')), m.host && x.bot ? el('button', { className: 'round small', 'aria-label': '×', on: () => this.on.nobot(i) }, '×') : null),
-    );
-    for (let i = rows.length; i < 4; i++) rows.push(el('div', { className: 'seat empty' }, el('span', { className: 'chair' }, '🪑'), m.host ? el('button', { className: 'link', on: () => this.on.bot() }, t('addBot')) : el('b', {}, t('empty'))));
+    const rows = m.who.map((x) => el('div', { className: 'seat' + (x.away ? ' away' : '') }, face(x.look), el('b', { dir: 'auto' }, x.name), el('small', {}, [x.me ? t('you') : '', x.host ? t('host') : '', x.wins ? '🏆 ' + x.wins : ''].filter(Boolean).join(' · '))));
+    for (let i = rows.length; i < 4; i++) rows.push(el('div', { className: 'seat empty' }, el('span', { className: 'chair' }, '🪑'), el('b', {}, t('empty'))));
     this.seats.replaceChildren(...rows);
+    this.#choices(this.whereRoom, this.faceRoom, { ...m, fixed: !m.host });
     hide(this.startButton, !m.host);
     this.startButton.disabled = !m.canStart;
     set(this.startButton, 'lit', m.canStart);
     put(this.roomNews, m.news);
     set(this.roomNews, 'good', m.canStart);
-    this.measured = false;
   }
-  #face(look) {
-    const c = el('canvas', { width: 96, height: 96, className: 'face' }), from = this.album?.get(look);
-    if (from) c.getContext('2d').drawImage(from, 0, 0, 96, 96);
-    return c;
-  }
-  // m: { title, info, list: [{ name, look, left, wins, won }], host, hostName }
+  // m: { title, info, list: [{ name, look, pulls, wins, won }], host, solo, hostName }
   showOver(m) {
     put(this.overTitle, m.title);
     put(this.overInfo, m.info);
-    this.overList.replaceChildren(...m.list.map((x) => el('div', { className: 'seat' + (x.won ? ' won' : '') }, this.#face(x.look), el('b', {}, x.name), el('small', {}, x.won ? '🏆 ' + (x.wins ?? 1) : cardCount(x.left)))));
+    this.overList.replaceChildren(...m.list.map((x) => el('div', { className: 'seat' + (x.won ? ' won' : ' lost') }, face(x.look), el('b', { dir: 'auto' }, x.name), el('small', {}, x.won ? '🏆 ' + (x.wins || 1) : `💥 ${x.pulls}/${PLACES}`))));
     hide(this.againButton, !m.host);
     put(this.homeButton, m.host ? t(m.solo ? 'menu' : 'toLobby') : t('waitAgain', { name: m.hostName }));
     this.homeButton.disabled = !m.host;
   }
   open(kind) {
     this.sheetKind = kind;
-    const x = el('button', { className: 'button go', on: () => this.close() }, t('close'));
+    const x = el('button', { className: 'button go', on: () => this.close() }, t(kind === 'how' ? 'close' : 'done'));
     if (kind === 'how')
-      this.sheetBox.replaceChildren(el('h2', {}, t('how')), ...raw('howSteps').map(([sign, head, text]) => el('div', { className: 'step' }, el('span', { className: 'sign' }, sign), el('div', {}, el('b', {}, head), el('p', {}, text)))), x, el('p', { className: 'credits' }, t('credits')));
+      this.sheetBox.replaceChildren(el('h2', {}, t('how')), ...raw('howSteps').map(([sign, head, text]) => el('div', { className: 'step' }, el('span', {}, sign), el('div', {}, el('b', {}, head), el('p', {}, text)))), x);
     else if (kind === 'menu') {
-      const s = this.on.settings(), line = (key, value, run, icons) => el('button', { className: 'line', on: () => (run(), this.open('menu')) }, el('b', {}, key), el('span', {}, value));
+      const s = this.on.settings(), line = (key, value, run) => el('button', { className: 'line', on: () => (run(), this.open('menu')) }, el('b', {}, key), el('span', {}, value));
       this.sheetBox.replaceChildren(
         el('h2', {}, t('menu')),
         line(t('soundLabel'), s.sound ? t('yes') : t('no'), () => this.on.sound()),
         line(t('musicLabel'), s.music ? t('yes') : t('no'), () => this.on.music()),
+        line(t('blood'), s.blood ? t('yes') : t('no'), () => this.on.blood()),
         line(t('pictures'), raw('levels')[s.quality], () => this.on.quality()),
-        line(t('language'), lang === 'ar' ? 'العربية' : 'English', () => this.on.lang()),
+        el('div', { className: 'line' }, el('b', {}, t('language')), this.#langs()),
         el('button', { className: 'line', on: () => this.open('how') }, el('b', {}, t('how')), el('span', {}, '›')),
-        ...(s.canLeave ? [el('button', { className: 'button pass', on: () => this.open('leave') }, t(s.leaveKey))] : []),
+        ...(s.canLeave ? [el('button', { className: 'button quiet', on: () => this.open('leave') }, t(s.leaveKey))] : []),
         x,
+        el('p', { className: 'credits' }, 'Movements: mocap.cs.cmu.edu, funded by NSF EIA-0196217. Hands: MakeHuman. Materials: Poly Haven. Card figures: Dmitry Fomin. Voices: Freesound and FSD50K.'),
       );
     } else if (kind === 'leave')
-      this.sheetBox.replaceChildren(el('h2', {}, t('leave')), el('div', { className: 'two' }, el('button', { className: 'button liar-flat', on: () => (this.close(), this.on.leave()) }, t('leaveYes')), el('button', { className: 'button go', on: () => this.close() }, t('leaveNo'))));
+      this.sheetBox.replaceChildren(el('h2', {}, t('leave')), el('div', { className: 'two' }, el('button', { className: 'button bad', on: () => (this.close(), this.on.leave()) }, t('leaveYes')), el('button', { className: 'button go', on: () => this.close() }, t('leaveNo'))));
+    for (const b of this.sheetBox.querySelectorAll('.langs button')) set(b, 'on', b.dataset.lang === lang);
     hide(this.sheet, false);
     this.sheetBox.scrollTop = 0;
   }
@@ -566,4 +537,3 @@ b.append(this.#picture(card));
     this.soundButton.setAttribute('aria-label', t('soundLabel') + ': ' + (on ? t('yes') : t('no')));
   }
 }
-export { nameOf, TOP };
