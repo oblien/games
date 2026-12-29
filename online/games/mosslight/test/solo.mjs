@@ -186,11 +186,19 @@ try {
   await target('use', 2);
   const stick = await target('stick', 0),
     jump = await target('jump', 1);
+  const action = await el('use').elementHandle();
+  const island = await action.ownerFrame();
   await dispatch('touchStart', [stick]);
   stick.y -= 41;
   await dispatch('touchMove', [stick]);
   await dispatch('touchStart', [stick, jump]);
-  await el('use').filter({ hasText: 'Gather' }).waitFor({ timeout: 11000 });
+  // The glider crosses the shard in about half a second. Check each rendered
+  // frame so a long gap between locator polls cannot skip the whole prompt.
+  await island.waitForFunction(
+    (button) => button.textContent.includes('Gather') && button.checkVisibility({ visibilityProperty: true }),
+    action,
+    { polling: 'raf', timeout: 11000 },
+  );
   await shot('glide-touch');
   await dispatch('touchEnd', []);
   await el('journal').tap();
