@@ -1,6 +1,6 @@
 # Mosslight
 
-Start in the meadow and explore an open island for one to eight players. Build together, tame dragons, fly through wind rings or take a friend along the coast. The striped balloon near the meadow bridge takes you to Verdant Isle for a Battle Royale round. Your island stays in memory while you play.
+Begin in the meadow. Explore and build with friends, take a drive or fly with a dragon. Use **Start Arena** to turn this same island into a battle royale or team up to hunt three dragons. Verdant Isle is still available from the arena menu.
 
 ## Play locally
 
@@ -17,26 +17,56 @@ Open [localhost on port 8097](http://localhost:8097). The server binds to `0.0.0
 
 **Play with friends** creates a room from your current solo save. Share the displayed link with people on the same network and keep the game tab open. Progress in each room lasts until the last player leaves. Leaving the room restores the solo world saved in that browser. The folder `dist/wifi` can be copied to another computer with Node.js. See [the local play guide](wifi/PLAY.txt).
 
-## Verdant Isle
+## Start Arena
 
-Choose **Battle Royale** in the island journal with **M**, press **P** on foot, or use **E** by the meadow balloon. In a room the host takes everyone together. Guests can request a trip. A solo run has eleven computer opponents. Room hosts can choose free-for-all or Duos, fill to twelve with bots or play with friends only. Private matches require at least two people, or three for Duos. Pairs follow join order. Teammates can see each other's map pings.
+Select **Start Arena** on the island, press **P** on foot, open the journal with **M**, or walk to the striped balloon in the meadow. A guest can ask the host to take everyone. Use the difficulty button to choose Relaxed, Regular or Expert.
 
-Glide to the coast, gather equipment, and stay inside the moving ring. Supply drops, cover and elevation affect each round. The armory shows the six weapons. Press **P** to pause solo or open the match menu online. The host can end a match and choose **Back to island** in the battle room. Combat equipment stays in the match.
+- **Island Arena** uses the island you were exploring, including bridges, trees, buildings and your saved construction. Guide your parachute to the loot, break open green caches and stay inside the shrinking storm ring. A purple egg or two eliminations unlocks a dragon for this round. The wild dragon will fight back if you attack it.
+- **Dragon Hunt** starts on foot in the meadow. Defeat Cinder, Skadi and Veyra in four minutes, solo or with up to seven friends. All hunters work together. Use **Track**, aim for the head and keep moving until the danger circles fade. A fallen teammate rejoins when the group defeats a dragon. Each win in the sequence unlocks a new mount. Try Cinder’s fire against Skadi, Skadi’s frost against Veyra and Veyra’s lightning against Cinder.
+- **Verdant Isle** keeps the original coastal battle royale, with its own landing sites, supply drops and storm.
+
+The two battle royales support free-for-all and Duos. A solo run pits you against eleven bots. For a practice match with a teammate, choose **Bot duo** in Island Arena. Brook will follow safe waypoints, cover you and try to reach you for a rescue. Room hosts can fill to twelve or choose **Friends only** with at least two people, or three for Duos. Friends pair by join order, starting with the host and first guest. Send a waypoint by tapping the map, pressing **N** or clicking the middle mouse button while aiming. In Island Arena, reach a fallen teammate’s green beacon within 20 seconds. Press **E** or tap **Rescue teammate** once and stay close for 2.2 seconds. Moving away or taking damage interrupts the rescue. Each ranger can return once, with 55 health.
+
+### Equipment and dragon bonds
+
+You start with an Ember AR and a Sprig sidearm. The Sprig has unlimited reserve ammo. Pick up a weapon to replace the active slot. The armory lists damage, magazine size and zoom for all six guns. On the main island the thorn blade knocks opponents back and opens a cache in one cut. A bramble wall costs 35 energy and provides temporary cover until it breaks or 22 seconds pass. A spring costs 25 and launches anyone who steps on it for the next 16 seconds. Energy regenerates.
+
+In either island mode, defeat a dragon as a team or deal at least a quarter of its health in damage before it falls. Its bond appears in the island journal. On foot, open **M** and select a dragon under **Call to me**. Saved bonds are available at the start of Dragon Hunt. Island Arena starts everyone on foot after landing. Your first combat unlock also gives access to your journal’s dragons for the rest of the round. Flight lasts 14 seconds, followed by a 17-second rest. Losing the wing shield forces a glide.
+
+Return to the island from the menu. In a room the host first ends the match, then selects **Back to island**. Equipment, temporary cover, springs and damage reset. Ordinary island saves from earlier versions still work. Solo victories stay in that save. A room shares bonds through its island save. The Wi-Fi edition also keeps your own earned bonds in this browser when you leave a room, alongside your separate solo island.
+
+Win either battle royale and a **Victory crown** appears on your island hat. Open the journal to take it off or put it back on. Friends can see it on your traveller. Solo wins unlock it in the island save. The Wi-Fi edition also saves a room win to the winner’s own browser. In ONVO multiplayer, a room award lasts for that session.
+
+### Match controls
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
-| Move, sprint, jump, crouch | WASD, Shift, Space, C | Stick and action buttons |
+| Move, sprint, dive on approach | WASD, hold Shift | Push the stick to its edge |
+| Jump, climb low cover, glide | Press Space to jump, hold to climb or glide | Tap or hold the up arrow |
+| Crouch or slide | C, or C during a sprint | Tap crouch |
 | Look, aim and fire | Mouse, right and left buttons, or arrows, Q and F | Swipe the view, tap the sight and drag on Fire |
-| Swap, reload, pick up | 1 or 2, R, E | Weapon, reload and item buttons |
-| Grenade and first aid | G and H | Grenade and medical icons |
-| Switch view | V | FPP or TPP |
-| Place a ping | M, then click the map | Open the minimap and tap a position |
+| Swap, reload, pick up or rescue | 1 or 2, R, E | Weapon, reload and item buttons |
+| Grenade and first aid | Hold G to aim, release to throw. H to heal | Drag the grenade and release. Tap the medical icon to heal |
+| Thorn blade, wall and spring | Z, B, X | Blade, Wall, Spring |
+| Track the dragon | Y, move the camera to release | Track, swipe to release |
+| Ride, dismount, choose dragon | T to mount or land, 3 to cycle before mounting | Ride, Land, dragon name |
+| Dragon combat | Fire to attack, Space to dash, hold to climb, C to dive | Fire, up arrow and crouch |
+| Switch view and ping | V to change perspective. N or middle-click to mark your aim, or open M and click the map | FPP or TPP. Open the minimap and tap a position |
+| Scores and menu | Tab for scores, P or Escape for menu | Menu, then Scores |
+
+The menu pauses solo play. Online matches continue while you read the map, chat or check scores.
+
+### Display and audio
+
+Select **Graphics** in the island map or **Resolution** under **Controls** in the arena. Auto adjusts the rendering scale as you play. High prioritizes the full scene and Performance lowers the pixel count and trims distant detail. The same choice follows you between the island and combat.
+
+Nearby shots and footsteps play in stereo. Orange marks on the compass show where enemies fired. Blue marks show where they stepped. A double arrow means the sound came from behind. Crouch for quiet steps. You can turn these markers off under **Controls** and change how quickly the camera turns. Wi-Fi play remembers these settings in your browser separately from the world and its saves.
 
 ## Build for ONVO
 
 Run `npm run build` for `dist/game.js` and `dist/cover.jpg`. The [shared creator workflow](../../README.md) covers the optional ONVO tools. Run `npm run build:solo` with those tools installed and open `dist/solo.html` for the offline player. The bundle contains the Three.js and font licenses.
 
-The entry point in `mosslight/game.js` routes input and room events between the island and the arena. Only the active world renders. The island keeps its original save format. The room host simulates combat and sends replaceable snapshots, including current loot and the storm, through ONVO sync. The local Wi-Fi server implements the same game interface separately from the ONVO bundle.
+The entry point in `mosslight/game.js` routes input and room events between the island and the arena. The island modes share one canvas, WebGL context and scene with exploration. The host resolves movement and hits at 40 Hz. Local rendering interpolates between the last two physics steps. The camera responds directly to aim input. Each island frame carries player poses, inventory, loot, temporary cover, rescues, hazards and the current dragon in one replaceable message under 2,048 bytes. The host can check incoming shots against the last 180 milliseconds of target poses. Cover and inventory always use the current state. The local Wi-Fi server implements the same game interface separately from the ONVO bundle.
 
 ## Player integration
 
@@ -55,7 +85,7 @@ Tap the four-corner button beside the title to enter or exit full screen. ONVO k
 
 ## Explore Mosslight
 
-Hold **Shift** on foot or push the touch stick all the way to sprint. You can jump just after stepping over an edge, or press jump just before landing to bounce immediately. Turns and slopes affect your stride. Swim across the creek or take the bridges to keep your speed. On the road, use the handbrake to slide, then countersteer and release it to recover grip. Cruise steers around parked cars.
+Hold **Shift** on foot or push the touch stick all the way to sprint. Press **Q** or tap **Slide** while sprinting to slide. Jump during a slide to carry your speed. You can jump just after stepping over an edge, or press jump just before landing to bounce immediately. Turns and slopes affect your stride. Swim across the creek or take the bridges to keep your speed. On the road, use the handbrake to slide, then countersteer and release it to recover grip. Cruise steers around parked cars.
 
 Tap **Fly** or press **F** in the meadow. Wait for the altitude to reach 12 m, then **Boost** straight through the first ring. Release the stick to hover. The compass points toward the nearest unfinished ring. A small up or down arrow indicates the height adjustment. Hold descend to touch down gently or fold the wings to drop. The orange spring flowers also launch you into the air.
 
@@ -113,10 +143,20 @@ Run `npm test` for the simulation and room protocol tests. The browser checks us
 ```sh
 npm run test:solo
 npm run test:royale-solo
+npm run test:arena-hunt
+# Reproducible rounds with delayed, lost and repeated inputs
+npm run test:arena-stress -- 72
+# Check the menus and controls on phone, tablet and desktop screens
+npm run test:arena-layout
+# Temporary loopback rooms test mouse aim, saved settings and touch rescues
+npm run test:arena-aim
+npm run test:arena-rescue
 # With the Wi-Fi server already running
 MOSSLIGHT_LAN=1 ONVO_PREVIEW_ORIGIN=http://127.0.0.1:8097 npm run test:royale-room
+MOSSLIGHT_LAN=1 ONVO_PREVIEW_ORIGIN=http://127.0.0.1:8097 npm run test:arena-room
 # With a local ONVO room service
 ONVO_PREVIEW_ORIGIN=http://127.0.0.1:7741 npm run test:royale-room
+ONVO_PREVIEW_ORIGIN=http://127.0.0.1:7741 npm run test:arena-room
 ```
 
 Start the development stack for the additional online checks and captures.

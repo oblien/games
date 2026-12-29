@@ -280,6 +280,20 @@ kbd {
   font-size: 14px;
   gap: 4px;
 }
+.mobile #skid {
+  position: absolute;
+  right: 3px;
+  bottom: 139px;
+  min-height: 48px;
+  min-width: 56px;
+  padding: 0 10px;
+  font-size: 13px;
+  border: 1px solid #bbfbe5;
+}
+.mobile #skid.active {
+  background: #adfbcc;
+  color: #093e46;
+}
 .mobile #build {
   position: absolute;
   right: 3px;
@@ -566,6 +580,7 @@ article p {
 #trips button:hover {
   background: #386568;
 }
+#graphics,
 #weather {
   border-radius: 12px;
   width: 100%;
@@ -573,6 +588,10 @@ article p {
   background: #423b62;
   color: #feedae;
   margin-bottom: 16px;
+}
+#graphics {
+  color: #b6f9e3;
+  background: #204849;
 }
 #guide article {
   width: min(410px, 100%);
@@ -1286,4 +1305,67 @@ article .tripLabel {
   #guide header {
     padding: 6px 0;
   }
+}
+
+#bondList {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+#bondList > span {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+#bondList button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid #f17c55;
+  border-radius: 12px;
+  padding: 9px;
+  background: #5b2822;
+  color: #ffdd93;
+}
+#bondList [data-call='1'] {
+  background: #134268;
+  border-color: #76deff;
+  color: #abf2ff;
+}
+#bondList [data-call='2'] {
+  background: #432962;
+  border-color: #cf90fb;
+  color: #f2ceff;
+}
+#bondList button svg {
+  width: 20px;
+  height: 20px;
+}
+
+#crown {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border-radius: 12px;
+  font-weight: 800;
+  padding: 11px 14px;
+  margin-top: 8px;
+  background: #e9fff7;
+  color: #19394c;
+}
+#crown[aria-pressed='true'] {
+  background: linear-gradient(110deg, #ffdfa2, #ffcc5a);
+}
+#crown svg {
+  width: 22px;
+  height: 22px;
+  color: #8f4b0d;
+}
+#crown b {
+  margin-left: auto;
+  font-size: 12px;
 }

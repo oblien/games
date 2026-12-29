@@ -1,6 +1,39 @@
 import { input } from './match.js';
-import { clamp } from './map.js';
-import { gunOf } from './combat.js';
+import { clamp, delta } from './map.js';
+import { gunOf, cameraPose, trace } from './combat.js';
+import { mounted } from './kinetics.js';
+import { HUNT } from './island-field.js';
+
+// Follow the dragon's chest, leaving the head shot to manual aim. Correct
+// for the over-shoulder camera, the zoom position and nearby scenery.
+export function followBoss(s, p, i, dt) {
+  const b = s.boss;
+  if (!b?.hp) return;
+  let yaw = i.yaw,
+    pitch = i.pitch;
+  const x = b.x + Math.sin(b.yaw) * 0.81 * b.scale,
+    z = b.z - Math.cos(b.yaw) * 0.81 * b.scale;
+  for (let n = 0; n < 3; n++) {
+    const cam = cameraPose(p, yaw, pitch, (i.first && !mounted(p)) || i.aim ? 1 : 0, s.field);
+    yaw = Math.atan2(x - cam.x, cam.z - z);
+    pitch = clamp(Math.atan2(b.y - cam.y, Math.hypot(x - cam.x, z - cam.z)), -1.34, 1.31);
+  }
+  const f = 1 - Math.exp(-dt * 12.8);
+  const a = i.yaw + delta(yaw, i.yaw) * f;
+  i.yaw = Math.atan2(Math.sin(a), Math.cos(a));
+  i.pitch += (pitch - i.pitch) * f;
+}
+
+// The marker uses the same camera and solid cover as an aimed shot. A
+// skyward tap still gives the team a reachable point inside the coastline.
+export function aimPin(s, p, i) {
+  const close = (i.first && !mounted(p)) || i.aim;
+  const cam = cameraPose(p, i.yaw, p.chute ? Math.min(-0.18, i.pitch) : i.pitch, close ? 1 : 0, s.field);
+  const max = s.field.island ? 56 : 119;
+  const { x, z } = trace(s.players, p, cam, cam.d, max, s);
+  const k = Math.min(1, max / Math.max(1, Math.hypot(x, z)));
+  return { x: x * k, z: z * k };
+}
 
 export function controller($, net, ui, touch, sounds) {
   const canvas = $('battle'),
@@ -9,8 +42,13 @@ export function controller($, net, ui, touch, sounds) {
   let dx = 0,
     dz = 0,
     dive = false,
+    tracking = false,
+    aimingFrag = false,
+    lift = false,
+    sliding = false,
+    flying = false,
     kick = 0,
-    vel = 0,
+    climb = 0,
     mouseAim = false,
     fire = false,
     touchAim = false,
@@ -37,16 +75,28 @@ export function controller($, net, ui, touch, sounds) {
   function reset() {
     keys.clear();
     dx = dz = 0;
-    dive = crouch = mouseAim = fire = drag = touchAim = state.pressed = false;
+    aimingFrag =
+      lift =
+      sliding =
+      flying =
+      dive =
+      crouch =
+      mouseAim =
+      fire =
+      drag =
+      touchAim =
+      state.pressed =
+        false;
     $('pad').firstChild.style.transform = '';
     release();
   }
   function turn(x, y, phone = false) {
     if (!active()) return;
+    if (tracking && Math.hypot(x, y) > (phone ? 2.8 : 1)) tracking = false;
     const g = net.local() ? gunOf(net.local()) : null;
     const speed =
       (ui.sensitivity() * (phone ? 2.45 / Math.max(345, Math.min(innerHeight, innerWidth)) : 0.00255)) /
-      ((touchAim || mouseAim) && g ? g.zoom : 1);
+      ((touchAim || mouseAim) && g ? (mounted(net.local()) ? 1.33 : g.zoom) : 1);
     state.yaw += x * speed * invertX;
     state.yaw = Math.atan2(Math.sin(state.yaw), Math.cos(state.yaw));
     state.pitch = clamp(state.pitch - y * speed * invertY, -1.34, 1.31);
@@ -57,8 +107,15 @@ export function controller($, net, ui, touch, sounds) {
       dive = true;
       return;
     }
+    aimingFrag = false;
     fire = state.pressed = true;
   };
+  function mark() {
+    if (!canPlay()) return;
+    const { x, z } = aimPin(net.state, net.local(), state);
+    net.action('pin', x, z);
+    sounds.click();
+  }
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onmousedown = (e) => {
     if (!active() || touch) return;
@@ -66,6 +123,9 @@ export function controller($, net, ui, touch, sounds) {
       capture();
       trigger();
       drag = true;
+    } else if (e.button === 1) {
+      e.preventDefault();
+      mark();
     } else if (e.button === 2) {
       mouseAim = true;
       capture();
@@ -114,7 +174,7 @@ export function controller($, net, ui, touch, sounds) {
         (e) => {
           if (e.pointerId === track) {
             track = null;
-            stop();
+            stop(e);
           }
         };
   }
@@ -152,25 +212,84 @@ export function controller($, net, ui, touch, sounds) {
     dx = dz = 0;
     $('pad').firstChild.style.transform = '';
   });
+  function prepare() {
+    const p = net.local();
+    if (canPlay() && p.frag && !p.chute && !mounted(p)) {
+      aimingFrag = true;
+      fire = state.pressed = false;
+    }
+  }
+  function toss() {
+    if (aimingFrag && canPlay()) net.action('frag', state.yaw, state.pitch);
+    aimingFrag = false;
+  }
+  let fragX = 0,
+    fragY = 0;
+  hold(
+    $('frag'),
+    (e) => {
+      fragX = e.clientX;
+      fragY = e.clientY;
+      prepare();
+    },
+    (e) => {
+      if (aimingFrag) turn(e.clientX - fragX, e.clientY - fragY, true);
+      fragX = e.clientX;
+      fragY = e.clientY;
+    },
+    (e) => {
+      if (e.type === 'pointerup') toss();
+      else aimingFrag = false;
+    },
+  );
+  // Support keyboard activation of the focused button as well.
+  $('frag').onclick = (e) => {
+    if (!e.detail) {
+      prepare();
+      toss();
+    }
+  };
   $('ads').onclick = () => (touchAim = !touchAim);
   $('kneel').onclick = () => (crouch = !crouch);
-  $('hop').onclick = () => net.action('jump');
+  hold(
+    $('hop'),
+    () => {
+      lift = true;
+      net.action('jump');
+    },
+    () => {},
+    () => {
+      lift = false;
+    },
+  );
+  $('track').onclick = () => {
+    if (canPlay()) tracking = !tracking;
+  };
+
   for (const [id, action] of Object.entries({
     heal: 'med',
-    frag: 'frag',
     reload: 'reload',
     weapon: 'slot',
     pickup: 'get',
+    wall: 'wall',
+    bloom: 'bloom',
+    blade: 'cut',
+    ride: 'ride',
+    cycleDragon: 'cycle',
   }))
     $(id).onclick = () => net.action(action);
   const commands = {
     KeyE: 'get',
-    KeyG: 'frag',
     KeyH: 'med',
     Digit1: 'primary',
     Digit2: 'secondary',
     KeyR: 'reload',
     Space: 'jump',
+    KeyT: 'ride',
+    Digit3: 'cycle',
+    KeyB: 'wall',
+    KeyX: 'bloom',
+    KeyZ: 'cut',
   };
   addEventListener('keydown', (e) => {
     if (net.screen === 'island' || !ui.focused() || e.metaKey || e.altKey || e.ctrlKey) return;
@@ -178,9 +297,15 @@ export function controller($, net, ui, touch, sounds) {
       if (e.code === 'Space') e.preventDefault();
       return;
     }
+    sounds.unlock();
     if (e.code === 'Escape' || (e.code === 'KeyP' && net.screen === 'play')) {
       e.preventDefault();
       ui.toggle('pauseMenu');
+      return;
+    }
+    if (e.code === 'Tab' && net.screen === 'play' && (!ui.panel() || ui.panel() === 'scores')) {
+      e.preventDefault();
+      ui.toggle('scores');
       return;
     }
     if (e.code === 'KeyM' && net.screen === 'play') {
@@ -191,12 +316,16 @@ export function controller($, net, ui, touch, sounds) {
     e.preventDefault();
     keys.add(e.code);
     if (commands[e.code]) net.action(commands[e.code]);
+    if (e.code === 'KeyG') prepare();
+    if (e.code === 'KeyN') mark();
     if (e.code === 'KeyV') $('perspective').click();
     if (e.code === 'KeyC') crouch = !crouch;
     if (e.code === 'KeyF') trigger();
+    if (e.code === 'KeyY' && net.state?.boss?.hp) $('track').click();
     if (e.code === 'KeyQ') touchAim = !touchAim;
   });
   addEventListener('keyup', (e) => {
+    if (e.code === 'KeyG') toss();
     keys.delete(e.code);
     if (e.code === 'KeyF') fire = dive = false;
   });
@@ -204,6 +333,12 @@ export function controller($, net, ui, touch, sounds) {
   const down = (...k) => Number(k.some((c) => keys.has(c)));
   return {
     state,
+    get tracking() {
+      return tracking;
+    },
+    get aimingFrag() {
+      return aimingFrag;
+    },
     reset,
     capture,
     release,
@@ -215,33 +350,45 @@ export function controller($, net, ui, touch, sounds) {
       reset();
       state.yaw = p?.yaw ?? 0;
       state.pitch = p?.chute ? -0.42 : (p?.pitch ?? 0);
-      kick = vel = 0;
+      kick = climb = 0;
+      tracking = touch && net.state?.mode === HUNT;
     },
     recoil(g) {
       const bump = g.kick * (state.crouch ? 0.65 : 1) * (state.aim ? 0.8 : 1);
-      kick += bump;
-      state.pitch = clamp(state.pitch + bump * 0.35, -1.31, 1.32);
-      vel += bump * 9;
+      // Keep short weapon kick separate from sustained muzzle climb.
+      // Feed the recoverable part into aim so the next round follows it.
+      kick = Math.min(0.09, kick + bump * 0.84);
+      const next = clamp(state.pitch + bump * 0.32, -1.34, 1.31);
+      climb = Math.min(0.046, climb + next - state.pitch);
+      state.pitch = next;
     },
     frame(dt, p) {
       const on = canPlay();
+      if (!on || mounted(p) || !p?.frag || p.cut) aimingFrag = false;
       state.narrow = innerWidth < innerHeight * 0.86;
-      state.first = $('perspective').textContent === 'TPP';
+      state.first = $('perspective').textContent === 'TPP' && !mounted(p);
       if (on) {
         turn(
           (down('ArrowRight') - down('ArrowLeft')) * dt * 660,
           (down('ArrowDown') - down('ArrowUp')) * dt * 440,
         );
       }
-      vel -= dt * vel * 8;
-      kick = clamp(kick + vel * dt - kick * dt * 12, 0, 0.14);
+      kick *= Math.exp(-dt * 18);
+      const recover = climb * (1 - Math.exp(-dt * (fire ? 4.7 : 11.2)));
+      if (!tracking) state.pitch = clamp(state.pitch - recover, -1.34, 1.31);
+      climb -= recover;
       state.x = on ? clamp(dx + down('KeyD') - down('KeyA'), -1, 1) : 0;
       state.z = on ? clamp(dz + down('KeyW') - down('KeyS'), -1, 1) : 0;
       state.fast = on && !!(dive || down('ShiftLeft', 'ShiftRight') || Math.hypot(dx, dz) > 0.93);
-      state.aim = on && !p?.chute && (mouseAim || touchAim);
-      state.crouch = crouch;
+      state.aim = on && !p?.cut && !p?.chute && (mouseAim || touchAim);
+      if ((sliding && !p?.slide) || flying !== mounted(p)) crouch = false;
+      flying = mounted(p);
+      sliding = !!p?.slide;
+      state.crouch = on && crouch;
+      state.lift = on && !!(lift || down('Space'));
+      if (on && tracking) followBoss(net.state, p, state, dt);
       state.assist = touch;
-      state.fire = on && fire && !!p && gunOf(p).tag !== 'SEMI';
+      state.fire = on && fire && !!p && (mounted(p) || gunOf(p).tag !== 'SEMI');
       if (!on) state.pressed = false;
       $('ads').classList.toggle('active', state.aim);
       $('kneel').classList.toggle('active', crouch);

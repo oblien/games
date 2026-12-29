@@ -2,8 +2,7 @@ import { mount as mountIsland } from './main.js';
 import { createBattle } from './royale/main.js';
 import { session } from './royale/room.js';
 
-// One island per player session. An arena round borrows focus, never the
-// island save. Both worlds keep their WebGL resources for the return trip.
+// Keep a single canvas, WebGL context and island for the whole session.
 /** @type {import('onvo/game').MountGame} */
 export function mount(root, game) {
   const island = document.createElement('div');
@@ -16,12 +15,16 @@ export function mount(root, game) {
     matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0,
   );
   let focused = true;
-  const room = session(game, (mode) => battle.showScreen(mode));
+  const room = session(
+    game,
+    (mode) => battle.showScreen(mode),
+    (mask) => world.unlock(mask),
+  );
   const exploring = () => room.screen === 'island';
   const world = mountIsland(island, game, () => {
     if (room.host()) room.show(game.snapshot.online ? 'lobby' : 'home');
   });
-  const battle = createBattle(arena, game, room, (explore) => {
+  const battle = createBattle(arena, game, room, world.stage, (explore) => {
     island.hidden = !explore;
     if (explore) arena.remove();
     else if (!arena.isConnected) root.append(arena);

@@ -12,16 +12,7 @@ import {
 } from './county.js';
 import styles from './style.css';
 import keyArt from './royale/art/scout.webp';
-import {
-  nest,
-  ducklings,
-  duckPosition,
-  beacons,
-  shards,
-  terrain,
-  fish,
-  materials,
-} from './island.js';
+import { nest, ducklings, duckPosition, beacons, shards, terrain, fish, materials } from './island.js';
 import { dragons, shrines, onDragon, nextShrine, atNest } from './dragon-lands.js';
 const heart = '<path d="M12 21 3 12C-2 4 7-1 12 6 17-1 26 4 21 12Z"/>';
 const icons = {
@@ -76,7 +67,7 @@ export function ui(body) {
    <span id="captured" hidden><kbd>C</kbd> or click to release</span>
    <span id="running" hidden><kbd>R</kbd> Stop moving</span>
  </div>
- <button id="royale" title="Battle Royale (P)" aria-label="Battle Royale">${svg('balloon')}<span>Battle Royale</span><kbd>P</kbd></button>
+ <button id="royale" title="Arena and Dragon Hunt (P)" aria-label="Start Arena">${svg('balloon')}<span>Start Arena</span><kbd>P</kbd></button>
  <button id="journal" title="Island map (M)" aria-label="Open island map">${svg('gem')}<span id="qty"></span><i></i>${svg('map')}</button>
  <div id="saddleTools" class="gear" hidden>
    <button id="lockDragon" aria-label="Aim at next target" title="Aim at next target (Y)" aria-pressed="false">${svg('lock')}<kbd>Y</kbd></button>
@@ -102,6 +93,7 @@ export function ui(body) {
    <div id="pedals" hidden><button id="reverse" aria-label="Reverse">↓</button><button id="gas" aria-label="Accelerate">↑</button><button id="drift" aria-label="Handbrake">Drift</button></div>
    <button id="fly" title="Fly or land (F)" aria-label="Fly" aria-pressed="false">${svg('fly')}<span>Fly</span><kbd>F</kbd></button>
    <button id="down" hidden aria-label="Descend">${svg('down')}</button>
+   <button id="skid" hidden class="touch" aria-label="Slide">Slide</button>
    <button id="build" title="Build mode (B)" aria-label="Build">${svg('hammer')}<kbd>B</kbd></button>
    <button id="use" aria-label="Interact"><span></span><b></b><kbd>E</kbd></button>
    <button id="jump" class="touch" aria-label="Jump or glide">${svg('jump')}</button>
@@ -115,11 +107,12 @@ export function ui(body) {
   <div id="atlasLayout">
   <section id="islandOverview">
    <button id="battleTravel" data-travel="battle" style="background-image:linear-gradient(90deg,#102c39f5 0%,#102c39c9 38%, transparent 76%),url(${keyArt})">
-    <small>VERDANT ISLE</small><b>Battle Royale</b><span>Solo or with friends</span>
+    <small>MOSSLIGHT</small><b>Start Arena</b><span>Royale · Dragon Hunt</span>
    </button>
+   <button id="crown" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5l5 4 5-7 5 7 5-4-3 13H5zm3 15h14v2H5z"/></svg> Victory crown <b></b></button>
    <div id="islandChart">
      <canvas id="map" width="520" height="520" aria-label="Island map"></canvas>
-     <button id="mapGate" aria-label="Open Verdant Isle" title="Battle Royale">${svg('balloon')} Verdant Isle</button>
+     <button id="mapGate" aria-label="Open Arena" title="Battle Royale">${svg('balloon')} Arena</button>
    </div>
    <strong id="quest"></strong>
    <div id="birds"></div>
@@ -129,7 +122,8 @@ export function ui(body) {
   <div id="dragonMap">
    <div><strong>Dragon Lands</strong><small id="awakened"></small></div>
    <div id="nests">${dragons.map((d) => '<button data-travel="' + d.key + '">' + svg(d.key) + '<b>' + d.name + '</b><small>' + d.element + '</small></button>').join('')}</div>
-   <button id="findMount" data-travel="parked" hidden>Find my dragon</button>
+   <div id="bondList" hidden><span>Call to me</span>${dragons.map((d, i) => '<button data-call="' + i + '" hidden>' + svg(d.key) + d.name + '</button>').join('')}</div>
+   <button id="findMount"  data-travel="parked" hidden>Find my dragon</button>
    <button id="resetDragon" hidden>Replay the shrines</button>
   </div>
   <p class="tripLabel">Fast travel</p>
@@ -148,11 +142,12 @@ export function ui(body) {
    <button data-travel="duck">Ducklings<small>Guide one home</small></button>
   </div>
   <button id="weather" hidden></button>
+  <button id="graphics">Graphics · Auto</button>
   </section>
   </div>
   <button id="home">Return to meadow</button>
   <details id="fieldNotes"><summary>Field notes and controls</summary>
-  <p>Sprint with Shift or push the stick to its edge. Hold jump as you fall to glide. Visit the striped balloon by the meadow bridge for Battle Royale.</p>
+  <p>Sprint with Shift or push the stick to its edge. Press Q or tap Slide while sprinting, then jump for extra height. Hold jump as you fall to glide. Visit the striped balloon by the bridge to join the Arena. Defeat a wild dragon to summon it from the journal.</p>
   <p>Find golden shards. Each shrine needs three. Light all three to bring out the rainbow.</p>
   <p>Find the three ducklings marked in pink. Lead them to the nest by the boathouse.</p>
   <p>Use the crosshair or Y to cycle targets. Move the camera to aim freely. With 100 HP, a dragon takes five direct hits before it glides down. Its rider stays safe. Dragons heal after six quiet seconds.</p>
@@ -172,8 +167,8 @@ export function ui(body) {
     ? 'Push the stick to sprint · Tap the map to travel'
     : 'WASD Move  ·  Shift Sprint  ·  Space Jump  ·  M Map  ·  Click to look';
   $('controls').textContent = touch
-    ? 'Push the left stick all the way to sprint. Drag to look. Tap ↑ to jump, hold to glide. Tap Fly, hold ↑ or ↓ to change height and tap Boost to surge ahead. Use the hammer to build or remove.'
-    : 'Click the world to look around. Press C to toggle the cursor or Esc to release it. WASD or arrows to move. Hold Shift to sprint on foot. R toggles auto-run. Space jumps, hold to glide. F to fly or land, Space to climb, Q to descend, E to boost or interact. V to find or enter a car, R to cruise, Space to drift, Z to switch cameras, E to exit. G for the water pistol, E to fire. B to build, 1–4 to select, X to remove. H hides controls.';
+    ? 'Push the left stick all the way to sprint, then tap Slide. Drag to look. Tap ↑ to jump, hold to glide. Tap Fly, hold ↑ or ↓ to change height and tap Boost to surge ahead. Use the hammer to build or remove.'
+    : 'Click the world to look around. Press C to toggle the cursor or Esc to release it. WASD or arrows to move. Hold Shift to sprint on foot, then Q to slide. R toggles auto-run. Space jumps, hold to glide. F to fly or land, Space to climb, Q to descend, E to boost or interact. V to find or enter a car, R to cruise, Space to drift, Z to switch cameras, E to exit. G for the water pistol, E to fire. B to build, 1–4 to select, X to remove. H hides controls.';
   let timer, help;
   function hint() {
     clearTimeout(help);
@@ -259,10 +254,13 @@ export function ui(body) {
   }
   function map(p, data, others, birds, lookup, host, who) {
     $('battleTravel').querySelector('span').textContent = host
-      ? 'Solo or with friends'
+      ? 'Royale · Dragon Hunt'
       : 'Ask host to start';
     $('awakened').textContent = (data.sigils?.length ?? 0) + ' / 6 shrines';
     const mount = data.parked?.find((r) => r[0] === who);
+    $('bondList').hidden = !data.bonds;
+    for (const node of body.querySelectorAll('[data-call]'))
+      node.hidden = !(data.bonds & (1 << Number(node.dataset.call)));
     $('findMount').hidden = !mount;
     if (mount)
       $('findMount').textContent =

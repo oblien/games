@@ -162,7 +162,7 @@ function head(root, paint, d, id) {
   return { skull, jaw, eyes, mouth };
 }
 
-function torso(root, paint, d, id) {
+function torso(root, paint, d) {
   const b = new Batch();
   loft(
     b,
@@ -391,7 +391,7 @@ export function wyrm(scene, paint, id) {
   const d = dragons[id],
     root = new T.Group();
   scene.add(root);
-  torso(root, paint, d, id);
+  torso(root, paint, d);
   const { skull, jaw, eyes, mouth } = head(root, paint, d, id);
   const beat = wings(root, paint, d, id),
     sway = tail(root, paint, d, id),
@@ -432,7 +432,8 @@ export function wyrm(scene, paint, id) {
     shadow.rotation.set(-PI / 2, -p.yaw, 0, 'YXZ');
     shadow.material.uniforms.amount.value = 0.55 / (1 + abs(p.y - h) * 0.179);
     skull.rotation.y = roost ? 0.22 + 0.159 * sin(t * 1.51) : 0.069 * sin(t * 1.946) + roll * 0.46;
-    skull.rotation.x = (p.downed ? -0.56 : -0.111) + 0.069 * sin(t * 2.77) - casting * 0.158;
+    skull.rotation.x =
+      (p.downed ? -0.56 : (p.lookDown ?? -0.111)) + 0.069 * sin(t * 2.77) - casting * 0.158;
     jaw.rotation.x = -0.047 - 0.046 * sin(t * 1.65) - casting * 0.434;
     for (const eye of eyes) eye.scale.y = p.downed || sin(t * 1.47 + id) > 0.993 ? 0.061 : 1;
     beat(phase, air, stroke);
@@ -455,5 +456,5 @@ export function wyrm(scene, paint, id) {
     scene.remove(root, shadow);
   }
   hide();
-  return { draw, hide, destroy };
+  return { draw, hide, destroy, root, shadow };
 }

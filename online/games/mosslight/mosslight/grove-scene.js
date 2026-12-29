@@ -94,7 +94,7 @@ function firePool(scene, paint) {
     geo.setDrawRange(0, n * list.length);
   };
 }
-function setCut(paint, id, cut) {
+export function setCut(paint, id, cut) {
   for (const span of paint.groves?.get(id) ?? []) {
     const attr = span.batch.positions?.attributes.position;
     if (!attr || Boolean(span.original) === cut) continue;

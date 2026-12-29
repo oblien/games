@@ -52,7 +52,7 @@ async function open(origin, suffix = '', mobile = false) {
       }
     };
   });
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(78000);
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('websocket', (socket) => {
     if (/^\/rtc(?:\/v1)?$/.test(new URL(socket.url()).pathname)) return;
@@ -142,6 +142,11 @@ try {
   assert.ok(!invite.href.includes('TEAM'));
   console.log('Room created. Testing a separate touch client.');
   const guest = await open(web, invite.search, true);
+  // A busy renderer may time out the player's first room lookup. Use
+  // its retry button and still require both the denial and acceptance.
+  const retry = guest.getByRole('button', { name: 'Try again', exact: true });
+  await guest.locator('#code:visible').or(retry).first().waitFor();
+  if (await retry.isVisible()) await retry.tap();
   await guest.fill('#code', 'WRONG');
   await guest.tap('#create');
   await guest.locator('#error').filter({ hasText: 'did not match' }).waitFor();

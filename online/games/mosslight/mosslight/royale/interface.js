@@ -1,9 +1,15 @@
 import { guns } from './combat.js';
 import art from './art/scout.webp';
+import hunt from './art/hunt.webp';
 import barlow from './art/barlow.woff2';
 import archivo from './art/archivo.woff2';
 import css from './ui.css';
 const paths = {
+  dragon: '<path d="M3 19q2-4 7-6L6 8 2 7l6-3 4 2 5-4-1 5 5 5v4l-7-2 2 6-7-1-4 2zm9-11 2 1m-4 4 4-2"/>',
+  blade: '<path d="M5 16 17 4l5-2-2 5L8 19m-5-6 8 8m-6-4-3 3 2 2 3-3M11 13l7-7"/>',
+  wall: '<path d="M2 20V6l3-3 3 3v14m1 0V6l3-3 3 3v14m1 0V6l3-3 3 3v14M2 18h20M2 10h20"/>',
+  bloom: '<path d="M12 19Q2 19 2 11q6-1 10 8zm0 0q1-9 10-8-1 8-10 8Zm0-3Q6 10 12 3q6 7 0 13ZM9 21h6"/>',
+
   play: '<path fill="currentColor" d="M6 3.2 21 12 6 20.8z"/>',
   people:
     '<circle cx="9" cy="8" r="3.7"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/>',
@@ -58,8 +64,14 @@ const tools = (name, key, label, cls = '') =>
 const controls = [
   ['W A S D', 'Move'],
   ['Shift', 'Sprint'],
-  ['Space', 'Jump'],
-  ['C', 'Crouch'],
+  ['Space', 'Hold to climb or glide'],
+  ['C', 'Crouch / sprint slide'],
+  ['B', 'Bramble wall'],
+  ['X', 'Spring bloom'],
+  ['T', 'Ride / dismount'],
+  ['3', 'Cycle dragon'],
+  ['Y', 'Track boss'],
+  ['Space / C', 'Fly higher / lower'],
   ['Mouse', 'Look around'],
   ['Left click', 'Fire'],
   ['Right click', 'Aim down sights'],
@@ -68,11 +80,24 @@ const controls = [
   ['R', 'Reload'],
   ['1 / 2', 'Change weapon'],
   ['E', 'Pick up loot'],
-  ['G', 'Throw grenade'],
+  ['G', 'Hold to aim grenade, release to throw'],
   ['H', 'First aid'],
+  ['Z', 'Thorn blade'],
   ['M', 'Map & team ping'],
+  ['N', 'Ping your aim'],
+  ['Tab', 'Scoreboard'],
   ['Esc / P', 'Menu'],
 ];
+function modes(prefix = '') {
+  return `<div class="modes" role="group" aria-label="Match type">
+    <button id="${prefix}arena" data-mode="0">${icon('island')}Island Arena</button>
+    <button id="${prefix}hunt" data-mode="1">${icon('dragon')}Dragon Hunt</button>
+    <button id="${prefix}verdant" data-mode="2">${icon('map')}Verdant Isle</button>
+  </div>`;
+}
+const ability = (id, key, label, svg = id) =>
+  `<button id="${id}" title="${label} (${key})"><kbd>${key}</kbd>${icon(svg)}<span>${label}</span></button>`;
+
 export function markup(touch) {
   for (const [family, file] of [
     ['Barlow', barlow],
@@ -84,27 +109,39 @@ export function markup(touch) {
     face.load().catch(() => {});
   }
   return `<style>${css}</style>
- <div id="shell" class="${touch ? 'touch' : ''}">
- <canvas id="battle" hidden tabindex="0" aria-label="Mosslight battle royale"></canvas>
- <div id="front" style="background-image:url(${art})">
+ <div id="shell" class="${touch ? 'touch' : ''}" style="--arena-bg:url(${art});--hunt-bg:url(${hunt})">
+ <div id="battle" hidden tabindex="0" aria-label="Mosslight Arena"></div>
+ <div id="front">
   <div id="home">
    <div id="brand">${logo} MOSSLIGHT</div>
-   <h1>BATTLE<br><span>ROYALE</span></h1>
-   <div id="setting"><i></i> VERDANT ISLE <b>✦</b> 12 RANGERS</div>
+   <h1><b id="modeTitle">ISLAND</b><br><span id="modeSub">ARENA</span></h1>
+   <div id="setting"><i></i><span id="modeInfo"></span></div>
+   <p id="objective"></p>
+   <div class="quickPanel">
+   ${modes()}
    <div class="launch">
-    ${button('solo', 'play', 'Play solo', 'yellow big')}
+    <div class="quick">
+      ${button('solo', 'play', 'Play solo', 'yellow big')}
+      ${button('paired', 'people', 'Bot duo', 'big')}
+    </div>
     ${button('friends', 'people', 'Play with friends', 'big soft')}
+   </div>
    </div>
   </div>
   <div id="lobby" class="window" hidden>
-   <div class="eyebrow">${logo} MOSSLIGHT &nbsp;/&nbsp; ROYALE</div>
+   <div class="eyebrow">${logo} MOSSLIGHT &nbsp;/&nbsp; ARENA</div>
    <h2>Battle room</h2>
+   ${modes('room-')}
+   <div id="roomOptions">
    <div id="roomLine"></div>
    <div id="roster"></div>
+   <div id="roundOptions">
    <div class="choose"><span>Format</span><button id="format">Free-for-all</button></div>
    <div class="choose"><span>Bot fill</span><button id="fill">On</button></div>
    <div class="choose"><span>Difficulty</span><button id="level">Regular</button></div>
+   </div>
    <p id="teamLine"></p>
+   </div>
    ${button('deploy', 'play', 'Start match', 'big yellow')}
   </div>
   <div class="nav" id="nav">
@@ -122,23 +159,36 @@ export function markup(touch) {
   <div id="hit" hidden>×</div><div id="number"></div><div id="wound" hidden></div>
   <div id="float"></div>
   <div id="header">
-    <div id="counters"><div>${icon('people')}<b id="alive"></b><span>ALIVE</span></div><div>${icon('skull')}<b id="kills"></b><span>KO</span></div>
+    <div id="counters"><div>${icon('people')}<b id="alive"></b><span>ALIVE</span></div><div>${icon('skull')}<b id="kills"></b><span id="scoreLabel">KO</span></div>
     <button id="perspective" title="Switch first / third person (V)">FPP</button>${tools('pause', 'menu', 'Match menu (P)')}</div>
+  <div id="heading"><canvas id="compass" width="740" height="90"></canvas><div id="bossBar" hidden>
+      <div id="bossTitle">${icon('dragon')} <span id="bossName"></span><span id="bossStep"></span><b id="bossHP"></b></div>
+      <div id="bossLife"><i></i></div>
+    </div><div id="ribbon"></div></div>
+    <div id="partner" hidden>${icon('people')}<b id="partnerName"></b><span id="partnerRange"></span><i></i></div>
     <div id="feed"></div>
   </div>
-  <div id="heading"><canvas id="compass" width="740" height="90"></canvas><div id="ribbon"></div></div>
   <div id="radar"><button id="expand" title="Tactical map (M)" aria-label="Tactical map"><canvas id="mini" width="320" height="320"></canvas><b>N</b>${icon('map')}</button>
    <div id="countdown">${icon('storm')} <span></span></div>
   </div>
-  <div id="message"></div><div id="centerNote"></div>
+  <div id="powers" hidden>
+    ${ability('wall', 'B', 'Wall')}
+    ${ability('bloom', 'X', 'Spring')}
+    ${ability('ride', 'T', 'Ride', 'dragon')}
+    ${ability('cycleDragon', '3', 'Next', 'reload')}
+    ${ability('track', 'Y', 'Track', 'scope')}
+   </div>
+   <div id="message"></div><div id="centerNote"></div>
   <div id="bottom">
    <div id="health">
+    <div id="energy" hidden>${icon('bloom')}<i><em></em></i><b></b></div>
     <div id="shield">${icon('armor')}<i><em></em></i><b></b></div>
     <div id="life">${icon('hp')}<i><em></em></i><b></b></div>
    </div>
    <div id="belt">
     <button id="heal" title="First aid (H)"><kbd>H</kbd>${icon('hp')}<b></b></button>
-    <button id="frag" title="Grenade (G)"><kbd>G</kbd>${icon('grenade')}<b></b></button>
+    <button id="blade" title="Thorn blade (Z)" aria-label="Thorn blade" hidden><kbd>Z</kbd>${icon('blade')}</button>
+    <button id="frag" title="Hold to aim, release to throw (G)" aria-label="Throw grenade"><kbd>G</kbd>${icon('grenade')}<b></b></button>
    </div>
    <span id="hint"></span>
    <button id="weapon" aria-label="Switch weapon" title="Switch weapon (1 / 2)"></button>
@@ -155,30 +205,44 @@ export function markup(touch) {
  <div id="overlay" hidden>
   <section id="guide" class="window" hidden>
     <div class="eyebrow">Field guide</div><h2>Controls</h2>
-    <p>Land, gear up and stay inside the circle. The last ranger or duo standing wins.</p>
-    ${touch ? '<p>Drag on the left stick to run. Push to the rim to sprint or dive. Swipe the view to turn. Hold the bullet to fire and drag it to track. Tap the sight to zoom, your weapon to swap, or a nearby item to collect it. Tap the map to set a waypoint.</p>' : '<div class="guideGrid">' + controls.map(([k, a]) => '<div><kbd>' + k + '</kbd>' + a + '</div>').join('') + '</div>'}
+    <p><b>Island Arena</b> · Stay inside the ring. Fire at caches or break them with the thorn blade. A blade strike also knocks back nearby enemies. Find a purple egg or score two KOs to ride a dragon for this round.</p>
+    <p><b>Dragon Hunt</b> · Defeat all three dragons in four minutes. Dodge the glowing circles and keep moving until they fade. Track follows a dragon until you look away. Aim for the head for extra damage.</p>
+    ${touch ? '<p>Drag on the left stick to run. Push to the rim to sprint or dive. Swipe the view to turn. Hold the bullet to fire and drag it to track. Tap the sight to zoom, your weapon to swap, or a nearby item to collect it. Hold the grenade and drag to aim, then release to throw. Tap the map to set a waypoint. Use Wall for cover and Spring to launch. Hold jump to climb a low wall, glide or fly higher on a dragon. Tap crouch to slide or descend.</p>' : '<div class="guideGrid">' + controls.map(([k, a]) => '<div><kbd>' + k + '</kbd>' + a + '</div>').join('') + '</div>'}
     <div class="choose"><span>Resolution</span><button id="quality">Auto</button></div>
     <div class="choose"><span>Look speed</span><button id="sensitivity">Normal</button></div>
-    <p>Each elimination restores 15 armor. The white ring marks the next safe zone. A red flash on the map reveals a nearby shot.</p>
+    <div class="choose"><span>Sound indicators</span><button id="cues">On</button></div>
+    <p>Watch the compass for nearby rivals. Orange shows where shots came from. Blue marks footsteps. Crouch to move quietly.</p>
+    <p><b>Bot duo</b> · Pair up with a ranger on Island Arena. Mark a safe spot on the map or middle-click to guide your partner.</p>
+    <p><b>Island duos</b> · Reach your teammate’s green beacon within 20 seconds. Press E or tap Rescue and stay close for 2.2 seconds. Damage interrupts a rescue. Each ranger can return once.</p>
+    <p>Walls cost 35 energy and springs cost 25. Energy refills over time. Ride for 14 seconds, then wait 17 seconds to take flight again. Fire beats frost, frost beats storm, storm beats fire. Defeat a dragon or deal a quarter of its damage to earn the bond when it falls.</p>
   </section>
   <section id="guns" class="window" hidden><div class="eyebrow">Field guide</div><h2>Armory</h2>
    <div class="arsenal">${guns.map((g, i) => `<div style="--gun:${g.color}">${silhouette(i)}<strong>${g.name}</strong> <small>${g.type}</small><div>${g.damage}${g.pellets ? ' × 10' : ''} DMG &nbsp; / &nbsp; ${g.mag} RD &nbsp; / &nbsp; ${g.zoom}×</div></div>`).join('')}</div>
+   <p>In Island Arena and Dragon Hunt the thorn blade deals 46 damage. A single cut breaks a cache and a second cut breaks a wall.</p>
    <p>Start with the Ember AR and a Sprig. Picking up a gun replaces the selected weapon. The Sprig has unlimited reserve ammo.</p>
   </section>
   <section id="chart" class="window" hidden>
-    <h2>Verdant Isle</h2><canvas id="map" width="1024" height="1024"></canvas><p id="mapNote"></p>
+    <h2 id="mapTitle">Island Arena</h2><canvas id="map" width="1024" height="1024"></canvas><p id="mapNote"></p>
   </section>
   <section id="roomGuide" class="window" hidden>
    <div class="eyebrow">Multiplayer</div><h2>Play with friends</h2>
    <p id="offlineInfo">This file is the solo edition. For multiplayer, start the included Wi-Fi game on a computer. Friends can join from a browser on the same network.</p>
-   <p>Choose <b>Play with friends</b>, create a room and send the invite. Play against each other or pick Duos to team up. The host starts the match.</p>
+   <p>Choose <b>Play with friends</b>, create a room and send the invite. Play against each other or pick Duos or Dragon Hunt to team up. The host starts the match.</p>
   </section>
-  <section id="pauseMenu" class="window" hidden><div class="eyebrow">Verdant Isle</div><h2 id="pauseTitle">Paused</h2>
-   ${button('continue', 'play', 'Resume', 'yellow big')}${button('how', 'help', 'Controls', 'soft big')}${button('retire', 'exit', 'Leave match', 'soft big')}
+  <section id="pauseMenu" class="window" hidden><div class="eyebrow" id="pauseMode">Island Arena</div><h2 id="pauseTitle">Paused</h2>
+   ${button('continue', 'play', 'Resume', 'yellow big')}
+   <div class="pausePair">${button('how', 'help', 'Controls', 'soft big')}${button('showBoard', 'trophy', 'Scores', 'soft big')}</div>
+   ${button('retire', 'exit', 'Leave match', 'soft big')}
+  </section>
+  <section id="scores" class="window" hidden>
+   <div class="eyebrow" id="scoreMode"></div><h2 id="scoreTitle"></h2>
+   <table id="ranking" aria-labelledby="scoreTitle"></table>
   </section>
   <section id="results" class="window" hidden>
-   <div class="eyebrow" id="verdict"></div><h2 id="placement"></h2>
+   <div id="resultTitle"><div class="eyebrow" id="verdict"></div><h2 id="placement"></h2></div>
+   <div id="medals" hidden></div>
    <p id="finish"></p><div id="stats"></div>
+   ${button('finalBoard', 'trophy', 'Scoreboard', 'soft')}
    ${button('again', 'play', 'Play again', 'yellow big')}
    ${button('spectate', 'scope', 'Spectate', 'soft big')}
    ${button('return', 'exit', 'Back to island', 'soft big')}

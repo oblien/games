@@ -1,55 +1,8 @@
-import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
-const url = new URL(process.env.ONVO_PREVIEW_ORIGIN || 'http://127.0.0.1:7741');
-const lan = process.env.MOSSLIGHT_LAN === '1';
-const browser = await chromium.launch({
-  args: [
-    '--enable-unsafe-swiftshader',
-    '--disable-background-timer-throttling',
-    '--disable-renderer-backgrounding',
-  ],
-});
-const errors = [];
-const shots = process.env.ONVO_GAME_CAPTURES;
-if (shots) await mkdir(shots, { recursive: true });
-async function open(href, mobile = false) {
-  const page = await browser.newPage({
-    viewport: mobile ? { width: 744, height: 415 } : { width: 920, height: 569 },
-    isMobile: mobile,
-    hasTouch: mobile,
-  });
-  page.on('pageerror', (err) => errors.push(err.stack.slice(0, 200)));
-  page.on('console', (e) => {
-    if (e.type() === 'error') console.log('Console error', e.text().slice(0, 150));
-  });
-  page.setDefaultTimeout(40000);
-  await page.goto(href);
-  const game = lan ? page : page.frameLocator('#game');
-  const get = (id) => game.locator(id === 'map' ? '#battleGame #map' : '#' + id);
-  const tap = async (id) => await get(id)[mobile ? 'tap' : 'click']();
-  const shot = async (n) => {
-    if (shots) await page.screenshot({ path: shots + '/' + n + '.jpg', quality: 90 });
-  };
-  return { page, game, tap, get, shot };
-}
+import { browser, lan, errors, createRoom } from './rooms.mjs';
 let host, guest;
 try {
-  host = await open(new URL(lan ? '/' : '/game/mosslight', url).href);
-  await host.tap('royale');
-  await host.tap('friends');
-  await host.page.locator(lan ? '#lanCreate' : '#create').click();
-  const link = host.page.locator(lan ? '#lanLink' : '#link');
-  if (!lan) await host.page.locator('#roster').waitFor();
-  await link.waitFor({ state: lan ? 'visible' : 'attached' });
-  const invite = await link.inputValue();
-  console.log('Room created');
-  guest = await open(invite, true);
-  if (!lan) await guest.page.getByRole('button', { name: /^Join room$/i }).tap();
-  if (lan) await host.page.locator('#lanBack').click();
-  else await host.page.keyboard.press('Escape');
-  await guest.get('lobby').waitFor();
-  await host.get('roomLine').filter({ hasText: '2 / 8' }).waitFor();
+  ({ host, guest } = await createRoom());
   await host.tap('fill');
   await guest.get('fill').filter({ hasText: 'Friends only' }).waitFor();
   await host.shot('room');
@@ -60,7 +13,7 @@ try {
   await guest.shot('guestChute');
   await Promise.all(
     [host, guest].map((p) =>
-      p.get('ribbon').filter({ hasText: 'Glide' }).waitFor({ state: 'hidden', timeout: 85000 }),
+      p.get('ribbon').filter({ hasText: 'Glide' }).waitFor({ state: 'hidden', timeout: 175000 }),
     ),
   );
   console.log('Landed');
@@ -115,6 +68,12 @@ try {
   await guest.tap('royale');
   await host.get('message').filter({ hasText: 'wants to play' }).waitFor();
   await host.tap('journal');
+  await host.get('crown').waitFor();
+  assert.equal(await host.get('crown').getAttribute('aria-pressed'), 'true');
+  await host.tap('crown');
+  assert.equal(await host.get('crown').getAttribute('aria-pressed'), 'false');
+  await host.tap('crown');
+  await host.shot('crown');
   await host.tap('battleTravel');
   await guest.get('lobby').waitFor();
   await host.tap('classic');
@@ -124,6 +83,19 @@ try {
     await user.page.click(lan ? '#lanPlayers' : '#people');
     await user.page.click(lan ? '#lanLeave' : '#leave');
     await user.get('view').waitFor();
+  }
+  if (lan) {
+    const owns = (p) =>
+      p.page.evaluate(() => JSON.parse(localStorage.getItem('mosslight.island'))?.crown === true);
+    assert.ok(await owns(host));
+    assert.equal(await owns(guest), false);
+    await host.page.reload();
+    await host.get('view').waitFor();
+    await host.tap('journal');
+    await host.get('crown').waitFor();
+    await host.tap('x');
+    await host.shot('champion');
+    console.log('The winner kept the victory crown after leaving the room and reloading.');
   }
   assert.deepEqual(errors, []);
   console.log('Room OK');

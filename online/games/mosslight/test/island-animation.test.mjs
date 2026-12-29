@@ -106,3 +106,48 @@ test('A splash ripples on the water. Crowded effects reuse their buffers and exp
   trails.update(p, 2);
   assert.ok(scene.children.every((mesh) => !mesh.visible));
 });
+
+test('Sliding lowers the hips and braces the boots, then blends back into a run', () => {
+  const { pose, update, model } = setup();
+  const torso = model.root.getObjectByName('torso');
+  pose.sliding = true;
+  for (let i = 1; i <= 17; i++) {
+    pose.z -= 11 / 60;
+    update(i / 60);
+  }
+  assert.ok(torso.position.y < 0.37 && torso.rotation.x > 0.25);
+  for (const name of ['leftBoot', 'rightBoot']) {
+    const boot = model.root.getObjectByName(name).getWorldPosition(new T.Vector3());
+    assert.ok(Math.abs(boot.y - pose.y - 0.13) < 0.08);
+    assert.ok(boot.z < pose.z - 0.12);
+  }
+  pose.sliding = false;
+  for (let i = 18; i <= 38; i++) {
+    pose.z -= 11 / 60;
+    update(i / 60);
+  }
+  assert.ok(torso.position.y > 0.59 && torso.rotation.x < -0.2);
+});
+
+test('The victory crown follows the head, remains optional and reuses a single mesh', () => {
+  const a = setup(),
+    b = setup();
+  const crown = ({ scene }) => scene.getObjectByName('Victory crown');
+  assert.equal(crown(a), undefined);
+  a.pose.crown = b.pose.crown = true;
+  a.update(0.2);
+  b.update(0.2);
+  assert.ok(crown(a).visible);
+  assert.equal(crown(a).geometry, crown(b).geometry);
+  assert.equal(crown(a).material, crown(b).material);
+  assert.ok(crown(a).geometry.attributes.position.count < 600);
+  assert.ok(crown(a).geometry.attributes.position.array.every(Number.isFinite));
+  const before = crown(a);
+  a.pose.crown = false;
+  a.update(0.4);
+  assert.equal(crown(a).visible, false);
+  assert.equal(crown(b).visible, true);
+  a.pose.crown = true;
+  a.update(0.5);
+  assert.equal(crown(a), before);
+});

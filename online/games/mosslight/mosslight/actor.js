@@ -1,5 +1,7 @@
+import { victoryCrown } from './crown.js';
 import * as T from 'three';
 import { wings } from './wings.js';
+import { plantFoot } from './gait.js';
 import { clamp, floor, smooth } from './island.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -76,29 +78,6 @@ function bake(group, key, tint, keep = []) {
     group.add(new T.Mesh(baked.get(id), tinted ? tint : paint));
   }
   for (const m of own) group.remove(m);
-}
-// The stance foot travels back at the player's speed. During recovery the
-// ankle rises and rolls, with two equal leg segments solving for the knee.
-function plantFoot({ thigh, shin, boot }, phase, hip, speed, cadence, weight, sprint) {
-  const angle = Math.atan2(sin(phase), cos(phase));
-  const reach = 0.232 + 0.038 * sprint;
-  const stance = clamp((reach * cadence) / Math.max(0.1, speed), 0.34, 1.48);
-  let heel = 0,
-    roll = 0;
-  let z = (angle / stance) * reach;
-  if (Math.abs(angle) > stance) {
-    const swing = (PI * ((angle > 0 ? angle : angle + 2 * PI) - stance)) / (2 * PI - 2 * stance);
-    heel = sin(swing) ** 2 * weight * (0.252 + 0.07 * sprint + 0.093 * cos(swing));
-    z = cos(swing) * reach + sin(2 * swing) * 0.092;
-    roll = -0.45 * sin(2 * swing) * weight;
-  }
-  z *= weight;
-  const down = hip - 0.132 - heel;
-  const bend = Math.acos(Math.min(1, Math.hypot(down, z) / 0.56));
-  const angleToBoot = Math.atan2(-z, down);
-  thigh.rotation.x = angleToBoot + bend;
-  shin.rotation.x = -2 * bend;
-  boot.rotation.x = roll - angleToBoot + bend;
 }
 export function actor(scene, index, trails) {
   const root = node(scene),
@@ -237,7 +216,9 @@ export function actor(scene, index, trails) {
     flutter = 0,
     weight = 0,
     bank = 0,
-    sprint = 0;
+    sprint = 0,
+    slide = 0;
+  let crown;
   let wasAir = false,
     fallSpeed = 0,
     impact = 0,
@@ -248,6 +229,8 @@ export function actor(scene, index, trails) {
     outfit,
     update(p, h, t, moving) {
       root.visible = !(p.vehicle >= 0);
+      if (p.crown && !crown) head.add((crown = victoryCrown()));
+      if (crown) crown.visible = !!p.crown;
       if (!root.visible) {
         shade.visible = false;
         rig.update(p, t, false);
@@ -274,6 +257,7 @@ export function actor(scene, index, trails) {
       weight += (pace - weight) * follow;
       sprint += ((grounded ? clamp((speed - 7.6) / 3.4, 0, 1) : 0) - sprint) * follow;
       bank += (lean * pace - bank) * follow;
+      slide += (Number(!!p.sliding && grounded && !swimming) - slide) * follow;
       if (reset) {
         phase = 0;
         impact = 0;
@@ -306,7 +290,7 @@ export function actor(scene, index, trails) {
       root.rotation.set(flying ? -0.19 : 0, -p.yaw, flying ? p.bank || 0 : 0, 'YXZ');
       rig.update(mounted ? { flying: false } : p, t, moving);
 
-      const stride = weight * sin(phase);
+      const stride = weight * sin(phase) * (1 - slide);
       const lift = clamp(p.vy / 8.6, -1, 1);
       const rise = flying
         ? 0
@@ -315,15 +299,19 @@ export function actor(scene, index, trails) {
           : grounded
             ? weight * (0.099 * sin(phase) ** 2 - 0.065) - compression * 0.23
             : 0;
-      const hip = 0.68 + rise;
+      const hip = 0.68 + rise * (1 - slide) - slide * 0.335;
       const tilt = swimming
         ? -0.31 * weight
         : air
           ? -0.1 * lift
-          : -weight * 0.102 - sprint * 0.14 - compression * 0.19;
+          : (-weight * 0.102 - sprint * 0.14 - compression * 0.19) * (1 - slide) + 0.32 * slide;
       const roll = -0.046 * bank + 0.043 * stride;
       torso.position.y = hip - sink;
-      torso.rotation.set(mounted ? -0.19 : tilt, swimming ? 0.21 * stride : 0.09 * stride, roll);
+      torso.rotation.set(
+        mounted ? -0.19 : tilt,
+        swimming ? 0.21 * stride : 0.09 * stride + slide * 0.25,
+        roll + slide * 0.13,
+      );
       body.position.y = -0.68 + (mounted ? -0.018 : 0.018 * sin(t * 3) * (1 - weight));
       head.rotation.set(-tilt * 0.66, -0.09 * stride + 0.053 * sin(t * 1.6), -roll * 0.38);
       sprout.rotation.set(
@@ -347,6 +335,15 @@ export function actor(scene, index, trails) {
         arm.rotation.set(side * stride * (0.74 + sprint * 0.35), 0, side * (0.16 + 0.09 * sprint));
         if (grounded && !swimming) {
           plantFoot(legs[i], phase + (i ? 0 : PI), hip, speed, cadence, weight, sprint);
+          if (slide > 0.001) {
+            // Lead heel out, trailing knee flexed, free hand braced to the side.
+            thigh.rotation.x += ((i ? 1.6 : 1.85) - thigh.rotation.x) * slide;
+            shin.rotation.x += ((i ? -0.75 : -2.13) - shin.rotation.x) * slide;
+            boot.rotation.x += ((i ? -0.36 : 0.24) - boot.rotation.x) * slide;
+            thigh.rotation.z = side * slide * 0.24;
+            arm.rotation.x += (i ? 0.62 : -0.6) * slide;
+            arm.rotation.z += side * 0.67 * slide;
+          }
         } else {
           // A knee tucks on ascent, then extends to meet the ground.
           const knee = air ? 0.6 + lift * 0.32 : 0.36;

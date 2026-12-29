@@ -147,7 +147,7 @@ server.listen(port, local ? '127.0.0.1' : '0.0.0.0', () => {
   const listening = server.address().port;
   base = 'http://' + (local ? '127.0.0.1' : addresses[0] || 'localhost') + ':' + listening;
   console.log(
-    '\n  MOSSLIGHT    /    ISLAND + BATTLE ROYALE\n\n  Play here   http://localhost:' +
+    '\n  MOSSLIGHT    /    ISLAND ARENA + DRAGON HUNT\n\n  Play here   http://localhost:' +
       listening +
       '\n  Wi-Fi       ' +
       base +

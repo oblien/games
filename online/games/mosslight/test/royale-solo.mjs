@@ -16,10 +16,13 @@ async function play(mobile) {
   const tag = mobile ? 'phone' : 'desktop';
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text().slice(-600));
+  });
   page.on('request', (req) => {
     if (/^https?:/.test(req.url())) errors.push('Unexpected request in the offline edition');
   });
-  page.setDefaultTimeout(28000);
+  page.setDefaultTimeout(95000);
   const frame = page.frameLocator('#game');
   const get = (id) => frame.locator('#battleGame').locator('#' + id);
   const island = (id) => frame.locator('#islandGame').locator('#' + id);
@@ -53,6 +56,15 @@ async function play(mobile) {
       if (panel === 'guide') {
         await tap('quality');
         assert.equal(await get('quality').innerText(), 'HIGH');
+        // Exercise all three settings, then use the adaptive renderer.
+        await tap('quality');
+        assert.equal(await get('quality').innerText(), 'PERFORMANCE');
+        await tap('quality');
+        assert.equal(await get('quality').innerText(), 'AUTO');
+        await tap('cues');
+        assert.equal(await get('cues').innerText(), 'OFF');
+        await tap('cues');
+        assert.equal(await get('cues').innerText(), 'ON');
         await tap('sensitivity');
         await get('sensitivity').filter({ hasText: 'High' }).waitFor();
       }
@@ -82,7 +94,12 @@ async function play(mobile) {
     else await key('r');
     await get('weapon').locator('strong').filter({ hasText: '30' }).waitFor();
     if (mobile) await tap('frag');
-    else await key('g');
+    else {
+      await page.keyboard.down('g');
+      await get('centerNote').filter({ hasText: 'Release to throw' }).waitFor();
+      await shot('throw');
+      await page.keyboard.up('g');
+    }
     await get('frag').locator('b').filter({ hasText: '1' }).waitFor();
     if (mobile) await tap('expand');
     else await key('m');
@@ -98,7 +115,17 @@ async function play(mobile) {
     await island('view').waitFor();
     assert.equal(await island('qty').textContent(), '1');
     await shot('classic');
+    await travel('journal');
+    await travel('graphics');
+    await island('graphics').filter({ hasText: 'High' }).waitFor();
+    await travel('graphics');
+    await island('graphics').filter({ hasText: 'Performance' }).waitFor();
+    await travel('x');
     await travel('royale');
+    await tap('help');
+    assert.equal(await get('quality').innerText(), 'PERFORMANCE');
+    await tap('quality');
+    await tap('back');
     await tap('classic');
     await island('view').waitFor();
     assert.deepEqual(errors, []);

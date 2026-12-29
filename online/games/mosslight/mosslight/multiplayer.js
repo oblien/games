@@ -4,7 +4,18 @@ import { validPose, clamp } from './island.js';
 import { deltaAngle } from './drive.js';
 
 const { abs, hypot, round, exp, min } = Math;
-const flags = ['brake', 'armed', 'grounded', 'glide', 'flying', 'boost', 'cast', 'wave'];
+const flags = [
+  'brake',
+  'armed',
+  'grounded',
+  'glide',
+  'flying',
+  'boost',
+  'cast',
+  'wave',
+  'sliding',
+  'crown',
+];
 const limit = 0.26;
 const speed = (d, dt) => (dt > 0 ? round((d / dt) * 16) / 16 : 0);
 
@@ -30,6 +41,8 @@ export function movement(p, x, y, z, dt, cast, wave) {
     armed: !!p.armed,
     grounded: !!p.grounded,
     glide: !!p.glide,
+    sliding: !!p.sliding,
+    crown: !!p.crown,
     flying: !!p.flying,
     boost: p.boost > 0,
     cast,
@@ -109,9 +122,11 @@ export function advanceMotion(peer, time, dt) {
   a.dragon = q.dragon ?? -1;
   a.vehicle = q.vehicle ?? -1;
   for (const k of flags) a[k] = !!q[k];
+  a.sliding = a.sliding && a.grounded && !a.flying && v > 1;
   a.vy += ((elapsed < limit ? q.vy : 0) - a.vy) * f;
   a.wingSpeed += (v - a.wingSpeed) * f;
-  a.bank += ((a.flying && dt ? clamp((-turn / dt) * 0.22, -0.66, 0.66) : 0) - a.bank) * (1 - exp(-dt * 5.2));
+  a.bank +=
+    ((a.flying && dt ? clamp((-turn / dt) * 0.22, -0.66, 0.66) : 0) - a.bank) * (1 - exp(-dt * 5.2));
   a.walk += dt * (a.dragon >= 0 ? a.wingSpeed * 1.35 : min(19, (v * 13) / 7.6));
   return v > 0.08;
 }

@@ -312,6 +312,8 @@ export function valid(data) {
   )
     return false;
   return (
+    (data.crown === undefined || typeof data.crown === 'boolean') &&
+    (data.bonds === undefined || whole(data.bonds, 0, 7)) &&
     ids(data.picked, shards.length) &&
     ids(data.lights, beacons.length) &&
     data.lights.length * 3 <= data.picked.length &&
@@ -439,7 +441,7 @@ const footRadius = 0.26;
 export function resetMotion(p) {
   motion.delete(p);
   p.runSpeed = 0;
-  p.swimming = p.sprinting = false;
+  p.swimming = p.sprinting = p.sliding = false;
 }
 
 // A foot can stay on the edge of a placed tile. Check the same footprint
@@ -502,13 +504,31 @@ function advance(p, data, m, x, z) {
 }
 
 function travel(p, m, dx, dz, dt, data, sprint) {
+  // Sliding trades immediate steering for a short burst of momentum.
+  // Steer only the direction, so a diagonal cannot add energy.
+  const sliding = m.rush > 0;
+  if (sliding) {
+    const v = Math.max(1, hypot(m.vx, m.vz));
+    const turn = clamp((dx * m.vz - dz * m.vx) / v, -1, 1) * dt * 2.45;
+    dx = (m.vx * cos(turn) + m.vz * sin(turn)) / v;
+    dz = (m.vz * cos(turn) - m.vx * sin(turn)) / v;
+  }
   const magnitude = hypot(dx, dz);
   const { swimming, grounded } = p;
   const running = sprint && !swimming;
-  const speed = swimming ? (sprint ? 6.1 : 4.6) : p.glide ? 9.5 : (running ? 11 : walkingSpeed) * m.grade;
+  const speed = sliding
+    ? (6.4 + 12.5 * m.rush) * m.grade
+    : swimming
+      ? sprint
+        ? 6.1
+        : 4.6
+      : p.glide
+        ? 9.5
+        : (running ? 11 : walkingSpeed) * m.grade;
   const scale = speed / Math.max(1, magnitude);
   let control = running ? 11 : 17;
-  if (swimming) control = 6.5;
+  if (sliding) control = 25;
+  else if (swimming) control = 6.5;
   else if (!grounded) control = magnitude ? 5.4 : 1.15;
   else if (!magnitude) control = 30;
   else if (m.vx * dx + m.vz * dz < 0) control = 13;
@@ -529,14 +549,14 @@ function travel(p, m, dx, dz, dt, data, sprint) {
   }
   const stride = hypot(p.x - m.x, p.z - m.z);
   p.runSpeed = stride / dt;
-  p.sprinting = running && p.runSpeed > walkingSpeed;
+  p.sprinting = sliding || (running && p.runSpeed > walkingSpeed);
   p.walk += (stride * 13) / walkingSpeed;
 }
 
-function walk(p, dx, dz, dt, jump, soar, data, sprint) {
+function walk(p, dx, dz, dt, jump, soar, data, sprint, slide) {
   let m = motion.get(p);
   if (!m || m.x !== p.x || m.z !== p.z || m.y !== p.y) {
-    m = { x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, grade: 1, queue: 0, grace: 0 };
+    m = { x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, grade: 1, queue: 0, grace: 0, rush: 0, recovery: 0 };
     motion.set(p, m);
   }
   // Accept a jump just before touchdown or just after a step off a ledge.
@@ -545,9 +565,16 @@ function walk(p, dx, dz, dt, jump, soar, data, sprint) {
   if (jump && !m.pressed) m.queue = 0.13;
   m.pressed = jump;
   p.swimming = p.grounded && p.y <= -0.35;
+  m.recovery = Math.max(0, m.recovery - dt);
+  if (slide && !m.slid && !m.recovery && p.grounded && !p.swimming && sprint && hypot(m.vx, m.vz) > 7.5) {
+    m.rush = 0.66;
+    m.recovery = 1.28;
+  }
+  m.slid = slide;
   const spring = p.grounded && p.y < 10 && flowers.some(([x, z]) => distance(p, x, z) < 1.17);
   if (spring || (m.queue > 0 && m.grace > 0)) {
-    p.vy = spring ? 20 : p.swimming ? 6.8 : 8.6;
+    p.vy = spring ? 20 : p.swimming ? 6.8 : m.rush ? 9.5 : 8.6;
+    m.rush = 0;
     p.grounded = p.swimming = false;
     m.queue = m.grace = 0;
   }
@@ -577,12 +604,15 @@ function walk(p, dx, dz, dt, jump, soar, data, sprint) {
     p.glide = false;
   }
   p.swimming = p.grounded && level <= -0.35;
+  if (!p.grounded || p.swimming || p.runSpeed < 3) m.rush = 0;
+  m.rush = Math.max(0, m.rush - dt);
+  p.sliding = m.rush > 0;
   m.x = p.x;
   m.y = p.y;
   m.z = p.z;
 }
 
-export function step(p, dx, dz, dt, jump, soar, data, vertical = 0, sprint = false) {
+export function step(p, dx, dz, dt, jump, soar, data, vertical = 0, sprint = false, slide = false) {
   if (dt <= 0 || !Number.isFinite(dt)) return;
   p.boost = Math.max(0, p.boost - dt);
   p.cooldown = Math.max(0, p.cooldown - dt);
@@ -591,7 +621,7 @@ export function step(p, dx, dz, dt, jump, soar, data, vertical = 0, sprint = fal
     // dropped render frame. Existing 60 Hz simulation ticks take one pass.
     const elapsed = Math.min(dt, 0.27);
     const count = Math.ceil(elapsed * 60);
-    for (let i = 0; i < count; i++) walk(p, dx, dz, elapsed / count, jump, soar, data, sprint);
+    for (let i = 0; i < count; i++) walk(p, dx, dz, elapsed / count, jump, soar, data, sprint, slide);
     return;
   }
   if (motion.has(p)) resetMotion(p);

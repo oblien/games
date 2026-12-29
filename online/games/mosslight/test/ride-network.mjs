@@ -1,4 +1,5 @@
 import { testOrigin, testGrant } from '../../../test-target.mjs';
+/* global ride, rooms, room, finishRide */
 // Isolate network jitter from GPU load. Two separate Chromium contexts use
 // the live ONVO browser SDK and room without the player UI or WebGL.
 import { strict as assert } from 'node:assert';
@@ -28,8 +29,13 @@ try {
       const page = await browser.newPage();
       // A real listing establishes the same network origin as the player
       // without mounting WebGL. Intercepted documents lose that context.
-      const listing = await page.goto(origin + '/v3/games/mosslight');
+      let listing = await page.goto(origin + '/v3/games/mosslight');
+      // The loopback collection lab serves its index at / and omits the
+      // public store API. It uses the same SDK and room transport.
+      if (listing.status() === 404 && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname))
+        listing = await page.goto(origin + '/');
       assert.equal(listing.status(), 200);
+      assert.equal(new URL(page.url()).origin, origin);
       await page.addScriptTag({ content: outputFiles[0].text });
       await page.evaluate(
         (token) => {
@@ -71,7 +77,9 @@ try {
         intervals = [];
       const off = room.onSignal(({ name, data }) => {
         if (name !== (physics ? 'sync.drive' : 'sync.move')) return;
-        const ok = physics ? ride.acceptDrive(peer, data, previous) : ride.acceptMotion(peer, data, previous);
+        const ok = physics
+          ? ride.acceptDrive(peer, data, previous)
+          : ride.acceptMotion(peer, data, previous);
         if (ok) received++;
       });
       function frame(ms) {

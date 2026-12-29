@@ -4,6 +4,18 @@
   try {
     save = JSON.parse(localStorage.getItem('mosslight.island'));
   } catch {}
+  function persist(data) {
+    save = data;
+    try {
+      localStorage.setItem('mosslight.island', JSON.stringify(data));
+    } catch {}
+  }
+  function reward(patch) {
+    persist({
+      ...(save || { blocks: [], picked: [], lights: [], fish: [0, 0, 0], ducks: [0, 0, 0] }),
+      ...patch,
+    });
+  }
   const solo = () => ({
     online: false,
     connected: true,
@@ -40,6 +52,18 @@
     return false;
   };
   const game = {
+    readMosslightOptions() {
+      try {
+        return JSON.parse(localStorage.getItem('mosslight.options'));
+      } catch {
+        return null;
+      }
+    },
+    saveMosslightOptions(options) {
+      try {
+        localStorage.setItem('mosslight.options', JSON.stringify(options));
+      } catch {}
+    },
     get snapshot() {
       return view;
     },
@@ -54,6 +78,14 @@
       return () => namesChanged.delete(fn);
     },
     openRoom: () => panel(true),
+    // Keep room buildings and items separate from the player's home island.
+    // The host may have bonded a dragon before inviting this player.
+    earnBonds(mask) {
+      const bonds = (save?.bonds || 0) | (mask & 7);
+      if (bonds !== save?.bonds) reward({ bonds });
+    },
+    hasCrown: () => save?.crown === true,
+    earnCrown: () => reward({ crown: true }),
     sync: (key, data) => emit({ op: 'sync', key, data }),
     signal: (data) => emit({ op: 'signal', data }),
     async emit(data, to) {
@@ -72,10 +104,7 @@
           if (!emit({ op: 'save', data })) settleSave('Room disconnected');
         });
       }
-      save = data;
-      try {
-        localStorage.setItem('mosslight.island', JSON.stringify(data));
-      } catch {}
+      persist(data);
       const prev = view;
       view = { ...prev, data, version: prev.version + 1 };
       handlers.change(prev);

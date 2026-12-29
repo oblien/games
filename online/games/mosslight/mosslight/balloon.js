@@ -104,18 +104,24 @@ export function balloon(scene, paint) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff5d5';
   ctx.font = '900 48px system-ui, sans-serif';
-  ctx.fillText('VERDANT ISLE', 256, 55);
+  ctx.fillText('ARENA', 256, 55);
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   const tag = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   tag.scale.set(2.42, 0.53, 1);
   scene.add(tag);
-  return (p, time) => {
+  return (p, time, airborne = false) => {
     const dist = Math.hypot(p.x - x, p.z - z);
     model.visible = dist < 100;
     tag.visible = dist < 15 && dist > 1.3 && !p.flying;
     const bob = Math.sin(time * 1.65) * 0.105;
-    model.position.set(x, y + 0.31 + bob, z);
+    if (airborne)
+      model.position.set(
+        x + 38 + Math.sin(time * 0.084) * 9,
+        y + 29 + bob * 3,
+        z - 22 + Math.cos(time * 0.084) * 9,
+      );
+    else model.position.set(x, y + 0.31 + bob, z);
     model.rotation.set(0.02 * Math.cos(time), 0.08 * Math.sin(time * 0.67), 0.038 * Math.sin(time * 1.28));
     tag.position.set(x, y + 1.66 + bob, z + 0.79);
   };

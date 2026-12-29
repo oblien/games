@@ -286,3 +286,41 @@ test('A co-op island can visit the battle room and return with the same save', (
   assert.equal(game.snapshot.data, snapshot.data);
   assert.deepEqual(snapshot.data.picked, [0]);
 });
+
+test('Single taps do not become automatic bursts across a long frame or delayed network input', () => {
+  const match = session({ snapshot: { online: false, connected: true, self: 'host' } }, () => {});
+  match.launch();
+  advance(match.state, 260);
+  const local = match.local();
+  const tap = { ...input(), pressed: true };
+  match.update(0.18, 0, tap);
+  assert.equal(local.shots, 1);
+  match.update(0.18, 0.18, tap);
+  assert.equal(local.shots, 1);
+  tap.fire = true;
+  match.update(0.18, 0.36, tap);
+  assert.equal(local.shots, 3);
+  const s = duel(),
+    p = s.players[1];
+  const push = (flags, press, serial, x = 0) =>
+    accept(s, p.id, [s.seed, x, 0, Math.PI, 0, flags, press, [], serial]);
+  push(0, 1, 2);
+  advance(s, 8);
+  assert.equal(p.shots, 1);
+  push(0, 1, 2);
+  push(16, 0, 1, 1);
+  push(16, 1, 2, 1);
+  push(16, 1.8, 4, 1);
+  push(16, 5, 4, 1);
+  assert.equal(p.control.x, 0);
+  advance(s, 8);
+  assert.equal(p.shots, 1);
+  push(0, 4, 5);
+  advance(s, 8);
+  assert.equal(p.shots, 2);
+  push(0, 4, 6);
+  push(16, 1, 4, 1);
+  advance(s, 8);
+  assert.equal(p.shots, 2);
+  assert.equal(p.control.x, 0);
+});

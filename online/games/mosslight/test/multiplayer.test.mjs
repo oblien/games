@@ -67,3 +67,40 @@ test('turns bank locally, controls settle and stale cosmetics cannot select anim
   for (let n = 0; n < 150; n++) advanceMotion(peer, 0.05 + n / 60, 1 / 60);
   assert.ok(Math.abs(peer.pose.bank) < 0.001);
 });
+
+test('Start and end of a ground slide replicate immediately, even at constant speed', () => {
+  const p = spawn();
+  const peer = { pose: spawn() };
+  const send = () => movement(p, p.x, p.y, p.z + 0.18, 1 / 60, false, false);
+  const a = send();
+  p.sliding = true;
+  const b = send();
+  assert.ok(needsCorrection(a, b, 0));
+  assert.ok(acceptMotion(peer, b, 0));
+  advanceMotion(peer, 0.05, 0.05);
+  assert.equal(peer.pose.sliding, true);
+  advanceMotion(peer, 0.32, 0.27);
+  assert.equal(peer.pose.sliding, false);
+  assert.ok(needsCorrection(b, a, 0.01));
+  assert.ok(!acceptMotion(peer, { ...b, sliding: 'yes' }, 1));
+  assert.ok(acceptMotion(peer, a, 1));
+  advanceMotion(peer, 1.02, 0.02);
+  assert.equal(peer.pose.sliding, false);
+});
+
+test('A cosmetic change travels while standing still and is independent of the shared save', () => {
+  const p = spawn();
+  const guest = { pose: spawn() };
+  const stationary = () => movement(p, p.x, p.y, p.z, 1 / 60, false, false);
+  const old = stationary();
+  p.crown = true;
+  const upgraded = stationary();
+  assert.ok(needsCorrection(old, upgraded, 0.01));
+  assert.equal(acceptMotion(guest, upgraded, 0), true);
+  advanceMotion(guest, 0.016, 0.016);
+  assert.equal(guest.pose.crown, true);
+  assert.equal(acceptMotion(guest, { ...old, crown: 2 }, 0), false);
+  assert.ok(acceptMotion(guest, old, 0.02));
+  advanceMotion(guest, 0.04, 0.016);
+  assert.equal(guest.pose.crown, false);
+});

@@ -84,7 +84,7 @@ export class Batch {
       Math.atan2(x, z),
     );
   }
-  mount(parent, mat = solid) {
+  geometry() {
     const geo = new T.BufferGeometry();
     for (const [key, arr] of [
       ['position', this.xyz],
@@ -92,9 +92,12 @@ export class Batch {
       ['color', this.rgb],
     ])
       geo.setAttribute(key, new T.Float32BufferAttribute(arr, 3));
-    const mesh = new T.Mesh(geo, mat);
-    parent.add(mesh);
     this.xyz = this.normals = this.rgb = null;
+    return geo;
+  }
+  mount(parent, mat = solid) {
+    const mesh = new T.Mesh(this.geometry(), mat);
+    parent.add(mesh);
     return mesh;
   }
 }

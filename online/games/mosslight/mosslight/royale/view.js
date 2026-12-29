@@ -1,8 +1,16 @@
 import * as T from 'three';
-import { surface, texture, node, Batch } from './geometry.js';
-import { ranger, weapon } from './ranger.js';
+import { pixelScale } from '../resolution.js';
+import { thorn, swing } from './thorn.js';
+import { direction, triggerFeedback } from './direction.js';
+import { fallen } from './rescue.js';
+import { surface, texture, node, Batch, unlit } from './geometry.js';
+import { ranger, rangerDetail, weapon } from './ranger.js';
 import { buildWorld } from './coast.js';
-import { ground, clamp, distance } from './map.js';
+import { clamp, distance } from './map.js';
+import { impacts } from './impacts.js';
+import { bounce, grenade } from './grenades.js';
+import { islandEffects } from './island-effects.js';
+import { mounted } from './kinetics.js';
 import { zone } from './match.js';
 import { gunOf, guns, cameraPose, trace } from './combat.js';
 
@@ -19,11 +27,19 @@ function iconTexture() {
 }
 function supplies(scene) {
   const models = guns.map((g, i) => weapon(i));
-  for (let k = 6; k <= 10; k++) {
+  for (let k = 6; k <= 11; k++) {
     const g = new T.Group(),
       b = new Batch(),
       color = [0xac6d2c, 0x3371a0, 0xed5342, 0x577043, 0xf34c2d][k - 6];
-    if (k === 9) {
+    if (k === 11) {
+      b.ball(0, 0, 0, 0.63, 0.94, 0.63, 0x522470)
+        .cone(0, -0.08, 0, 0.35, 0.34, 0.11, 0xf5b544, 10)
+        .cone(0, 0.29, 0, 0.27, 0.11, 0.15, 0x47e1e6, 10);
+      for (let j = 0; j < 6; j++) {
+        const a = (j * Math.PI) / 3;
+        b.rock(0.32 * Math.sin(a), 0.04, 0.32 * Math.cos(a), 0.14, 0.28, 0.14, 0xb7ffff);
+      }
+    } else if (k === 9) {
       b.ball(0, 0, 0, 0.37, 0.45, 0.37, color)
         .box(0, 0.248, 0, 0.197, 0.167, 0.195, 0x314047)
         .box(0.12, 0.249, 0, 0.31, 0.078, 0.115, 0x22292c);
@@ -40,18 +56,24 @@ function supplies(scene) {
   const items = [];
   const rim = new T.RingGeometry(0.53, 0.59, 22);
   const beams = new T.CylinderGeometry(0.13, 0.35, 22, 10, 1, true);
+  const beaconMat = new T.MeshBasicMaterial({ color: 0xff6a24, transparent: true, opacity: 0.58 });
   const mats = models.map(
     (_, k) =>
       new T.MeshBasicMaterial({
-        color: guns[k]?.color || [0xffc64a, 0x5bcfff, 0xff534a, 0xf2ee7e, 0xff6828][k - 6],
+        color: guns[k]?.color || [0xffc64a, 0x5bcfff, 0xff534a, 0xf2ee7e, 0xff6828, 0xe59eff][k - 6],
         side: T.DoubleSide,
       }),
   );
-  return (state, p, t) => {
+  return (state, p, t, detail) => {
     for (let i = 0; i < Math.max(items.length, state.loot.length); i++) {
       const a = state.loot[i];
       let item = items[i];
-      if (!a || a.gone || (a.k !== 10 && distance(a, p) > (p.chute ? 72 : 38))) {
+      if (
+        !a ||
+        a.gone ||
+        (a.k !== 10 &&
+          distance(a, p) > (state.field.island ? (p.chute || mounted(p) ? 32 : 21) : p.chute ? 72 : 38))
+      ) {
         if (item) item.parent.visible = false;
         continue;
       }
@@ -64,14 +86,18 @@ function supplies(scene) {
         ring.rotation.x = -Math.PI * 0.5;
         parent.add(ring);
         if (a.k === 10) {
-          const beam = new T.Mesh(
-            beams,
-            new T.MeshBasicMaterial({ color: 0xff6a24, transparent: true, opacity: 0.58 }),
-          );
+          const beam = new T.Mesh(beams, beaconMat);
           beam.position.y = 11;
           parent.add(beam);
         }
         item = items[i] = { parent, object, k: a.k };
+      }
+      if (a.k < 6) {
+        const low = distance(a, p) > detail * 0.62;
+        if (low !== item.low) {
+          rangerDetail(item.object, low);
+          item.low = low;
+        }
       }
       item.parent.visible = true;
       item.parent.position.set(a.x, a.y + 0.074, a.z);
@@ -80,20 +106,93 @@ function supplies(scene) {
     }
   };
 }
-export function createView(canvas, sounds) {
-  const scene = new T.Scene(),
+// Render the same 40 Hz arc a released grenade will follow, including
+// rebounds and the final resting point. No markers can show through cover.
+function trajectory(parent) {
+  const guide = node(parent);
+  const gold = new T.MeshBasicMaterial({ color: 0xffed66, depthWrite: false });
+  const dots = new T.InstancedMesh(new T.CircleGeometry(1, 12), gold, 70);
+  const outline = new T.InstancedMesh(
+    dots.geometry,
+    new T.MeshBasicMaterial({ color: 0x263344, depthWrite: false }),
+    70,
+  );
+  outline.frustumCulled = false;
+  outline.renderOrder = 1;
+  dots.renderOrder = 2;
+  outline.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  dots.frustumCulled = false;
+  dots.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const landing = new T.Mesh(
+    new T.RingGeometry(0.54, 0.65, 28),
+    new T.MeshBasicMaterial({
+      color: 0xff8736,
+      side: T.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  landing.rotation.x = -Math.PI * 0.5;
+  const mark = new T.Object3D(),
+    screen = new T.Vector3();
+  guide.add(landing, dots, outline);
+  return (visible, s, p, yaw, pitch, t, camera) => {
+    guide.visible = visible;
+    if (!visible) return;
+    const g = grenade(p, yaw, pitch);
+    dots.count = 0;
+    let x = -999,
+      y = 0;
+    mark.quaternion.copy(camera.quaternion);
+    // Keep an even gap in screen space as the near end approaches the
+    // eye. Discs retain depth testing behind trees and raised cover.
+    const height = innerHeight,
+      focal = height * 0.5 * camera.projectionMatrix.elements[5];
+    for (let i = 1; i <= 70; i++) {
+      bounce(s.field, g, 0.025);
+      screen.set(g.x, g.y, g.z).applyMatrix4(camera.matrixWorldInverse);
+      const depth = -screen.z;
+      if (depth < 0.62) continue;
+      const px = (screen.x * focal) / depth,
+        py = (screen.y * focal) / depth;
+      if (Math.hypot(x - px, y - py) < 10) continue;
+      x = px;
+      y = py;
+      mark.position.set(g.x, g.y, g.z);
+      mark.scale.setScalar(((2.72 + 0.57 * Math.cos(i * 0.37 - t * 9)) * depth) / focal);
+      mark.updateMatrix();
+      dots.setMatrixAt(dots.count, mark.matrix);
+      mark.scale.multiplyScalar(1.43);
+      mark.updateMatrix();
+      outline.setMatrixAt(dots.count++, mark.matrix);
+    }
+    outline.count = dots.count;
+    outline.instanceMatrix.needsUpdate = dots.instanceMatrix.needsUpdate = true;
+    landing.position.set(g.x, g.y + 0.02, g.z);
+    landing.scale.setScalar(1 + 0.12 * Math.sin(t * 7));
+    return Math.round(distance(g, p));
+  };
+}
+export function createView(stage, sounds) {
+  const scene = new T.Group(),
     camera = new T.PerspectiveCamera(62, 1, 0.038, 560);
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: false,
-    powerPreference: 'high-performance',
-    alpha: false,
-  });
-  renderer.autoClear = false;
+  const renderer = stage.renderer;
   const hands = firstPerson();
-  const world = buildWorld(scene),
-    loot = supplies(scene),
+  const preview = trajectory(scene);
+  const loot = supplies(scene),
     glow = iconTexture();
+  const effects = islandEffects(scene, stage.paint, glow);
+  let classic, world;
+  const beacon = node(scene);
+  const aid = new Batch()
+    .round(0, 0, 0, 0.25, 1.14, 0.2, 0x64ffe1)
+    .round(0, 0, 0, 1.09, 0.25, 0.2, 0x64ffe1)
+    .mount(beacon, unlit);
+  const dial = new T.Mesh(
+    new T.RingGeometry(1.02, 1.12, 28),
+    new T.MeshBasicMaterial({ color: 0x72ffce, side: T.DoubleSide }),
+  );
+  dial.rotation.x = -Math.PI * 0.5;
+  beacon.add(dial);
   const heroes = Array.from({ length: 12 }, (_, i) => ranger(scene, i));
   const shadows = heroes.map(() => {
     const m = new T.Mesh(
@@ -115,54 +214,26 @@ export function createView(canvas, sounds) {
       .ball(0, 0, 0, 0.37, 0.37, 0.37, 0x344c3a)
       .box(0, 0.188, 0, 0.236, 0.13, 0.137, 0xff4116)
       .mount(scene);
+    const warning = new T.Sprite(
+      new T.SpriteMaterial({
+        map: glow,
+        transparent: true,
+        opacity: 0.88,
+        color: 0xff512d,
+        depthWrite: false,
+      }),
+    );
+    p.add(warning);
     ordnance.push(p);
   }
-  const particles = [],
-    flash = new T.SpriteMaterial({
-      map: glow,
-      color: 0xffba39,
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    });
-  const particleMat = new T.MeshBasicMaterial({ color: 0xffc93c });
-  const sparkGeo = new T.BoxGeometry(0.059, 0.063, 0.17);
-  function burst(x, y, z, big = false, cyan = false) {
-    const f = new T.Sprite(flash.clone());
-    if (cyan) f.material.color.set(0x43f9ff);
-    f.position.set(x, y, z);
-    scene.add(f);
-    particles.push({ obj: f, size: big ? 13 : 1.75, life: big ? 0.51 : 0.11, time: 0 });
-    for (let j = 0; j < (big ? 25 : 4); j++) {
-      const obj = new T.Mesh(sparkGeo, particleMat);
-      obj.position.set(x, y, z);
-      if (big) obj.scale.setScalar(2.2);
-      const vel = v(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).multiplyScalar(
-        big ? 15 : 5,
-      );
-      scene.add(obj);
-      obj.lookAt(obj.position.clone().add(vel));
-      particles.push({ obj, vel, time: 0, life: big ? 0.65 : 0.24 });
-    }
-  }
-  const traceMat = new T.MeshBasicMaterial({ color: 0xffee8c, transparent: true, opacity: 0.89 }),
-    lineGeo = new T.BoxGeometry(1, 1, 1);
-  function tracer(start, end) {
-    const obj = new T.Mesh(lineGeo, traceMat);
-    const length = end.distanceTo(start);
-    obj.position.copy(start).lerp(end, 0.5);
-    obj.scale.set(0.026, 0.029, length);
-    obj.lookAt(end);
-    scene.add(obj);
-    particles.push({ obj, time: 0, life: 0.076 });
-  }
+  const shots = impacts(scene, glow);
+  const soundField = direction(sounds),
+    feedback = triggerFeedback();
+  const { burst, tracer } = shots;
   let aim = 0,
-    step = 0,
+    fov = 62,
     oldId = '',
     size = '',
-    quality = 1,
-    count = 0,
-    elapsed = 0,
     role = -1;
   const screen = v(0, 0, 0);
   const project = (x, y, z) => {
@@ -174,6 +245,10 @@ export function createView(canvas, sounds) {
     if (oldId !== s.seed) {
       oldId = s.seed;
       aim = 0;
+      fov = 62;
+      soundField.reset();
+      effects.reset();
+      shots.reset();
       for (const a of s.players) {
         a.renderShots = a.shots;
         a.visualKick = 0;
@@ -183,21 +258,32 @@ export function createView(canvas, sounds) {
       aim = 0;
       role = p.index;
     }
-    aim += ((ads ? 1 : 0) - aim) * (1 - Math.exp(-dt * 23));
+    aim += ((ads && !p.cut ? 1 : 0) - aim) * (1 - Math.exp(-dt * 23));
     const g = gunOf(p);
-    const desired = clamp(62 + (p.fast ? 5 : p.chute ? 8 : 0), 57, 72);
-    camera.fov = desired / (1 + (g.zoom - 1) * aim);
-    const first = fps && !p.chute;
-    const pose = cameraPose(p, yaw, pitch, first ? 1 : aim);
+    const riding = mounted(p),
+      { ground } = s.field;
+    const island = s.field.island;
+    if (!island && !classic) {
+      classic = new T.Scene();
+      world = buildWorld(classic);
+    }
+    const base = island ? stage.scene : classic;
+    if (scene.parent !== base) base.add(scene);
+    const desired = clamp(
+      62 + (p.dash ? 15 : p.slide ? 9 : riding || p.chute || p.glide ? 8 : p.fast ? 5 : 0),
+      57,
+      77,
+    );
+    fov += (desired - fov) * (1 - Math.exp(-dt * 12.7));
+    camera.fov = fov / (1 + (riding ? 0.33 : g.zoom - 1) * aim);
+    const first = fps && !p.chute && !riding;
+    const pose = cameraPose(p, yaw, pitch, first ? 1 : aim, s.field);
     camera.position.set(pose.x, pose.y, pose.z);
-    camera.rotation.set(pitch, -yaw, 0, 'YXZ');
+    camera.rotation.set(pitch, -yaw, riding ? p.bank * 0.117 : 0, 'YXZ');
     const w = innerWidth,
       h = innerHeight;
-    const scale =
-      fidelity === 1
-        ? Math.min(1.5, Math.sqrt(3200000 / (w * h)))
-        : Math.min(devicePixelRatio, 1.65, Math.sqrt(1640000 / (w * h))) *
-          (fidelity === 2 ? 0.62 : quality);
+    const quality = fidelity === 0 ? stage.detail(dt) : 1;
+    const scale = pixelScale(fidelity, quality, w, h, devicePixelRatio);
     const key = w + '-' + h + '-' + scale;
     if (size !== key) {
       size = key;
@@ -207,9 +293,24 @@ export function createView(canvas, sounds) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const ring = zone(s);
-    world(camera, ring, now);
-    loot(s, p, now);
-    const airborne = p.chute;
+    effects.root.visible = !!island;
+    const low = fidelity === 2 || (fidelity === 0 && quality < 0.85);
+    if (island) {
+      const night = effects.begin(s, p, now, dt, ring);
+      stage.update(p, camera, now, night, low);
+    } else world(camera, ring, now);
+    const detail = (low ? 16 : 27) * Math.max(1, 62 / camera.fov);
+    loot(s, p, now, detail);
+    const lost = fallen(s, p);
+    beacon.visible = !!lost;
+    if (lost) {
+      beacon.position.set(lost.x, lost.y + 0.13, lost.z);
+      // Float above the rescuer's helmet even in a narrow shoulder view.
+      aid.position.y = 2.86 + Math.sin(now * 3) * 0.15;
+      aid.scale.setScalar(clamp(distance(p, lost) * 0.046, 0.66, 1.4));
+      aid.rotation.y = -yaw;
+      dial.scale.setScalar(1 + Math.sin(now * 5) * 0.11);
+    }
     for (let j = 0; j < heroes.length; j++) {
       const actor = heroes[j],
         a = s.players[j],
@@ -219,14 +320,32 @@ export function createView(canvas, sounds) {
         continue;
       }
       const current = a === p,
-        shot = a.renderShots !== a.shots;
+        shot = a.renderShots !== undefined && a.renderShots !== a.shots;
+      if (a.renderShots === undefined) a.renderShots = a.shots;
       if (shot) {
         a.reportAt = s.time;
-        a.visualKick = 1;
         a.renderShots = a.shots;
       }
-      a.visualKick = Math.max(0, (a.visualKick || 0) - dt * 6.2);
-      actor.update(a, dt, now, a.visualKick, current && (aim > 0.49 || pose.near < 2.72));
+      const fired = current ? feedback(a, now, ui.pressed, shot) : shot;
+      a.visualKick = fired ? 1 : (a.visualKick || 0) * Math.exp(-dt * 19);
+      actor.update(
+        a,
+        dt,
+        now,
+        a.visualKick,
+        current && !mounted(a) && (aim > 0.49 || pose.near < 2.72),
+        !current && distance(a, p) > detail,
+      );
+      if (island) effects.motion(a, dt, now);
+      soundField.hear(a, p, s.field, yaw, fired, now, dt);
+      if (mounted(a)) {
+        shadow.visible = false;
+        const origin = effects.ride(a, actor.root, ground(a.x, a.z), now, dt);
+        if (shot && a.lastImpact) {
+          effects.cast(origin, a.lastImpact, a.mount, now);
+        }
+        continue;
+      }
       const gy = ground(a.x, a.z);
       const top = a.grounded ? a.y : gy;
       shadow.position.set(a.x + 0.18, top + 0.07, a.z + 0.11);
@@ -236,29 +355,31 @@ export function createView(canvas, sounds) {
         0,
       );
       shadow.visible = true;
-      if (shot) {
-        const id = a.bag[a.slot].id,
-          range = distance(p, a);
-        sounds.shot(
-          id,
-          current ? 1 : 0.56 / (1 + range * 0.055),
-          Math.sin(Math.atan2(a.x - p.x, p.z - a.z) - yaw),
-        );
+      if (shot || fired) {
+        const id = a.bag[a.slot].id;
         const origin = actor.tip();
-        if (current && (aim > 0.45 || first))
+        // The hands layer has a camera-space muzzle flash. World sparks
+        // spawned at eye level would fill the sight when aiming near cover.
+        const close = current && (first || aim > 0.3 || pose.near < 2.72);
+        if (close)
           origin
             .copy(camera.position)
             .addScaledVector(pose.d, 0.72)
             .add(v(0.19 * Math.cos(yaw), -0.17, 0.19 * Math.sin(yaw)));
-        burst(origin.x, origin.y, origin.z);
-        let hit = a.lastImpact;
-        if (!hit) {
-          const cam = cameraPose(a, a.yaw, a.pitch, a.aim || (current && first) ? 1 : 0);
-          hit = trace(s.players, a, cam, cam.d, 126);
+        if (fired) {
+          if (!close) burst(origin.x, origin.y, origin.z);
+          if (current) ui.fired(g);
         }
-        tracer(origin, v(hit.x, hit.y, hit.z));
-        if (hit.len < 116) burst(hit.x, hit.y, hit.z);
-        if (current) ui.fired(g);
+        if (shot) {
+          let hit = a.lastImpact;
+          if (!hit) {
+            const cam = cameraPose(a, a.yaw, a.pitch, a.aim || (current && first) ? 1 : 0, s.field);
+            hit = trace(s.players, a, cam, cam.d, 126, s);
+          }
+          tracer(origin, v(hit.x, hit.y, hit.z), a, close);
+          if (hit.len < 116 && hit.len < guns[id].range * 1.6 - 0.02)
+            burst(hit.x, hit.y, hit.z, false, hit.target?.armor > 0);
+        }
       }
       if (current && a.reload > 0 && !a.reloading) sounds.reload();
       a.reloading = a.reload > 0;
@@ -269,49 +390,28 @@ export function createView(canvas, sounds) {
       if (b) {
         g.position.set(b.x, b.y, b.z);
         g.rotation.x = now * 7;
+        g.children[0].scale.setScalar(1.38 + 0.48 * Math.sin(b.fuse * 23));
       }
     }
-    if (!airborne && p.move && p.grounded) {
-      step += dt;
-      if (step > (p.fast ? 0.26 : 0.36)) {
-        sounds.step();
-        step = 0;
-      }
-    }
-    for (let j = particles.length - 1; j >= 0; j--) {
-      const f = particles[j];
-      f.time += dt;
-      if (f.time > f.life) {
-        scene.remove(f.obj);
-        if (f.size) f.obj.material.dispose();
-        particles.splice(j, 1);
-        continue;
-      }
-      if (f.size) {
-        f.obj.scale.setScalar(f.size * (1 - f.time / f.life));
-        f.obj.material.opacity = 1 - f.time / f.life;
-      }
-      if (f.vel) {
-        f.obj.position.addScaledVector(f.vel, dt);
-        f.vel.y -= 18 * dt;
-      }
-    }
-    const hover = trace(s.players, p, pose, pose.d, g.range * 1.6);
+    ui.throwRange = preview(ui.aimingFrag, s, p, yaw, pitch, now, camera);
+    shots.draw(dt, camera.position);
+    if (island) effects.end(now);
+    const hover = trace(s.players, p, pose, pose.d, riding ? 88 : g.range * 1.6, s);
     const locked = hover.target && hover.target.hp > 0;
     renderer.clear();
-    renderer.render(scene, camera);
-    if ((first || aim > 0.53) && !(aim > 0.76 && g.zoom >= 2.8) && p.hp > 0)
-      hands(renderer, p, w / h, aim, now);
-    ui.paint(s, p, now, ring, project, !!locked, aim);
-    if (count++ > 8) {
-      if (elapsed > 0.43) quality = Math.max(0.56, quality - 0.14);
-      else if (elapsed < 0.19) quality = Math.min(1, quality + 0.05);
-      count = 0;
-      elapsed = 0;
-    }
-    elapsed += dt;
+    renderer.render(base, camera);
+    if (!riding && (first || aim > 0.53) && !(aim > 0.76 && g.zoom >= 2.8) && p.hp > 0)
+      hands(renderer, p, w / h, aim, now, ui.aimingFrag);
+    ui.paint(s, p, now, ring, project, !!locked, aim, hover.cover);
   }
-  return { draw, burst, renderer };
+  function exit() {
+    scene.removeFromParent();
+    effects.reset();
+    size = oldId = '';
+    role = -1;
+    shots.reset();
+  }
+  return { draw, burst, renderer, exit, effects, cues: soundField.cues };
 }
 
 // A separate near plane lets the weapon animate without clipping through cover.
@@ -332,7 +432,60 @@ function firstPerson() {
     held,
     flash;
   const flame = iconTexture();
-  return (renderer, p, aspect, aim, t) => {
+  const strike = node(scene);
+  const blade = thorn(strike, true);
+  blade.visible = true;
+  strike.scale.setScalar(0.78);
+  const glove = new Batch();
+  glove.round(0.146, -0.19, 0.03, 0.19, 0.41, 0.19, 0x19555b, 0, 0, 0.68);
+  glove.round(0.035, -0.03, 0.005, 0.146, 0.15, 0.235, 0x683f2b);
+  glove.mount(strike);
+  const grip = node(scene);
+  const grenade = new Batch();
+  grenade.round(0.052, -0.267, 0.106, 0.195, 0.34, 0.19, 0x19555b, -0.33);
+  grenade.round(0.017, -0.119, 0.046, 0.169, 0.158, 0.171, 0x623923);
+  grenade.ball(0, 0, 0, 0.207, 0.245, 0.21, 0x354e45);
+  for (const height of [-0.045, 0.019, 0.08])
+    grenade.cone(
+      0,
+      height,
+      0,
+      height > 0.05 ? 0.092 : 0.111,
+      height > 0.05 ? 0.076 : 0.11,
+      0.026,
+      0x678050,
+      10,
+    );
+  grenade.cone(0, 0.122, 0, 0.053, 0.054, 0.058, 0x41434a, 8);
+  grenade.round(0.024, 0.158, 0, 0.15, 0.033, 0.065, 0xffac40);
+  grenade.round(0.121, 0.064, 0.013, 0.028, 0.202, 0.064, 0xe0722c, 0, 0, 0.26);
+  for (let j = 0; j < 3; j++)
+    grenade.round(-0.029, -0.076 + 0.037 * j, 0.083, 0.154, 0.038, 0.071, 0x7d4930, 0, -0.17);
+  grenade.mount(grip);
+  const pin = new T.Mesh(
+    new T.TorusGeometry(0.045, 0.007, 5, 16),
+    new T.MeshLambertMaterial({ color: 0xf7de8e }),
+  );
+  pin.position.set(-0.073, 0.122, 0);
+  grip.add(pin);
+  return (renderer, p, aspect, aim, t, throwing) => {
+    hand.visible = !throwing && !p.cut;
+    strike.visible = !!p.cut;
+    if (p.cut) {
+      const phase = swing(p.cut);
+      const moving = 1 - Math.abs(phase);
+      strike.position.set(
+        (0.198 - phase * 0.26) * clamp(aspect, 0.6, 1),
+        -0.248 + moving * 0.085,
+        -0.52 - 0.07 * moving,
+      );
+      strike.rotation.set(0.447 - 0.44 * phase, phase * 1.31 + 0.318, -0.92, 'YXZ');
+    }
+    grip.visible = throwing;
+    if (throwing) {
+      grip.position.set(0.248 * clamp(aspect, 0.54, 1), -0.172 + 0.007 * Math.sin(t * 5), -0.638);
+      grip.rotation.set(0.16, 0.29, -0.16 + 0.03 * Math.sin(t * 3));
+    }
     const id = p.bag[p.slot].id,
       g = guns[id];
     if (id !== last) {
@@ -361,12 +514,13 @@ function firstPerson() {
       -0.452 + p.visualKick * 0.055 - reload * 0.055,
     );
     hand.rotation.set(
-      0.07 * hip + p.visualKick * 0.071 + 0.35 * reload + aim * (id === 1 ? 0.029 : 0.011),
+      0.07 * hip + p.visualKick * (0.071 - aim * 0.032) + 0.35 * reload + aim * (id === 1 ? 0.029 : 0.011),
       0.137 * hip,
       -0.065 * hip - 0.84 * reload,
     );
     flash.position.set(0, 0.026, held.userData.tip);
-    flash.scale.setScalar(0.81 * p.visualKick);
+    flash.scale.setScalar((0.58 - aim * 0.34) * p.visualKick ** 1.5);
+    flash.visible = p.visualKick > 0.14;
     renderer.clearDepth();
     renderer.render(scene, camera);
   };

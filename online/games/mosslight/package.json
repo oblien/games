@@ -17,8 +17,14 @@
     "test:online": "node test/online.mjs",
     "creator": "node ../../creator.mjs",
     "build:wifi": "node build.mjs && node wifi/build.mjs",
+    "test:arena-hunt": "npm run build:solo && node test/arena-hunt.mjs",
+    "test:arena-room": "node test/arena-room.mjs",
     "test:royale-room": "node test/royale-room.mjs",
-    "test:royale-solo": "npm run build:solo && node test/royale-solo.mjs"
+    "test:royale-solo": "npm run build:solo && node test/royale-solo.mjs",
+    "test:arena-layout": "node test/arena-layout.mjs",
+    "test:arena-aim": "npm run build:wifi && node test/arena-aim.mjs",
+    "test:arena-rescue": "npm run build:wifi && node test/arena-rescue.mjs",
+    "test:arena-stress": "node test/arena-stress.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

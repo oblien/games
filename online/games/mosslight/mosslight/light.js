@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { span, shearX, shearZ } from './sun-shade.js';
 import { terrain, random, clamp } from './island.js';
 
 export function lighting() {
@@ -42,10 +43,13 @@ export function lighting() {
     lamps: { value: new T.Vector4() },
     breathGlow: { value: new T.Vector4() },
     breathColor: { value: new T.Vector3() },
+    clearView: { value: 0 },
+    viewport: { value: new T.Vector2(1, 1) },
     aurora: { value: 0 },
     time: { value: 0 },
     pixelScale: { value: 700 },
     shadow: { value: shadows },
+    sunDepth: { value: null },
     noiseMap: { value: noise },
     lightAll: { value: 0 },
     night: { value: 0 },
@@ -56,8 +60,9 @@ export function lighting() {
    varying vec3 colorInk;
    varying float depth;
    uniform sampler2D noiseMap;
-   uniform sampler2D shadow;
-   uniform float pixelScale;
+   uniform sampler2D shadow,sunDepth;
+   uniform float pixelScale, clearView;
+   uniform vec2 viewport;
    uniform float time;
    uniform float lightAll;
    uniform float night;uniform float dusk;
@@ -83,7 +88,9 @@ export function lighting() {
      #endif
      #ifdef GRASS
        float wind=sin(world.z*.75+world.x*.33+time*1.52)*.09;
-       world.x+=wind*step(.42,colorInk.g);
+       float gust=sin(world.z*.31-time*1.95)+.56*sin(world.x*.61+time*2.87);
+       world.x+=(wind+.059*gust)*step(.42,colorInk.g);
+       world.z+=wind*.43;
      #endif
      vec4 mv=viewMatrix*vec4(world,1.);
      depth=-mv.z;
@@ -96,15 +103,26 @@ export function lighting() {
   const air = `
    vec3 sunDirection(){ return normalize(mix(vec3(-.53,.39,-.91),vec3(.82,.19,-.53),dusk)); }
    float n(vec2 p){return texture2D(noiseMap,p/512.).r;}
+   float sunlight(vec2 p){
+     vec2 q=p*.086+vec2(time*.061,time*.019);
+     float occlusion=n(q)*.65+n(q*2.13)*.35;
+     return smoothstep(.34,.675,occlusion);
+   }
    float lightAt(vec2 xz){
      return texture2D(shadow,xz/432.+.5).r;
+   }
+   float castShade(){
+     if(depth>82.||dot(world.xz,world.xz)>3700.||night>.98)return 0.;
+     vec2 uv=(world.xz+world.y*vec2(${shearX},${shearZ}))/${span}.+.5;
+     float height=texture2D(sunDepth,uv).r*25.5-1.;
+     return smoothstep(.16,.67,height-world.y)*(1.-smoothstep(54.,82.,depth))*(1.-night);
    }
    vec3 grade(vec3 col){
      vec3 dir=normalize(world-cameraPosition);
      float sunDot=max(0.,dot(dir,sunDirection()));
      float rim=pow(sunDot,9.);
-     float air=1.-exp(-.0068*max(depth-6.,0.)-.000041*depth*depth);
-     vec3 haze=mix(vec3(.71,.889,.94),vec3(1.,.89,.696),rim);
+     float air=1.-exp(-.0049*max(depth-7.,0.)-.000049*depth*depth);
+     vec3 haze=mix(vec3(.58,.805,.917),vec3(1.,.875,.664),rim);
      float facing=pow(max(0.,dot(dir,normalize(vec3(.82,.19,-.53)))),5.);
      haze=mix(haze,mix(vec3(.81,.645,.735),vec3(1.,.615,.343),facing),dusk);
      col=mix(col,col*vec3(1.13,.91,.77)+vec3(.037,.009,.06),dusk);
@@ -134,7 +152,9 @@ export function lighting() {
        vec3 offset=world-breathGlow.xyz;
        result+=breathColor*breathGlow.w*max(0.,1.-dot(offset,offset)*.006);
      }
-     return result+grain*.015;
+     // A gentle contrast curve keeps warm highlights on the sunny side.
+     result+=.136*result*(1.-result)*(2.*result-1.);
+     return result+grain*.012;
    }
  `;
   function material(defines = {}) {
@@ -152,10 +172,25 @@ export function lighting() {
     #endif
     void main(){
       vec3 c=colorInk;
+      #if defined(LEAF) || defined(TREE)
+      // Trees may overlap the follow camera, especially during takeoff.
+      // Dither just the foreground canopy before it hides the rider.
+      if(depth<clearView){
+        vec2 screen=(gl_FragCoord.xy-viewport*vec2(.5,.455))/viewport.y;
+        screen.x*=.88;
+        float center=1.-smoothstep(.055,.242,dot(screen,screen));
+        float cutoff=mix(min(1.75,clearView),clearView,center);
+        if(depth<cutoff){
+          float opacity=smoothstep(cutoff-1.33,cutoff,depth);
+          if(opacity<.01 || fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)))>opacity)discard;
+        }
+      }
+      #endif
       #ifdef LEAF
         vec2 p=gl_PointCoord-.5;
         if(dot(p,p)>.24 || abs(p.x+p.y)>.54)discard;
-        c*=1.08-p.y*.22;
+        c*=1.056-p.y*.27;
+        c+=vec3(.106,.068,.011)*max(0.,dot(p,vec2(-.83,-.93)));
         if(depth<1.)discard;
       #else
         vec3 norm=normalize(cross(dFdx(world),dFdy(world)));
@@ -189,19 +224,41 @@ export function lighting() {
         #endif
         #ifdef LAND
           float detail=n(world.xz*1.9)*.055+n(world.xz*12.)*.038+n(world.xz*.31)*.055;
-          c*=(.92+lit*.23)+(detail-.07);
+          float tufts=n(world.xz*4.5+vec2(time*.24,0.))-.5;
+          float cloud=sunlight(world.xz);
+          c*=(.89+lit*.27)+(detail-.07);
+          c*=mix(vec3(.861,.943,1.),vec3(1.104,1.049,.996),cloud);
+          c+=vec3(.083,.074,.032)*tufts*(1.-smoothstep(8.,24.,depth));
+          c+=vec3(.12,.066,.028)*max(0.,1.-norm.y);
           c=mix(c,vec3(.15,.55,.49),1.-smoothstep(-2.2,-.01,world.y));
         #endif
         #ifdef OBJECT
-          c*=mix(vec3(.80,.85,.98),vec3(1.12,1.08,.98),lit);
+          float edge=1.-abs(dot(norm,normalize(cameraPosition-world)));
+          float coat=smoothstep(.35,.91,edge);
+          c*=mix(vec3(.746,.831,.958),vec3(1.18,1.101,.997),lit);
+          c+=vec3(.108,.083,.061)*coat*(.53+.66*lit);
+          c+=vec3(.039,.038,.057)*max(norm.y,0.);
+          #ifdef TREE
+            c*=mix(vec3(.85,.93,1.),vec3(1.06,1.04,1.04),sunlight(world.xz));
+            c+=vec3(.047,.036,.012)*n(world.xz*3.+world.yy);
+          #endif
         #endif
       #endif
       #if defined(LAND) || defined(GRASS) || defined(COUNTY)
         float sunlit=lightAt(world.xz);
-        c=mix(c*vec3(.35,.52,.73)+vec3(.016,.038,.09),c,sunlit);
+        float leafLight=n(world.xz*1.56+vec2(time*.24,0.));
+        float lace=(1.-sunlit)*sunlit;
+        sunlit=clamp(sunlit+(leafLight-.5)*lace*.93,0.,1.);
+        c=mix(c*vec3(.31,.487,.721)+vec3(.012,.036,.09),c,sunlit);
       #endif
       #ifdef OBJECT
         if(depth<.85)discard;
+      #endif
+      #if defined(OBJECT) || defined(LAND) || defined(GRASS) || defined(LEAF)
+        c*=vec3(1.)-vec3(.29,.215,.106)*castShade();
+      #endif
+      #ifdef LAMP
+        c*=mix(vec3(1.,.97,.83),vec3(1.48,1.24,.94),night);
       #endif
       gl_FragColor=vec4(grade(c),1.);
     }`,
@@ -219,12 +276,14 @@ export function lighting() {
    void main(){
      vec3 d=normalize(world-cameraPosition);
      float s=max(0.,dot(d,sunDirection()));
-     vec3 col=mix(vec3(.82,.949,1.),vec3(.13,.617,.87),smoothstep(.01,.58,d.y));
+     vec3 col=mix(vec3(.866,.971,.99),vec3(.078,.566,.852),smoothstep(-.046,.56,d.y));
      col=mix(col,vec3(.08,.38,.76),smoothstep(.54,1.,d.y));
      vec2 q=d.xz/max(.06,d.y)*2.65+vec2(time*.013,0.);
      float f=n(q)*.55+n(q*2.7)*.29+n(q*6.8)*.115+n(q*15.3)*.045;
-     vec3 clouds=mix(vec3(.85,.913,.985),vec3(1.,.996,.935),smoothstep(.5,.685,f));
-     col=mix(col,clouds,smoothstep(.525,.603,f)*smoothstep(.028,.22,d.y));
+     float billow=n(q+vec2(.078,.126))*.61+n(q*2.7+vec2(.27,.342))*.39;
+     vec3 clouds=mix(vec3(.671,.788,.928),vec3(1.,.98,.914),smoothstep(.42,.64,billow));
+     clouds+=vec3(.248,.156,.085)*smoothstep(.037,.193,f-billow);
+     col=mix(col,clouds,smoothstep(.485,.596,f)*smoothstep(.028,.22,d.y));
      col+=vec3(.33,.209,.067)*pow(s,6.)+vec3(.36,.31,.16)*pow(s,90.)+smoothstep(.9982,.9988,s);
      float sunset=max(dot(d,normalize(vec3(.82,.19,-.53))),0.);
      vec3 rose=mix(vec3(1.,.77,.62),vec3(.42,.56,.76),smoothstep(.03,.62,d.y));
@@ -275,12 +334,27 @@ export function lighting() {
      vec3 deep=mix(vec3(.028,.29,.47),vec3(.035,.67,.734),smoothstep(-4.,-1.6,bed));
      vec3 col=mix(deep,vec3(.49,.936,.78),shallow*.88);
      col+=vec3(.08,.14,.12)*(ripple-.35);
-     float wave=sin(p.x*3.+sin(p.y*4.)-time*2.1)*.063;
+     vec3 viewDir=normalize(cameraPosition-world);
+     vec2 w=vec2(sin(p.x*2.73+p.y*.92-time*1.39),cos(p.y*3.1-p.x*.71+time*1.16));
+     float wave=(w.x*.68+w.y*.32)*.073;
+     float fresnel=pow(1.-clamp(abs(viewDir.y),0.,1.),3.);
+     float shade=lightAt(p+w*.073)*(1.-.49*castShade());
+     vec3 normal=normalize(vec3(w.x*.047+ripple*.123-.054,1.,w.y*.068+ripple*.196-.087));
+     float sheen=max(dot(reflect(-viewDir,normal),sunDirection()),0.);
+     vec3 horizon=mix(vec3(.22,.764,.914),vec3(.862,.982,1.),fresnel);
+     col=mix(col,horizon,.41*fresnel);
+     col*=mix(vec3(.34,.62,.759),vec3(1.),shade);
+     float lace=(.5+.5*cos((bed+wave)*24.+time*2.+ripple*4.4))*shallow;
+     col+=vec3(.083,.073,.095)*smoothstep(.38,.9,lace);
+     col+=vec3(1.,.932,.7)*pow(sheen,136.)*.86;
      float foam=smoothstep(-.23,-.04,bed+wave+.21*(ripple-.54));
      float sunlit=pow(max(0.,dot(normalize(world-cameraPosition),normalize(vec3(-.52,-.18,-.9)))),9.);
      float glint=smoothstep(.81-sunlit*.17,.895-sunlit*.145,ripple);
      col=mix(col,vec3(.91,1.,.953),clamp(foam+glint,0.,1.));
-     col+=vec3(.29,.21,.067)*sunlit;
+     col+=vec3(.238,.16,.054)*sunlit*shade;
+     // Streaks of lit spray along the sand and beneath the bridge.
+     float band=1.-smoothstep(.035,.136,abs(bed+.47+wave*1.65+.35*(ripple-.57)));
+     col=mix(col,vec3(.841,1.,.979),band*.67*smoothstep(.29,.72,ripple));
      gl_FragColor=vec4(grade(col),1.);
    }`,
   });
@@ -293,7 +367,9 @@ export function lighting() {
     county: material({ COUNTY: 1 }),
     leaf: material({ LEAF: 1 }),
     solid: material({ OBJECT: 1 }),
+    grove: material({ OBJECT: 1, TREE: 1 }),
     grass: material({ GRASS: 1 }),
     flat: material({ GLOW: 1 }),
+    lantern: material({ GLOW: 1, LAMP: 1 }),
   };
 }

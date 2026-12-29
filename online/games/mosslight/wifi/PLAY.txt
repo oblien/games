@@ -1,7 +1,7 @@
-MOSSLIGHT    /    ISLAND + BATTLE ROYALE
+MOSSLIGHT    /    ISLAND ARENA + DRAGON HUNT
 Local multiplayer for up to eight people on one trusted Wi-Fi network
 
-Only the host needs Node.js 22 or newer. Unzip the folder and start
+Only the host needs Node.js 22.15 or newer. Unzip the folder and start
 Play.cmd on Windows or Play.command on macOS. You can also open a
 terminal in the folder and run the following command.
 
@@ -16,13 +16,15 @@ connections if prompted. No internet account or package install is needed.
    Use Room at the top to find the link again.
 2. Collect shards, build, ride dragons or take a friend for a drive.
    Hold Shift or push the touch stick fully to sprint. Space jumps.
-   Hold it to glide. F opens the wings. E uses the highlighted action.
+   Hold it to glide. Q slides during a sprint. F opens the wings.
+   E uses the highlighted action.
    Press M or tap the map beside your shard count for fast travel.
-3. For Battle Royale, visit the striped meadow balloon or select
-   Verdant Isle in the journal. Guests can ask the host to take
-   everyone to the arena. Choose Free-for-all or Duos. Duos pairs
-   friends by join order, so the first guest pairs with the host.
-   Use Fill to 12 for bots or Friends only to play without bots.
+3. Select Start Arena on the island, press P while on foot or walk
+   to the striped balloon. Guests can ask the host to take everyone.
+   Island Arena uses your current island. The original Verdant Isle
+   is available too. Choose Free-for-all or Duos. The first guest
+   pairs with the host. Fill to 12 adds bots. Friends only requires
+   two people, or three in Duos. Dragon Hunt teams everyone up.
 4. The host can start a rematch or return the group to the island
    from the battle room. In a solo match, press P or tap the menu,
    then choose Back to island. Press Ctrl+C in the terminal when done.
@@ -32,15 +34,45 @@ there is space. Do not expose the port to the public internet. If your
 computer uses a VPN or has several interfaces, use its Wi-Fi IP in
 place of the host in the link. Room data lives in memory. Keep the
 host tab active. The next guest takes over if the host leaves. Leaving
-a room restores your separate solo world. Each match resets combat gear.
+a room restores your separate solo world and keeps any dragon bonds
+you earned. Each match resets combat gear. Everyone should load the
+same game version before joining.
 
-Battle Royale controls
+Dragon Hunt
+Fight Cinder, Skadi and Veyra in four minutes. Choose Relaxed for a
+first run. Tap Track or press Y, hold Fire or F and move out of the
+bright circles. After taking down Cinder, press T to ride and use
+fire against Skadi. Frost counters storm. Storm counters fire.
+A defeated hunter returns when the team defeats a dragon.
+In the meadow, choose a bonded dragon in the journal to summon it.
+
+Match controls
 WASD moves and Shift runs or dives. Mouse turns, left click fires
 and right click aims. Press V for first-person or shoulder view.
 Use 1 and 2 to swap weapons, R to reload and E to pick up items.
-Space jumps, C crouches, G throws a grenade and H uses first aid.
+Space jumps. C crouches or slides in a sprint. Hold G to aim and
+release to throw a grenade. H uses first aid. Tab shows the scores.
 M opens the tactical map. Click it to ping. P opens the match menu.
 The arrows, F and Q also support keyboard look, firing and aiming.
+
+On the main island, hold Space to climb a low wall or glide. Press
+Z to strike with the thorn blade, B to build a temporary wall and
+X to launch a spring. In Island Arena, find a purple egg or earn
+two KOs to unlock a dragon for the round. Press 3 to choose a dragon
+and T to ride or land. Fire to attack. Space dashes, hold it to fly
+higher and press C to dive. Defeat a wild dragon or deal at least
+a quarter of its damage before it falls to keep its bond.
+
+Choose Bot duo on Island Arena for a practice match with Brook.
+Tap the map, middle-click or press N to give your partner a waypoint.
+
+Win either battle royale to unlock a golden crown on your island
+hat. Open the journal to wear it or take it off. Your own browser
+remembers the unlock, including wins in a room with friends.
+
+In Island Arena Duos you have 20 seconds to reach your partner's
+green beacon. Press E or tap Rescue teammate and stay nearby for
+2.2 seconds. Taking damage interrupts the rescue.
 
 On a phone, drag the stick and swipe the view. The bullet button
 fires and also lets you track by dragging. Tap the sight to zoom.

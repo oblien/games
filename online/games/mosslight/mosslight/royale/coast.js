@@ -439,6 +439,14 @@ export function buildWorld(scene) {
   city.mount(scene);
   for (const b of batches.values()) b.mount(scene);
   flora(scene);
+  const storm = stormWall(scene);
+  return (cam, ring, t) => {
+    dome.position.copy(cam.position);
+    for (const r of rotors) r.rotation.z = t * 0.5;
+    storm(ring, t);
+  };
+}
+export function stormWall(scene) {
   const curtain = new T.Mesh(
     new T.CylinderGeometry(1, 1, 66, 128, 1, true),
     new T.ShaderMaterial({
@@ -456,9 +464,9 @@ export function buildWorld(scene) {
   );
   curtain.renderOrder = 3;
   scene.add(curtain);
-  return (cam, ring, t) => {
-    dome.position.copy(cam.position);
-    for (const r of rotors) r.rotation.z = t * 0.5;
+  return (ring, t) => {
+    curtain.visible = !!ring;
+    if (!ring) return;
     curtain.position.set(ring.x, 22, ring.z);
     curtain.scale.set(Math.max(0.1, ring.r), 1, Math.max(0.1, ring.r));
     curtain.material.uniforms.time.value = t;

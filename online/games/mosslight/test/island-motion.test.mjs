@@ -188,3 +188,52 @@ test('Steep banks slow the climb while the player stays planted in both directio
   }
   assert.ok(uphill.runSpeed > 5 && uphill.runSpeed < 7.6 && downhill.runSpeed > 7.6);
 });
+
+test('Slides need sprint momentum, keep direction, and cannot repeat on a held key', () => {
+  const finishes = [];
+  for (const fps of [15, 30, 60, 120]) {
+    const p = spawn(),
+      data = empty(),
+      dt = 1 / fps;
+    step(p, 0, 1, dt, false, false, data, 0, true, true);
+    assert.equal(p.sliding, false);
+    run(p, fps / 3 - 1, 0, 1, { sprint: true, dt });
+    const start = p.z;
+    for (let i = 0; i < fps; i++) {
+      step(p, 0, i === 0 ? -1 : 1, dt, false, false, data, 0, true, true);
+      if (i < fps / 2) assert.equal(p.sliding, true);
+      if (i > fps * 0.7) assert.equal(p.sliding, false);
+      assert.ok(p.z > start);
+    }
+    finishes.push(p.z);
+    for (let i = 0; i < fps / 2; i++) step(p, 0, 1, dt, false, false, data, 0, true, true);
+    assert.equal(p.sliding, false);
+    assert.ok(validPose(p));
+  }
+  assert.ok(Math.max(...finishes) - Math.min(...finishes) < 0.045);
+});
+
+test('A slide lifts into a long jump and stops when the player hits a tree or warps', () => {
+  const data = empty();
+  const p = spawn();
+  run(p, 20, 0, 1, { sprint: true });
+  step(p, 0, 1, 0.1, false, false, data, 0, true, true);
+  assert.ok(p.sliding && p.runSpeed > 12.5);
+  step(p, 0, 1, 1 / 60, true, false, data, 0, true, false);
+  assert.ok(p.vy > 9 && p.runSpeed > 12 && !p.sliding);
+  const t = trees[0],
+    q = at(t.x, t.z + 5);
+  run(q, 16, 0, -1, { sprint: true });
+  step(q, 0, -1, 0.1, false, false, data, 0, true, true);
+  assert.equal(q.sliding, true);
+  step(q, 0, -1, 0.26, false, false, data, 0, true, false);
+  assert.ok(!q.sliding && q.z > t.z + 0.6 && !blocked(q.x, q.z, q.y));
+  const r = spawn();
+  run(r, 16, 0, 1, { sprint: true });
+  step(r, 0, 1, 0.1, false, false, data, 0, true, true);
+  assert.ok(r.sliding);
+  resetMotion(r);
+  assert.equal(r.sliding, false);
+  step(r, 0, 0, 0.1, false, false, data);
+  assert.equal(r.runSpeed, 0);
+});

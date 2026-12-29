@@ -1,3 +1,5 @@
+import { setCut } from './grove-scene.js';
+import { resolution, playerOptions, pixelScale } from './resolution.js';
 import * as T from 'three';
 import {
   activity,
@@ -81,14 +83,14 @@ export function mount(root, game, openBattle) {
   const env = createScene();
   const { scene } = env;
   const sunlight = lights(scene);
-  const sky = skyScene(scene, env.paint);
+  const sky = skyScene(env.village, env.paint);
   let data = valid(game.snapshot.data) && countyValid(game.snapshot.data) ? game.snapshot.data : empty();
   env.rebuild(data);
   sky.rebuild(data, false);
   $('tray').setAttribute('aria-label', data.blocks.length + ' / 330 objects placed');
   const spawnForSeat = () => spawn(Math.max(0, game.snapshot.seats.indexOf(game.snapshot.self)));
   const p = spawnForSeat();
-  const self = actor(scene, 0, env.trails);
+  const self = actor(env.village, 0, env.trails);
   const floatBalloon = balloon(scene, env.paint);
   const others = new Map(),
     keys = new Set();
@@ -96,6 +98,7 @@ export function mount(root, game, openBattle) {
   let gardenView = 0,
     flightView = 0,
     descend = false,
+    skid = false,
     previousNote = -1,
     lastShot = -1,
     night = Number(!!data.night);
@@ -122,9 +125,9 @@ export function mount(root, game, openBattle) {
     queue = Promise.resolve(),
     sound = true,
     audio;
-  let lastSize = 0,
-    quality = 1,
-    frames = 0;
+  const detail = resolution(),
+    options = playerOptions(game);
+  let quality = 1;
   const spot = () => site(data, p, yaw, type);
   const isHost = () => game.snapshot.self === game.snapshot.host;
   const me = () => (game.snapshot.online ? game.snapshot.self : 'solo');
@@ -132,8 +135,8 @@ export function mount(root, game, openBattle) {
   const lookup = (id) => (id === me() ? p : others.get(id)?.pose);
   const nearby = () => activity(data, p, me(), team());
   const country = countryScene(scene, env.paint);
-  const autos = cars.map((_, i) => coupe(scene, env.paint, i));
-  const drops = particles(scene, env.paint);
+  const autos = cars.map((_, i) => coupe(env.village, env.paint, i));
+  const drops = particles(env.village, env.paint);
   const dashBoard = dashboard($);
   const latest = (id) => (id === me() ? p : others.get(id)?.pending);
   const fleetFor = (value) => releaseMissing(value.fleet ?? garage, team(), latest);
@@ -153,7 +156,7 @@ export function mount(root, game, openBattle) {
     shoulder = 0,
     wetTimer;
   const cooldowns = new Map();
-  const north = dragonScene(scene, env.paint),
+  const north = dragonScene(env.village, env.paint),
     castsAt = new Map();
   let lastBreath = -3,
     releaseAtGround = false,
@@ -681,7 +684,7 @@ export function mount(root, game, openBattle) {
       tag.dir = 'auto';
       $('labels').append(tag);
       measureLabels.observe(tag);
-      const model = actor(scene, palette.indexOf(id), env.trails);
+      const model = actor(env.village, palette.indexOf(id), env.trails);
       model.root.visible = false;
       tag.hidden = true;
       others.set(id, { model, tag, pose: { ...spawn(), playerId: id }, pending: null, moving: false });
@@ -1310,11 +1313,70 @@ export function mount(root, game, openBattle) {
     resetInput();
     openBattle();
   }
+  // The host serializes permanent hunt rewards with normal island actions.
+  // Never apply an old room's result after a leave or a solo reset.
+  function unlock(mask) {
+    const session = game.snapshot.session;
+    queue = queue
+      .then(async () => {
+        if (session !== game.snapshot.session || !isHost() || !game.snapshot.connected) return;
+        const bonds = (data.bonds || 0) | (mask & 7);
+        if (bonds !== data.bonds) await keep({ ...data, bonds });
+      })
+      .catch(() => say('Could not save your dragon bond. Check the connection.'));
+  }
+  for (const node of root.querySelectorAll('[data-call]')) {
+    node.onclick = () => {
+      const id = Number(node.dataset.call);
+      if (!(data.bonds & (1 << id))) return;
+      journal();
+      if (onDragon(p) || inCar() || !p.grounded || p.flying)
+        return say('Stand on the ground to call a dragon');
+      if (homeDragon()?.dragon === id) return destination('parked');
+      mountDragon({ dragon: id, x: p.x, y: Math.max(p.y, 0.1), z: p.z, yaw });
+    };
+  }
+  // A copied island can include its owner's crown. A guest has to
+  // earn their own, and only the personal adapter or solo save keeps it.
+  let roomCrown = null,
+    wearCrown = true;
+  const hasCrown = () =>
+    game.snapshot.online
+      ? (roomCrown !== null && roomCrown === game.snapshot.session) || !!game.hasCrown?.()
+      : !!data.crown;
+  function awardCrown() {
+    if (hasCrown()) return false;
+    wearCrown = true;
+    const session = game.snapshot.session;
+    if (game.snapshot.online) {
+      roomCrown = session;
+      game.earnCrown?.();
+    } else {
+      queue = queue
+        .then(async () => {
+          if (game.snapshot.session === session && !game.snapshot.online && !data.crown)
+            await keep({ ...data, crown: true });
+        })
+        .catch(() => say('Could not save your crown. Check the connection.'));
+    }
+    return true;
+  }
+  function showCrown() {
+    $('crown').hidden = !hasCrown();
+    $('crown').setAttribute('aria-pressed', String(wearCrown));
+    $('crown').lastElementChild.textContent = wearCrown ? 'Take off' : 'Wear';
+  }
+  $('crown').onclick = () => {
+    wearCrown = !wearCrown;
+    showCrown();
+  };
   function journal() {
     $('guide').hidden = !$('guide').hidden;
     resetInput();
     if (!$('guide').hidden) {
       $('guide').querySelector('article').scrollTop = 0;
+      showCrown();
+      $('graphics').textContent = 'Graphics · ' + options.label('graphics');
       map(p, data, others, flock(data, team()), lookup, isHost(), me());
     }
   }
@@ -1322,7 +1384,7 @@ export function mount(root, game, openBattle) {
     resetMotion(p);
     keys.clear();
     gas = reverse = slide = trigger = false;
-    hold = jump = descend = false;
+    hold = jump = descend = skid = false;
     setAutoRun(false);
     if (keepCapture !== true) mouse.release();
     stickId = undefined;
@@ -1331,6 +1393,9 @@ export function mount(root, game, openBattle) {
   }
   $('royale').onclick = $('mapGate').onclick = enterRoyale;
   $('home').onclick = () => destination('home');
+  $('graphics').onclick = () => {
+    $('graphics').textContent = 'Graphics · ' + options.cycle('graphics');
+  };
   $('weather').onclick = () => {
     if (isHost()) {
       perform({ kind: 'skyTime' });
@@ -1349,6 +1414,7 @@ export function mount(root, game, openBattle) {
     $('down').onpointerup =
       () => (descend = false);
   bindAction($('fly'), fly);
+  bindAction($('skid'), () => (skid = true));
   // A phone can send both a touch and a synthetic click, or skip the
   // click while a second finger steers. Handle one press per pointer.
   function bindAction(button, act) {
@@ -1413,6 +1479,7 @@ export function mount(root, game, openBattle) {
       jump = !inCar();
       chime(296);
     }
+    if (e.code === 'KeyQ' && !p.flying && !inCar() && !onDragon(p)) skid = true;
     if (e.code === 'KeyF') fly();
     if (e.code === 'KeyB') setBuilding(!building);
     if (e.code === 'KeyE') use();
@@ -1512,6 +1579,7 @@ export function mount(root, game, openBattle) {
   };
 
   let sprintView = 0,
+    slideView = 0,
     cameraLift = 0;
   function aim(dt) {
     const portrait = innerWidth < innerHeight;
@@ -1528,6 +1596,7 @@ export function mount(root, game, openBattle) {
     // displacements such as fast travel snap so they never drag the camera.
     const ease = 1 - Math.exp(-dt * 9);
     sprintView += (Number(p.sprinting && !building && !p.armed) - sprintView) * ease;
+    slideView += (Number(!!p.sliding) - slideView) * ease;
     const followFloor = p.grounded && !inCar() && !onDragon(p) && !building;
     if (!followFloor || Math.abs(cameraLift - p.y) > 0.6 || !dt) cameraLift = p.y;
     else cameraLift += (p.y - cameraLift) * (1 - Math.exp(-dt * 20));
@@ -1550,7 +1619,13 @@ export function mount(root, game, openBattle) {
     const offset = shoulder * (portrait ? 1.32 : 1.84);
     const q = new T.Vector3(
       p.x + sin(yaw) * (1.12 * buildView + advance) + cos(yaw) * offset,
-      cameraLift + 1.23 + rise * buildView + 0.71 * viewDrive + 0.32 * shoulder + dragonView * 3.1,
+      cameraLift +
+        1.23 -
+        slideView * 0.39 +
+        rise * buildView +
+        0.71 * viewDrive +
+        0.32 * shoulder +
+        dragonView * 3.1,
       p.z - cos(yaw) * (1.12 * buildView + advance) + sin(yaw) * offset,
     );
     // Frame the whole musical puzzle while the player moves among the pads.
@@ -1593,15 +1668,15 @@ export function mount(root, game, openBattle) {
     );
     const aspect = innerWidth / innerHeight;
     camera.fov = (portrait ? 63 : 55) + Math.max(0, 5 - camDist) * 7 + flightView * (p.boost > 0 ? 14 : 7);
-    camera.fov += sprintView * 5 + viewDrive * (3 + Math.abs(p.speed) * 0.25);
+    camera.fov += sprintView * 5 + slideView * 3 + viewDrive * (3 + Math.abs(p.speed) * 0.25);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    const ratio =
-      Math.min(1.65, devicePixelRatio, Math.sqrt(2200000 / (innerWidth * innerHeight))) * quality;
+    const ratio = pixelScale(options.preset, quality, innerWidth, innerHeight, devicePixelRatio, 2200000);
     const w = Math.round(innerWidth * ratio),
       h = Math.round(innerHeight * ratio);
     if (w !== canvas.width || h !== canvas.height) renderer.setSize(w, h, false);
+    env.paint.uniforms.viewport.value.set(w, h);
     env.paint.uniforms.pixelScale.value = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   const firePoint = new T.Vector3();
@@ -1673,7 +1748,7 @@ export function mount(root, game, openBattle) {
     env.paint.uniforms.night.value = night;
     env.paint.uniforms.lamps.value.set(p.x, p.z, inCar() ? sin(p.yaw) : 0, inCar() ? -cos(p.yaw) : 0);
     sunlight(night);
-    env.update(p, time, camera, building ? spot() : null);
+    env.update(p, time, camera, building ? spot() : null, quality < 0.85);
     floatBalloon(p, time);
     country(p, time, data, quality < 0.85);
     drops.update(dt, p);
@@ -1718,6 +1793,8 @@ export function mount(root, game, openBattle) {
     compass(p, data, yaw);
     $('royale').hidden = !$('route').hidden || inCar() || onDragon(p) || building;
     $('stick').classList.toggle('sprinting', !!p.sprinting);
+    $('skid').hidden = !p.sprinting || !p.grounded || building || p.armed || inCar() || onDragon(p);
+    $('skid').classList.toggle('active', !!p.sliding);
     steeringUI();
     if (inCar()) action('exit', 'Exit');
     else if (onDragon(p)) {
@@ -1732,7 +1809,7 @@ export function mount(root, game, openBattle) {
     } else if (p.flying) action('boost', p.cooldown > 0 ? 'Wait' : 'Boost');
     else if (building) action('add', 'Place');
     else if (cast) action('cast', 'Reel');
-    else if (atBalloon(p)) action('balloon', isHost() ? 'Battle Royale' : 'Request battle');
+    else if (atBalloon(p)) action('balloon', isHost() ? 'Start Arena' : 'Request Arena');
     else {
       const a = nearby();
       const animal = nearbyAnimal(p),
@@ -1758,6 +1835,7 @@ export function mount(root, game, openBattle) {
     previous = now;
     time += dt;
     advancePeers(dt);
+    p.crown = wearCrown && hasCrown();
     const beforeX = p.x,
       beforeY = p.y,
       beforeZ = p.z;
@@ -1799,7 +1877,9 @@ export function mount(root, game, openBattle) {
             data,
             vertical,
             sprint,
+            skid && !building && !p.armed,
           );
+          skid = false;
           if (prev && p.flying) {
             const id = rings.findIndex((ring, i) => !data.rings?.includes(i) && through(p, prev, ring));
             if (id >= 0) perform({ kind: 'ring', id, prev });
@@ -1821,21 +1901,16 @@ export function mount(root, game, openBattle) {
     }
     if (others.size) attachRiders();
     motion(beforeX, beforeY, beforeZ, dt, run);
-    // The ONVO panel covers the scene. Keep servicing room actions even
-    // while the player is reading chat, but avoid rendering through the blur.
-    if (!focused) {
+    // Keep room actions and motion live behind the journal and chat.
+    // Reuse the last island frame under the blur so touch interaction
+    // and scrolling can run at the display rate on smaller devices.
+    if (!focused || !$('guide').hidden) {
       dashBoard.motor(null);
       requestAnimationFrame(frame);
       return;
     }
     present(dt, moving);
-    if (++frames === 15) {
-      const sec = time - lastSize;
-      if (sec > 0.89) quality = Math.max(0.56, quality - 0.15);
-      else if (sec < 0.37) quality = Math.min(1, quality + 0.07);
-      frames = 0;
-      lastSize = time;
-    }
+    quality = options.preset === 2 ? 0.62 : options.preset === 1 ? 1 : detail(dt);
     requestAnimationFrame(frame);
   }
   game.onPlayersChanged(updateNames);
@@ -1844,7 +1919,45 @@ export function mount(root, game, openBattle) {
   present(0, false);
   hint();
   requestAnimationFrame(frame);
+  const stage = {
+    detail,
+    options,
+    awardCrown,
+    renderer,
+    scene,
+    paint: env.paint,
+    enter(target) {
+      // Combat uses fixed cover for the whole round. A tree with an
+      // expiring village fire must match that cover on every screen.
+      // The grove restores its current burn timers when we return.
+      for (const [id] of data.burns || []) setCut(env.paint, id, false);
+      env.village.visible = false;
+      renderer.autoClear = false;
+      target.append(canvas);
+    },
+    update(a, cam, t, nightShift, low) {
+      const uniforms = env.paint.uniforms;
+      uniforms.night.value = nightShift;
+      uniforms.viewport.value.set(canvas.width, canvas.height);
+      uniforms.pixelScale.value = canvas.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
+      uniforms.lamps.value.set(0, 0, 0, 0);
+      uniforms.aurora.value = 0;
+      sunlight(nightShift);
+      env.update(a, t, cam, null, low);
+      country(a, t, data, low);
+      floatBalloon({ x: a.x, z: a.z, flying: true }, t, true);
+    },
+    exit() {
+      if (canvas.parentElement !== root) root.prepend(canvas);
+      env.village.visible = true;
+      renderer.autoClear = true;
+      env.paint.uniforms.breathGlow.value.w = 0;
+      env.paint.uniforms.breathColor.value.setScalar(0);
+    },
+  };
   return {
+    stage,
+    unlock,
     change: update,
     event(from, msg) {
       if (
@@ -1855,7 +1968,7 @@ export function mount(root, game, openBattle) {
       ) {
         requestedAt = time;
         const name = game.players.find((u) => u.id === from)?.displayName || 'A friend';
-        say(name + ' wants to play Battle Royale · Open the map to start', 4400);
+        say(name + ' wants to play Arena · Open the map to start', 4400);
       }
       if (msg?.kind === 'element' && from === game.snapshot.host) impact(msg);
       if (msg?.kind === 'water' && from === game.snapshot.host) splashFX(msg);
