@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { Batch, tint } from './mesh.js';
-import { floor } from './island.js';
-import { paintJobs } from './county.js';
+import { clamp, floor } from './island.js';
+import { deltaAngle } from './drive.js';
+import { asphalt, paintJobs } from './county.js';
 const { sin, cos, abs, min, max } = Math;
 const rubber = 0x1e1b2b,
   glass = 0x20354b,
@@ -152,28 +153,83 @@ export function coupe(scene, paint, id) {
     }),
   );
   scene.add(shadow);
-  let roll = 0;
+  // Suspension is rendered per car and never changes gameplay or packets.
+  // Estimate load transfer from the previous pose, including for passengers.
+  let spin = 0,
+    speed,
+    yaw,
+    falling = 0,
+    motorPitch = 0,
+    sway = 0;
+  let heave = 0,
+    heaveRate = 0,
+    droop = 0;
   return function draw(q, viewer, dt) {
     root.visible = shadow.visible = (q.x - viewer.x) ** 2 + (q.z - viewer.z) ** 2 < 94 ** 2;
-    if (!root.visible) return;
-    const { x, z, yaw } = q,
+    if (!root.visible) {
+      speed = undefined;
+      return;
+    }
+    const { x, z } = q,
       h = floor(x, z),
-      dx = sin(yaw),
-      dz = -cos(yaw);
-    const a = floor(x + dx * 1.39, z + dz * 1.39),
-      b = floor(x - dx * 1.39, z - dz * 1.39);
-    const s = floor(x - dz, z + dx) - floor(x + dz, z - dx);
-    const lean = max(-0.38, min(0.38, Math.atan2(a - b, 2.78)));
-    const tilt = max(-0.34, min(0.34, Math.atan2(s, 2)));
-    root.rotation.set(lean + (q.vy || 0) * 0.019, -yaw, tilt, 'YXZ');
-    root.position.set(x, max(h, (a + b) * 0.5, q.y ?? h) + 0.046, z);
-    chassis.rotation.z = (q.steer || 0) * (q.speed || 0) * 0.0028;
-    shadow.position.set(x, h + 0.126, z);
-    shadow.rotation.set(lean - Math.PI / 2, -yaw, 0, 'YXZ');
-    tail.visible = q.brake || q.speed < 0;
-    roll -= ((q.speed || 0) * dt) / 0.42;
-    for (const { tire, front } of wheels)
-      tire.rotation.set(roll, front ? -(q.steer || 0) * 0.41 : 0, 0, 'YXZ');
+      dx = sin(q.yaw),
+      dz = -cos(q.yaw);
+    // Fit a plane to the four contact patches. The individual springs take
+    // up any remaining difference between it and the camber under each tire.
+    let mean = 0,
+      pitchSlope = 0,
+      rollSlope = 0;
+    for (const w of wheels) {
+      const { x: u, z: v } = w.tire.position;
+      w.height = clamp(floor(x - dz * u - dx * v, z + dx * u - dz * v), h - 0.82, h + 0.82);
+      mean += w.height * 0.25;
+      pitchSlope -= w.height / (4 * v);
+      rollSlope += w.height / (4 * u);
+    }
+    const pitch = clamp(Math.atan(pitchSlope), -0.38, 0.38);
+    const bank = clamp(Math.atan(rollSlope), -0.34, 0.34);
+    const airborne = q.grounded === false,
+      v = q.speed || 0;
+    const frame = speed !== undefined && dt > 0 && dt < 0.28 && q.speed !== undefined;
+    if (!frame) {
+      falling = motorPitch = sway = heave = heaveRate = droop = 0;
+    } else {
+      const acceleration = (v - speed) / dt;
+      const lateral = (deltaAngle(q.yaw, yaw) * v) / dt;
+      const blend = 1 - Math.exp(-dt * 10);
+      motorPitch += ((airborne ? 0 : clamp(acceleration * 0.0035, -0.083, 0.066)) - motorPitch) * blend;
+      sway += ((airborne ? 0 : clamp(lateral * 0.003, -0.107, 0.107)) - sway) * blend;
+      droop += ((airborne ? 0.083 : 0) - droop) * blend;
+      if (!airborne && falling < -2) heaveRate = max(-3.2, falling * 0.26);
+      // Exact damped spring response stays stable across uneven frame times.
+      const k = Math.exp(-8 * dt),
+        c = cos(16 * dt),
+        s = sin(16 * dt) / 16;
+      const old = heave;
+      heave = k * (old * c + (heaveRate + 8 * old) * s);
+      heaveRate = k * (heaveRate * c - (320 * old + 8 * heaveRate) * s);
+    }
+    speed = v;
+    yaw = q.yaw;
+    falling = airborne ? q.vy || 0 : 0;
+    const height = max(h, mean, q.y ?? h);
+    const lift = airborne ? clamp((height - h) / 0.7, 0, 1) : 0;
+    root.rotation.set(pitch * (1 - lift) + falling * 0.018, -yaw, bank * (1 - lift), 'YXZ');
+    root.position.set(x, height + 0.046, z);
+    chassis.position.y = heave;
+    chassis.rotation.set(motorPitch, 0, sway);
+    shadow.position.set(x, h + 0.112, z);
+    shadow.rotation.set(pitch, -yaw, bank, 'YXZ');
+    shadow.rotateX(-Math.PI / 2);
+    shadow.scale.setScalar(1 - min(0.38, (height - h) * 0.15));
+    tail.visible = q.brake || v < 0;
+    spin -= (v * dt) / 0.426;
+    for (const { tire, front, height: patch } of wheels) {
+      const { x: u, z: w } = tire.position;
+      const travel = patch - height + w * pitchSlope - u * rollSlope;
+      tire.position.y = 0.429 + (airborne ? 0 : clamp(travel, -0.11, 0.11)) - droop;
+      tire.rotation.set(spin, front ? -(q.steer || 0) * 0.41 : 0, 0, 'YXZ');
+    }
   };
 }
 
@@ -219,17 +275,38 @@ export function particles(scene, paint) {
       );
     }
   }
+  const drawTracks = skidMarks(scene);
+  let dustDistance = 0,
+    falling = 0;
   function update(dt, p) {
-    if (p.vehicle >= 0 && Math.abs(p.speed) > 9 && p.grounded) {
-      for (const s of [-1, 1])
-        emit(
-          [p.x - 1.78 * sin(p.yaw) + s * cos(p.yaw), p.y + 0.26, p.z + 1.78 * cos(p.yaw) + s * sin(p.yaw)],
-          [Math.random() - 0.5, 1.5, Math.random() - 0.5],
-          0.33,
-          0.18 + Math.random() * (p.brake ? 0.98 : 0.32),
-          false,
-        );
-    }
+    const driving = p.vehicle >= 0;
+    const landing = driving && p.grounded && falling < -3;
+    falling = driving && !p.grounded ? p.vy : 0;
+    const speed = abs(p.speed);
+    const sliding = driving && p.grounded && p.brake && speed > 5;
+    drawTracks(dt, p, sliding);
+    if (driving && p.grounded && (speed > 5 || landing)) {
+      const rough = !asphalt(p.x, p.z);
+      dustDistance += speed * dt;
+      const interval = sliding ? 0.35 : rough ? 0.55 : 2.4;
+      const n = landing ? 8 : min(3, Math.floor(dustDistance / interval));
+      if (n) dustDistance %= interval;
+      for (let j = 0; j < n; j++)
+        for (const side of [-1, 1]) {
+          const back = landing && j % 2 ? -1.42 : 1.55;
+          const x = p.x - back * sin(p.yaw) + side * cos(p.yaw);
+          const z = p.z + back * cos(p.yaw) + side * sin(p.yaw);
+          const size = landing ? 0.42 : sliding ? 0.48 : rough ? 0.27 : 0.12;
+          const spread = landing ? 6 : sliding ? 3 : 1;
+          emit(
+            [x, floor(x, z) + 0.16, z],
+            [(Math.random() - 0.5) * spread, 0.8 + Math.random() * spread, (Math.random() - 0.5) * spread],
+            sliding ? 0.54 : 0.33,
+            size * (0.6 + Math.random()),
+            false,
+          );
+        }
+    } else dustDistance = 0;
     let live = dirty;
     for (let i = 0; i < count; i++) {
       const pt = pool[i];
@@ -247,4 +324,77 @@ export function particles(scene, paint) {
     dirty = false;
   }
   return { splash, update };
+}
+
+// Both rear tracks share one fixed buffer. Only braking tires lay rubber.
+function skidMarks(scene) {
+  const capacity = 192;
+  const geometry = new T.BufferGeometry();
+  const position = new T.BufferAttribute(new Float32Array(capacity * 12 * 3), 3);
+  const birth = new T.BufferAttribute(new Float32Array(capacity * 12), 1);
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('birth', birth);
+  const now = { value: 0 };
+  const tracks = new T.Mesh(
+    geometry,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      uniforms: { now },
+      vertexShader: `
+      attribute float birth;
+      uniform float now;
+      varying float opacity;
+      void main() {
+        opacity = .46 * (1. - smoothstep(1.7, 4., now - birth));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+      fragmentShader: `
+      varying float opacity;
+      void main() { gl_FragColor = vec4(.072, .06, .095, opacity); }`,
+    }),
+  );
+  tracks.frustumCulled = false;
+  scene.add(tracks);
+  let next = 0,
+    last = -10,
+    tail;
+  return (dt, p, sliding) => {
+    now.value += dt;
+    tracks.visible = now.value - last < 4;
+    if (!sliding) {
+      tail = null;
+      return;
+    }
+    const distance = tail && Math.hypot(p.x - tail.x, p.z - tail.z);
+    if (tail && distance < 0.25) return;
+    const dx = sin(p.yaw),
+      dz = -cos(p.yaw);
+    const x = p.x - dx * 1.427,
+      z = p.z - dz * 1.427;
+    const edge = (side) => {
+      const u = x - side * dz,
+        v = z + side * dx;
+      return [u, floor(u, v) + 0.069, v];
+    };
+    const strip = { x: p.x, z: p.z, points: [edge(-1.16), edge(-0.92), edge(0.92), edge(1.16)] };
+    if (tail && distance < 4) {
+      let i = next * 12;
+      next = (next + 1) % capacity;
+      for (const k of [0, 2]) {
+        const [a, b, c, d] = [tail.points[k], tail.points[k + 1], strip.points[k], strip.points[k + 1]];
+        for (const v of [a, b, c, b, d, c]) {
+          position.setXYZ(i, ...v);
+          birth.setX(i++, now.value);
+        }
+      }
+      last = now.value;
+      tracks.visible = position.needsUpdate = birth.needsUpdate = true;
+    }
+    tail = strip;
+  };
 }

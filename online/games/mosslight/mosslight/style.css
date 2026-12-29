@@ -14,7 +14,7 @@ button {
 #actions button {
   touch-action: none;
 }
-#hud :is(input, textarea, [contenteditable="true"]) {
+#hud :is(input, textarea, [contenteditable='true']) {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
@@ -280,6 +280,20 @@ kbd {
   font-size: 14px;
   gap: 4px;
 }
+.mobile #skid {
+  position: absolute;
+  right: 3px;
+  bottom: 139px;
+  min-height: 48px;
+  min-width: 56px;
+  padding: 0 10px;
+  font-size: 13px;
+  border: 1px solid #bbfbe5;
+}
+.mobile #skid.active {
+  background: #adfbcc;
+  color: #093e46;
+}
 .mobile #build {
   position: absolute;
   right: 3px;
@@ -306,6 +320,15 @@ kbd {
   left: max(19px, var(--onvo-left, env(safe-area-inset-left)));
   bottom: var(--safe);
 }
+#stick.sprinting {
+  border-color: #b7ffe0;
+  box-shadow:
+    inset 0 0 16px #59ffd282,
+    0 0 0 4px #52efb555;
+}
+#stick.sprinting #nub {
+  background: #adffda;
+}
 #nub {
   border-radius: 50%;
   background: #fffae7ec;
@@ -315,10 +338,16 @@ kbd {
 }
 #labels span {
   position: absolute;
-  transform: translate(-50%, -100%);
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(46vw, 190px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   background: var(--dark);
   font-size: 12px;
-  line-height: 1;
+  line-height: 1.2;
   padding: 6px 10px;
   border-radius: 16px;
 }
@@ -551,6 +580,7 @@ article p {
 #trips button:hover {
   background: #386568;
 }
+#graphics,
 #weather {
   border-radius: 12px;
   width: 100%;
@@ -558,6 +588,10 @@ article p {
   background: #423b62;
   color: #feedae;
   margin-bottom: 16px;
+}
+#graphics {
+  color: #b6f9e3;
+  background: #204849;
 }
 #guide article {
   width: min(410px, 100%);
@@ -979,7 +1013,6 @@ article .tripLabel {
 }
 #labels span[data-hp] {
   padding-bottom: 11px;
-  white-space: nowrap;
   --life: #74efac;
 }
 #labels span[data-hp][data-low='true'] {
@@ -1074,4 +1107,265 @@ article .tripLabel {
     right: max(131px, var(--onvo-right, env(safe-area-inset-right)));
     top: calc(var(--onvo-top, 0px) + 6px);
   }
+}
+
+/* The meadow balloon and chart both lead to the same expedition. */
+#royale {
+  position: absolute;
+  left: max(18px, var(--onvo-left, env(safe-area-inset-left)));
+  top: var(--onvo-top, 0px);
+  background: linear-gradient(165deg, #fff4ad, #ffcb52);
+  height: 43px;
+  color: #193438;
+  font-weight: 850;
+  box-shadow:
+    inset 0 1px 0 #ffffd4,
+    inset 0 -3px 0 #e6963699,
+    0 4px 12px #00293529;
+}
+#royale kbd {
+  color: #244745;
+  background: #3d411019;
+}
+#royale svg {
+  width: 22px;
+  height: 22px;
+}
+#guide {
+  z-index: 6;
+  padding: calc(var(--onvo-top, 60px) + 8px) max(10px, var(--onvo-left, 0px))
+    max(12px, var(--onvo-bottom, 0px));
+  background: #051d25a3;
+  backdrop-filter: blur(7px);
+}
+#guide article {
+  width: min(856px, 100%);
+  max-width: none;
+  background: #102a31fa;
+  border: 1px solid #ffffff36;
+  box-shadow: 0 12px 40px #0215186e;
+  scrollbar-width: thin;
+  scroll-padding-top: 72px;
+}
+#guide header {
+  background: #102a31;
+  padding: 11px 0;
+}
+#guide h2 {
+  font-size: clamp(22px, 3.8vh, 29px);
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+#guide #x {
+  background: #21444c;
+  min-width: 38px;
+  height: 38px;
+}
+#atlasLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 22px;
+}
+#islandOverview,
+#islandTravel {
+  min-width: 0;
+}
+#islandOverview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+#battleTravel {
+  width: 100%;
+  height: clamp(104px, 15vh, 143px);
+  background-size: cover;
+  background-position: center 43%;
+  border-radius: 17px;
+  border: 1px solid #ffe6a961;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-inline: 17px;
+  text-shadow: 0 2px 6px #001c2e;
+}
+#battleTravel small {
+  color: #ffdd85;
+  font:
+    800 14px Barlow,
+    system-ui;
+  letter-spacing: 2px;
+}
+#battleTravel b {
+  font-weight: 900;
+  font-size: clamp(21px, 3vw, 30px);
+  letter-spacing: -0.8px;
+}
+#battleTravel span {
+  font-size: 14px;
+  color: #dcfcf6;
+  font-weight: 600;
+}
+#islandChart {
+  position: relative;
+  margin: 9px auto;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+}
+#map {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+#mapGate {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  display: flex;
+  background: #ffdf7b;
+  color: #18393c;
+  box-shadow: 0 2px 14px #0329376e;
+  gap: 5px;
+  font-size: 14px;
+  padding-inline: 10px;
+  height: 36px;
+}
+#mapGate svg {
+  width: 17px;
+}
+#islandTravel #dragonMap {
+  margin-top: 0;
+}
+#islandTravel #trips button {
+  min-height: 55px;
+  border: 1px solid #ffffff0f;
+}
+#guide #home {
+  margin: 14px auto 0;
+  border-radius: 14px;
+  background: #a6f1d4;
+}
+#fieldNotes {
+  margin: 14px 0 0;
+  color: #d4ede6;
+}
+#fieldNotes summary {
+  cursor: pointer;
+  font-size: 15px;
+}
+@media (max-width: 700px) {
+  #guide article {
+    width: min(440px, 100%);
+    padding-inline: 13px;
+  }
+  #atlasLayout {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #islandOverview {
+    display: contents;
+  }
+  #islandTravel {
+    order: 1;
+  }
+  #islandChart {
+    order: 2;
+    margin: 0;
+  }
+  #quest,
+  #birds,
+  #fish {
+    order: 3;
+    line-height: 1.1;
+  }
+  #battleTravel {
+    height: 97px;
+  }
+  #royale {
+    left: 11px;
+    gap: 5px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  #royale kbd {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #guide {
+    padding-top: calc(var(--onvo-top, 55px) + 4px);
+  }
+  #battleTravel {
+    height: 88px;
+  }
+  #guide header {
+    padding: 6px 0;
+  }
+}
+
+#bondList {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+#bondList > span {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+#bondList button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid #f17c55;
+  border-radius: 12px;
+  padding: 9px;
+  background: #5b2822;
+  color: #ffdd93;
+}
+#bondList [data-call='1'] {
+  background: #134268;
+  border-color: #76deff;
+  color: #abf2ff;
+}
+#bondList [data-call='2'] {
+  background: #432962;
+  border-color: #cf90fb;
+  color: #f2ceff;
+}
+#bondList button svg {
+  width: 20px;
+  height: 20px;
+}
+
+#crown {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border-radius: 12px;
+  font-weight: 800;
+  padding: 11px 14px;
+  margin-top: 8px;
+  background: #e9fff7;
+  color: #19394c;
+}
+#crown[aria-pressed='true'] {
+  background: linear-gradient(110deg, #ffdfa2, #ffcc5a);
+}
+#crown svg {
+  width: 22px;
+  height: 22px;
+  color: #8f4b0d;
+}
+#crown b {
+  margin-left: auto;
+  font-size: 12px;
 }

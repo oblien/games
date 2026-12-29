@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { islandShadows } from './sun-shade.js';
+import { terrainIndices } from './terrain-detail.js';
 import { Batch, blend, tint, trackProp } from './mesh.js';
 import {
   terrain,
@@ -18,6 +20,8 @@ import {
 } from './island.js';
 import { wildlife } from './wildlife.js';
 import { lighting } from './light.js';
+import { atmosphere } from './atmosphere.js';
+import { createTrails } from './trails.js';
 
 const { cos, sin, abs, hypot } = Math,
   tau = Math.PI * 2;
@@ -46,6 +50,8 @@ function landColor(x, z, h) {
   return blend(0xeeb370, coast, smooth(0.83, 1.52, road(x, z) + 0.13 * sin(z * 2.15 + x * 0.73)));
 }
 function landscape(scene, paint, rng) {
+  const tiles = [];
+  const levels = [1, 2, 4].map((step) => new T.BufferAttribute(terrainIndices(step), 1));
   // Screen out whole terrain tiles behind the camera, including on mobile.
   for (let u = -55; u <= 55; u += 22)
     for (let v = -55; v <= 55; v += 22) {
@@ -62,6 +68,8 @@ function landscape(scene, paint, rng) {
         colors.push(...landColor(x, z, h));
       }
       geo.setAttribute('ink', new T.Float32BufferAttribute(colors, 3));
+      geo.setIndex(levels[0]);
+      tiles.push({ x: u, z: v, geo });
       scene.add(new T.Mesh(geo, paint.land));
     }
   const ocean = new T.PlaneGeometry(950, 950);
@@ -96,24 +104,41 @@ function landscape(scene, paint, rng) {
     }
   }
   mountains.mount(scene, paint.solid);
+  return (cam, low) => {
+    const zoom = Math.max(1, 55 / cam.fov);
+    // Compare against the closest corner of a tile, not its centre. Sight
+    // magnification retains detail while a scope is up.
+    for (const { x, z, geo } of tiles) {
+      const dx = Math.max(0, Math.abs(cam.position.x - x) - 11);
+      const dz = Math.max(0, Math.abs(cam.position.z - z) - 11);
+      const d = (dx * dx + dz * dz) / (zoom * zoom);
+      const level = d < (low ? 16 : 27) ** 2 ? 0 : d < (low ? 37 : 52) ** 2 ? 1 : 2;
+      if (geo.index !== levels[level]) geo.setIndex(levels[level]);
+    }
+  };
 }
-function grove(x, y, z, h, kind, rng, objects, leaves, shadow) {
+function grove(x, y, z, h, kind, rng, objects, leaves, shadow, distant) {
+  // Second batch uses the same trunk and crown centres, with fewer
+  // facets. A separate seed keeps the source island deterministic.
+  const coarse = random(Math.round((x + 180) * 1903 + z * 79));
   const pine = kind === 'pine';
   const b = [x, y - 0.45, z],
     joint = [x + h * 0.045, y + h * 0.45, z];
   objects.pole(b, joint, h * 0.063, h * 0.033, bark, 7);
+  distant.pole(b, joint, h * 0.063, h * 0.033, bark, 5);
   shadow(x, z, h * 0.22, h * 0.18, 0.8);
   shadow(x + h * 0.45, z + h * 0.38, h * 0.74, h * 0.25, 0.42);
   if (pine) {
-    for (let j = 0; j < 4; j++)
-      objects.pole(
-        [x, y + h * (0.21 + j * 0.185), z],
-        [x, y + h * (0.73 + j * 0.137), z],
-        h * (0.34 - j * 0.048),
-        0.025,
-        tint(0x2a8161, 0.67 + j * 0.145),
-        9,
-      );
+    for (const batch of [objects, distant])
+      for (let j = 0; j < 4; j++)
+        batch.pole(
+          [x, y + h * (0.21 + j * 0.185), z],
+          [x, y + h * (0.73 + j * 0.137), z],
+          h * (0.34 - j * 0.048),
+          0.025,
+          tint(0x2a8161, 0.67 + j * 0.145),
+          batch === objects ? 9 : 5,
+        );
     return;
   }
   const [base, high, low] =
@@ -132,6 +157,8 @@ function grove(x, y, z, h, kind, rng, objects, leaves, shadow) {
     const size = h * (0.218 + rng() * 0.125);
     const c = blend(base, high, k === 7 ? 0.5 : rng() * 0.25);
     objects.clump(...p, size, size * 0.8, size, c, rng, 7);
+    if (k % 2 === 0) distant.pole(joint, p, h * 0.03, 0.02, bark, 3);
+    distant.clump(...p, size * 1.065, size * 0.825, size * 1.065, c, coarse, 5);
     shadow(p[0] + h * 0.74, p[2] + h * 0.76, size * 1.25, size, 0.43);
     for (let j = 0; j < 175; j++) {
       const v = rng() * 2 - 1,
@@ -158,15 +185,17 @@ function fields(scene, paint, rng) {
       const foliage = new Batch(),
         grass = new Batch(),
         stuff = new Batch(),
+        distant = new Batch(),
         flowers = new Batch();
       for (const t of trees) {
         if (t.x < u || t.x >= u + 20 || t.z < v || t.z >= v + 20) continue;
         trackProp(
           paint,
           t,
-          () => grove(t.x, t.y, t.z, t.h, t.kind, rng, stuff, foliage, paint.shadow),
+          () => grove(t.x, t.y, t.z, t.h, t.kind, rng, stuff, foliage, paint.shadow, distant),
           stuff,
           foliage,
+          distant,
         );
       }
       for (let i = 0; i < 1850; i++) {
@@ -228,17 +257,19 @@ function fields(scene, paint, rng) {
           }
         }
       }
-      if (stuff.colors.length) stuff.mount(scene, paint.solid);
+      const trunks = stuff.colors.length ? stuff.mount(scene, paint.grove) : null;
       const detail = group(scene, 0, 0, 0);
-      if (grass.colors.length) grass.mount(detail, paint.grass);
+      const blades = grass.colors.length ? grass.mount(detail, paint.grass) : null;
       if (foliage.colors.length) foliage.mount(detail, paint.leaf);
       if (flowers.colors.length) flowers.mount(detail, paint.leaf);
-      chunks.push({ detail, x: u + 10, z: v + 10 });
+      const crowns = distant.colors.length ? distant.mount(scene, paint.grove) : null;
+      chunks.push({ detail, blades, trunks, crowns, x: u + 10, z: v + 10 });
     }
   return chunks;
 }
 function buildings(scene, paint, rng) {
-  const props = new Batch();
+  const props = new Batch(),
+    lights = new Batch();
   let wheel;
   for (const [x, z, r, name] of landmarks) {
     const y = terrain(x, z);
@@ -267,11 +298,48 @@ function buildings(scene, paint, rng) {
             props.box(x + w * sin(a), level + 0.65, z + w * cos(a), 0.48, 0.89, 0.24, teal, a);
           }
       }
+      for (let j = 0; j < 8; j++) {
+        const a = (tau * (j + 0.5)) / 8;
+        props.pole(
+          [x + (r + 0.26) * sin(a), y + 0.46, z + (r + 0.26) * cos(a)],
+          [x + 1.82 * sin(a), y + h * 0.93, z + 1.82 * cos(a)],
+          0.116,
+          0.061,
+          tall ? 0xffedc4 : wood,
+          6,
+        );
+      }
+      for (const lift of [0.48, h - 0.66]) {
+        const w = width(lift / h);
+        props.pole([x, y + lift, z], [x, y + lift + 0.18, z], w + 0.13, w + 0.11, tall ? cream : bark, 16);
+      }
       props.box(x, y + 0.97, z + r + 0.21, 1.22, 2.4, 0.29, wood);
+      props.box(x, y + 2.255, z + r + 0.24, 1.49, 0.182, 0.44, bark);
+      for (const side of [-1, 1]) {
+        props.box(x + side * 0.653, y + 1, z + r + 0.265, 0.128, 2.43, 0.235, bark);
+        props.box(x + side * 1.132, y + 1.94, z + r + 0.12, 0.26, 0.54, 0.31, ink);
+        lights.box(x + side * 1.132, y + 1.94, z + r + 0.16, 0.32, 0.356, 0.352, 0xffd77b);
+      }
       props.box(x + 0.36, y + 1, z + r + 0.4, 0.135, 0.18, 0.13, 0xffbe42);
       props.pole([x, y + h - 0.27, z], [x, y + h + 0.11, z], r * 0.95, r * 0.92, bark, 16);
       if (tall) {
-        props.pole([x, y + h, z], [x, y + h + 1.9, z], 1.2, 1.2, 0xffed71, 12);
+        lights.pole([x, y + h, z], [x, y + h + 1.9, z], 1.2, 1.2, 0xffed9b, 16);
+        // A brass gallery, cast iron struts and a striped lantern room.
+        for (const [dy, w, c] of [
+          [-0.39, 2.38, ink],
+          [-0.21, 2.54, teal],
+          [0.06, 2.44, oak],
+          [1.82, 1.47, ink],
+          [1.94, 1.58, oak],
+        ]) {
+          props.pole([x, y + h + dy - 0.12, z], [x, y + h + dy, z], w, w, c, 18);
+        }
+        for (let j = 0; j < 20; j++) {
+          const a = (j * tau) / 20;
+          const rail = (angle, rise) => [x + 2.3 * sin(angle), y + h + rise, z + 2.3 * cos(angle)];
+          props.pole(rail(a, 0.04), rail(a, 0.85), 0.044, 0.052, ink, 5);
+          props.pole(rail(a, 0.84), rail(a + tau / 20, 0.84), 0.058, 0.056, ink, 5);
+        }
         for (let i = 0; i < 8; i++)
           props.box(
             x + 1.18 * sin((i * tau) / 8),
@@ -314,7 +382,38 @@ function buildings(scene, paint, rng) {
       props.box(x + 0.41, y + 1.13, z + 2.53, 0.145, 0.145, 0.1, 0xffbe43);
       for (const side of [-1, 1]) {
         props.box(x + side * 1.64, y + 1.64, z + 2.36, 1.18, 1.24, 0.23, wood);
-        props.box(x + side * 1.64, y + 1.64, z + 2.5, 0.94, 0.97, 0.08, 0xffdb63);
+        lights.box(x + side * 1.64, y + 1.64, z + 2.5, 0.94, 0.97, 0.08, 0xffdb74);
+        // Window boxes, shutters and a timber frame around the gable.
+        props.box(x + side * 1.64, y + 0.99, z + 2.55, 1.43, 0.174, 0.47, oak);
+        props.box(x + side * 1.64, y + 0.83, z + 2.59, 1.13, 0.32, 0.28, bark);
+        for (let j = -2; j <= 2; j++) {
+          const xx = x + side * 1.64 + j * 0.208;
+          props.box(xx, y + 1.081, z + 2.67, 0.205, 0.157, 0.18, j % 2 ? 0x56b833 : 0x619935);
+          lights.box(
+            xx,
+            y + 1.218 - 0.041 * (j % 2),
+            z + 2.69,
+            0.105,
+            0.117,
+            0.11,
+            j % 2 ? 0xff8084 : cream,
+          );
+        }
+        props.box(x, y + 2.68, z + side * 2.334, 5.21, 0.17, 0.13, bark);
+        props.box(x, y + 3.89, z + side * 2.33, 0.183, 2.34, 0.14, bark);
+        for (const k of [-1, 1]) {
+          props.box(x + side * 2.56, y + 1.674, z + k * 1.16, 0.183, 1.44, 1.27, bark);
+          lights.box(x + side * 2.681, y + 1.674, z + k * 1.16, 0.084, 1.163, 1.04, 0xffce79);
+          props.box(x + side * 2.74, y + 1.67, z + k * 1.16, 0.08, 0.105, 1.08, wood);
+          props.box(x + side * 2.74, y + 1.67, z + k * 1.16, 0.08, 1.17, 0.094, wood);
+          props.pole(
+            [x + side * 2.81, y + 2.57, z + k * 2.81],
+            [x, y + 5.23, z + k * 2.81],
+            0.124,
+            0.124,
+            bark,
+          );
+        }
         props.box(x + side * 1.64, y + 1.64, z + 2.57, 0.087, 1, 0.08, wood);
         props.box(x + side * 1.64, y + 1.64, z + 2.57, 1, 0.082, 0.08, wood);
         props.tri(
@@ -327,7 +426,20 @@ function buildings(scene, paint, rng) {
         for (let j = 0; j < 10; j++) {
           const px = side * j * 0.32,
             yy = 5.1 - j * 0.276;
-          props.box(x + px, y + yy, z, 0.46, 0.32, 5.85, tint(color, 1 - rng() * 0.09));
+          const tone = tint(color, 1 - rng() * 0.09);
+          props.box(x + px, y + yy, z, 0.46, 0.32, 5.85, tone);
+          for (let k = 0; k < 8; k++) {
+            const dz = (k - 3.5) * 0.695 + (j % 2) * 0.11;
+            props.box(
+              x + px + 0.08 * side,
+              y + yy + 0.152,
+              z + dz,
+              0.349,
+              0.064,
+              0.677,
+              tint(tone, 0.89 + 0.19 * abs(sin(k * 25.4 + j))),
+            );
+          }
         }
         props.box(x + side * 2.5, y + 1.15, z + 2.35, 0.17, 3.54, 0.22, bark);
       }
@@ -346,6 +458,15 @@ function buildings(scene, paint, rng) {
         const edge = z + k * 1.85;
         if (j % 4 === 0) props.box(x, (y - 0.76) * 0.5, edge, 0.24, y + 2.86, 0.24, bark);
         props.box(x, y + 0.88, edge, 0.54, 0.15, 0.22, wood);
+        if (j % 4 === 0) {
+          props.box(x, y + 1.035, edge, 0.319, 0.156, 0.327, oak);
+          props.box(x, y + 0.69, edge, 0.26, 0.142, 0.25, ink);
+          if (j % 12 === 0) {
+            props.box(x, y + 1.182, edge, 0.22, 0.21, 0.23, ink);
+            lights.box(x, y + 1.355, edge, 0.281, 0.284, 0.278, 0xffdc83);
+            props.box(x, y + 1.552, edge, 0.38, 0.123, 0.36, teal);
+          }
+        }
       }
     }
     paint.shadow(mid + 1, z + 1, 9, 2.4, 0.75, 0);
@@ -358,8 +479,9 @@ function buildings(scene, paint, rng) {
     props.box(x, h + 0.5, z, 0.185, 1.34, 0.21, wood);
     for (const a of [0.43, 0.86]) props.box(x, h + a, z, 1.01, 0.126, 0.137, oak);
   }
-  props.mount(scene, paint.solid);
-  return wheel;
+  const architecture = props.mount(scene, paint.solid);
+  lights.mount(scene, paint.lantern);
+  return { rotor: wheel, architecture };
 }
 
 export function createScene() {
@@ -367,11 +489,22 @@ export function createScene() {
     paint = lighting(),
     rng = random(732);
   const sky = new T.Mesh(new T.SphereGeometry(325, 20, 16), paint.sky);
-  sky.renderOrder = -5;
+  sky.renderOrder = 8;
   scene.add(sky);
-  landscape(scene, paint, rng);
+  const surfaceDetail = landscape(scene, paint, rng);
   const chunks = fields(scene, paint, rng);
-  const rotor = buildings(scene, paint, rng);
+  const { rotor, architecture } = buildings(scene, paint, rng);
+  const shadows = islandShadows(
+    chunks.map((c) => c.trunks),
+    architecture,
+    paint.uniforms,
+  );
+  const weather = atmosphere(scene, paint);
+  // Shared terrain stays in place. Exploration-only objects are hidden
+  // together while the combat layer uses the same scene and depth buffer.
+  const village = new T.Group();
+  scene.add(village);
+  const trails = createTrails(village);
   const crystals = shards.map(([x, z]) => {
     const gem = new Batch();
     for (let i = 0; i < 6; i++) {
@@ -380,7 +513,7 @@ export function createScene() {
       gem.tri(point(a), point(a + tau / 6), [0, 0.422, 0], i % 2 ? 0xffef82 : 0xfffae7);
       gem.tri(point(a), point(a + tau / 6), [0, -0.335, 0], i % 2 ? 0xff9f14 : 0xffcd48);
     }
-    const obj = gem.mount(scene, paint.flat);
+    const obj = gem.mount(village, paint.flat);
     obj.position.set(x, terrain(x, z) + 0.94, z);
     paint.shadow(x, z, 0.51, 0.28, 0.6);
     return obj;
@@ -483,17 +616,48 @@ export function createScene() {
   ghost.add(outline);
   ghost.visible = false;
   scene.add(ghost);
-  function update(p, t, camera, spot) {
+  function update(p, t, camera, spot, low = false) {
+    paint.uniforms.clearView.value = Math.max(
+      0.85,
+      Math.min(
+        16,
+        Math.hypot(camera.position.x - p.x, camera.position.y - p.y - 1.35, camera.position.z - p.z) - 0.74,
+      ),
+    );
     paint.uniforms.dusk.value = smooth(46, 102, Math.hypot(p.x, p.z)) * 0.95;
+    if (village.visible) trails.update(p, t);
+    surfaceDetail(camera, low);
+    shadows(built);
     sky.position.copy(camera.position);
     rotor.rotation.z = t * 0.39;
-    for (const c of chunks) c.detail.visible = hypot(c.x - p.x, c.z - p.z) < 41;
+    // Retain every interactive trunk. Reduce only distant shrubs and
+    // randomly distributed grass, keeping the nearest meadow full even
+    // in the performance setting.
+    const zoom = Math.min(2, Math.max(1, 55 / camera.fov));
+    for (const c of chunks) {
+      const d = hypot(c.x - p.x, c.z - p.z) / zoom;
+      c.detail.visible = d < (low ? 33 : 43);
+      if (c.trunks) {
+        // A short hysteresis avoids toggling the whole patch while
+        // walking back and forth along a distance boundary.
+        const far = d > (low ? 37 : 58) + (c.trunks.visible ? 1.5 : -1.5);
+        c.trunks.visible = !far;
+        if (c.crowns) c.crowns.visible = far;
+      }
+      if (c.blades && c.detail.visible) {
+        const density = clamp(1 - (d - (low ? 14 : 23)) / (low ? 19 : 20), 0.12, 1);
+        const geo = c.blades.geometry;
+        geo.setDrawRange(0, 6 * Math.floor((geo.attributes.position.count * density) / 6));
+      }
+    }
     paint.uniforms.time.value = t;
-    crystals.forEach((obj, i) => {
-      const [x, z] = shards[i];
-      obj.position.y = Math.max(0, terrain(x, z)) + 0.95 + sin(t * 2.35 + i) * 0.14;
-      obj.rotation.y = t * 1.65;
-    });
+    weather(p, t);
+    if (village.visible)
+      crystals.forEach((obj, i) => {
+        const [x, z] = shards[i];
+        obj.position.y = Math.max(0, terrain(x, z)) + 0.95 + sin(t * 2.35 + i) * 0.14;
+        obj.rotation.y = t * 1.65;
+      });
     sparks.position.set(1.5 * sin(t * 0.4), 0.42 * sin(t * 0.71), 1.2 * cos(t * 0.27));
     ghost.visible = !!spot;
     if (spot) {
@@ -504,5 +668,5 @@ export function createScene() {
       ghost.material.color.setHex(spot.allowed ? 0xc1ff7f : 0xff4332);
     }
   }
-  return { scene, paint, update, rebuild, wildlife: wildlife(scene, paint) };
+  return { scene, village, paint, update, rebuild, trails, wildlife: wildlife(village, paint) };
 }

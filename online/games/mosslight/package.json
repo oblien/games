@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "build:solo": "node build.mjs && node ../../preview.mjs",
+    "build:solo": "node build.mjs && node wifi/preview.mjs",
     "capture": "node test/capture.mjs",
     "dev": "node build.mjs --watch",
     "test": "node --test test/*.test.mjs",
@@ -15,13 +15,23 @@
     "test:grove": "npm run build:solo && node test/grove.mjs",
     "test:coast": "node test/coast.mjs",
     "test:online": "node test/online.mjs",
-    "creator": "node ../../creator.mjs"
+    "creator": "node ../../creator.mjs",
+    "build:wifi": "node build.mjs && node wifi/build.mjs",
+    "test:arena-hunt": "npm run build:solo && node test/arena-hunt.mjs",
+    "test:arena-room": "node test/arena-room.mjs",
+    "test:royale-room": "node test/royale-room.mjs",
+    "test:royale-solo": "npm run build:solo && node test/royale-solo.mjs",
+    "test:arena-layout": "node test/arena-layout.mjs",
+    "test:arena-aim": "npm run build:wifi && node test/arena-aim.mjs",
+    "test:arena-rescue": "npm run build:wifi && node test/arena-rescue.mjs",
+    "test:arena-stress": "node test/arena-stress.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "ws": "8.23.4"
   }
 }

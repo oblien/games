@@ -1,5 +1,6 @@
-import { route, gates, jumps, onJumpRoad } from './county.js';
-import { clamp } from './island.js';
+import { route, gates, jumps, onJumpRoad, asphalt } from './county.js';
+import { clamp, floor } from './island.js';
+import { deltaAngle } from './drive.js';
 
 // Cache the road chart and redraw only the small viewport while driving.
 export function dashboard($) {
@@ -42,6 +43,8 @@ export function dashboard($) {
       if (engine) {
         engine.gain.gain.setTargetAtTime(0, engine.audio.currentTime, 0.036);
         engine.tone.stop(engine.audio.currentTime + 0.17);
+        engine.road.gain.setTargetAtTime(0, engine.audio.currentTime, 0.02);
+        engine.noise.stop(engine.audio.currentTime + 0.12);
         engine = null;
       }
       return;
@@ -54,23 +57,48 @@ export function dashboard($) {
       gain.gain.value = 0;
       tone.connect(filter).connect(gain).connect(audio.destination);
       tone.start();
-      engine = { tone, gain, audio, filter };
+      // One filtered noise loop supplies rolling tires, skids and landings.
+      const noise = audio.createBufferSource(),
+        road = audio.createGain(),
+        tires = audio.createBiquadFilter();
+      noise.buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const samples = noise.buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      noise.loop = true;
+      road.gain.value = 0;
+      noise.connect(tires).connect(road).connect(audio.destination);
+      noise.start();
+      engine = { tone, gain, audio, filter, noise, road, tires, falling: 0 };
     }
     const v = Math.abs(p.speed || 0),
       t = audio.currentTime;
     engine.tone.frequency.setTargetAtTime(41 + v * 1.65 + (v % 9.4) * 4, t, 0.076);
     engine.filter.frequency.setTargetAtTime(116 + v * 10, t, 0.05);
+    const landing = p.grounded && engine.falling < -3;
+    engine.falling = p.grounded ? 0 : p.vy;
+    const braking = p.brake && v > 5;
+    const gravel = !asphalt(p.x, p.z);
+    const level = !p.grounded ? 0 : braking ? 0.115 : v * (gravel ? 0.0038 : 0.00083);
+    engine.tires.frequency.setTargetAtTime(landing ? 130 : braking ? 1400 : gravel ? 700 : 290, t, 0.02);
+    if (landing) engine.road.gain.setValueAtTime(0.42, t);
+    engine.road.gain.setTargetAtTime(level, t, 0.045);
     engine.gain.gain.setTargetAtTime(0.016 + v * 0.0013, t, 0.05);
   }
   function draw(p, t, data, driver, others, yaw) {
     if (t - last < 0.084) return;
     last = t;
     $('speed').textContent = Math.round(Math.abs(p.speed || 0) * 3.6);
+    const slip = Math.abs(deltaAngle(p.yaw, p.slip));
+    const drift = driver && p.grounded && Math.abs(p.speed) > 5 && slip > 0.23;
     $('delivery').textContent = !driver
       ? 'Riding along'
-      : onJumpRoad(p)
-        ? (data.tricks?.length ?? 0) + '/' + jumps.length + ' jumps'
-        : (data.stamps?.length ?? 0) + '/' + gates.length + ' arches';
+      : !p.grounded
+        ? 'Air · ' + Math.max(0, p.y - floor(p.x, p.z)).toFixed(1) + ' m'
+        : drift
+          ? 'Drift · ' + Math.round((slip * 180) / Math.PI) + '°'
+          : onJumpRoad(p)
+            ? (data.tricks?.length ?? 0) + '/' + jumps.length + ' jumps'
+            : (data.stamps?.length ?? 0) + '/' + gates.length + ' arches';
     panel.save();
     panel.translate(110, 110);
     panel.rotate(-yaw);
@@ -101,6 +129,19 @@ export function dashboard($) {
     panel.fill();
     panel.stroke();
     panel.restore();
+    // Fixed arc around the map keeps the speed readable during turns.
+    const start = 0.78 * Math.PI,
+      sweep = 1.44 * Math.PI;
+    panel.beginPath();
+    panel.arc(110, 110, 101, start, start + sweep);
+    panel.lineWidth = 12;
+    panel.strokeStyle = '#122639cc';
+    panel.stroke();
+    panel.beginPath();
+    panel.arc(110, 110, 101, start, start + sweep * clamp(Math.abs(p.speed) / 29, 0, 1));
+    panel.lineWidth = 7;
+    panel.strokeStyle = drift ? '#ff9757' : p.grounded ? '#c1fd7c' : '#82ebff';
+    panel.stroke();
   }
   return { draw, motor };
 }

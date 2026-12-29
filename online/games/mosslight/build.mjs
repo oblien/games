@@ -2,9 +2,17 @@ import { build, context } from 'esbuild';
 import { mkdir, readFile, copyFile, writeFile, rename } from 'node:fs/promises';
 
 await mkdir('dist', { recursive: true });
-const license = await readFile('node_modules/three/LICENSE', 'utf8');
+const license = (
+  await Promise.all(
+    [
+      'node_modules/three/LICENSE',
+      'mosslight/royale/art/Barlow-OFL.txt',
+      'mosslight/royale/art/Archivo-OFL.txt',
+    ].map((f) => readFile(f, 'utf8')),
+  )
+).join('\n');
 const options = {
-  entryPoints: ['mosslight/main.js'],
+  entryPoints: ['mosslight/game.js'],
   format: 'iife',
   globalName: 'OnvoGame',
   minify: true,
@@ -12,7 +20,7 @@ const options = {
   target: 'es2022',
   write: false,
   metafile: true,
-  loader: { '.css': 'text' },
+  loader: { '.css': 'text', '.webp': 'dataurl', '.woff2': 'dataurl' },
   legalComments: 'inline',
   banner: { js: '/*\n' + license + '\n*/' },
   outfile: 'dist/game.js',
