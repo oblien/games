@@ -57,6 +57,38 @@ try {
   await tapMap('dropMap', a);
   await until(() => distance(p, a) < 0.01, 'guest choice accepted by host', 30000);
   await get('dropName').filter({ hasText: 'Citadel' }).waitFor();
+  // A canvas can be visible and still lose long text on mobile WebKit.
+  // Check for the actual lettering in each marker's label band.
+  const missing = await get('dropMap').evaluate(
+    (canvas, { sites, mid, span }) => {
+      const w = canvas.width,
+        h = canvas.height;
+      const pixels = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      return sites
+        .filter((a) => {
+          let letters = 0;
+          const x = Math.round(w / 2 + (a.x * h) / span),
+            y = Math.round(h / 2 + ((a.z - mid) * h) / span);
+          for (let j = y + 30; j <= y + 51; j++)
+            for (let i = x - 58; i <= x + 58; i++) {
+              const k = 4 * (j * w + i),
+                r = pixels[k],
+                g = pixels[k + 1],
+                b = pixels[k + 2];
+              if (
+                (r === 255 && g === 255 && b === 255) ||
+                (r === 255 && g === 224 && b === 92) ||
+                (r === 170 && g === 193 && b === 204)
+              )
+                letters++;
+            }
+          return letters < 30;
+        })
+        .map((a) => a.name);
+    },
+    { sites: net.state.field.sites, mid: mapCenter, span: mapSize },
+  );
+  assert.deepEqual(missing, [], 'Every district has a name on the chart');
   await shot('portrait');
   console.log('Reserved Citadel', p.x, p.z, 'rival separation', distance(leader, p));
   await page.setViewportSize({ width: 844, height: 390 });

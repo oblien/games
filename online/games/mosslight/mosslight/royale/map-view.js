@@ -284,9 +284,15 @@ export function drawMap(canvas, s, p, full = false, mode = s?.mode ?? ARENA, lan
       const text = a.name.toUpperCase(),
         label = y + (landing ? 51 : wide ? 28 : 9),
         w = wide ? 123 : n;
-      c.strokeText(text, x, label, w);
+      // Some mobile WebKit builds omit labels wider than the canvas
+      // maxWidth argument. Scale the line explicitly in both passes.
+      c.save();
+      c.translate(x, label);
+      c.scale(Math.min(1, w / c.measureText(text).width), 1);
+      c.strokeText(text, 0, 0);
       c.fillStyle = selected ? '#ffe05c' : taken ? '#aac1cc' : 'white';
-      c.fillText(text, x, label, w);
+      c.fillText(text, 0, 0);
+      c.restore();
     }
   }
   if (!s || landing) return;
