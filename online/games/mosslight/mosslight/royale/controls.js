@@ -106,7 +106,7 @@ export function controller($, net, ui, touch, sounds) {
     const g = net.local() ? gunOf(net.local()) : null;
     const speed =
       (ui.sensitivity() * (phone ? 2.45 / Math.max(345, Math.min(innerHeight, innerWidth)) : 0.00255)) /
-      ((touchAim || mouseAim) && g ? (mounted(net.local()) ? 1.33 : g.zoom) : 1);
+      (!aimingFrag && (touchAim || mouseAim) && g ? (mounted(net.local()) ? 1.33 : g.zoom) : 1);
     state.yaw += x * speed * invertX;
     state.yaw = Math.atan2(Math.sin(state.yaw), Math.cos(state.yaw));
     state.pitch = clamp(state.pitch - y * speed * invertY * (phone ? 0.8 : 1), -1.34, 1.31);
@@ -222,6 +222,7 @@ export function controller($, net, ui, touch, sounds) {
       (e) => {
         const h = e.clientX - x,
           v = e.clientY - y;
+        if (el === $('frag') && !aimingFrag) return;
         if (!moved && h * h + v * v < 4) return;
         moved = true;
         turn(h, v, true);
@@ -275,7 +276,7 @@ export function controller($, net, ui, touch, sounds) {
   );
   function prepare() {
     const p = net.local();
-    if (canPlay() && p.frag && !p.chute && !mounted(p)) {
+    if (canPlay() && p.frag && !p.chute && !p.cut && !mounted(p)) {
       aimingFrag = true;
       fire = state.pressed = false;
     }
@@ -436,7 +437,7 @@ export function controller($, net, ui, touch, sounds) {
       state.x = on ? clamp(dx + down('KeyD') - down('KeyA'), -1, 1) : 0;
       state.z = on ? clamp(dz + down('KeyW') - down('KeyS'), -1, 1) : 0;
       state.fast = on && !!(dive || down('ShiftLeft', 'ShiftRight') || sprint);
-      state.aim = on && !p?.cut && !p?.chute && (mouseAim || touchAim);
+      state.aim = on && !aimingFrag && !p?.cut && !p?.chute && (mouseAim || touchAim);
       if ((sliding && !p?.slide) || flying !== mounted(p)) crouch = false;
       flying = mounted(p);
       sliding = !!p?.slide;
@@ -444,8 +445,8 @@ export function controller($, net, ui, touch, sounds) {
       state.lift = on && !!(lift || down('Space'));
       if (on && tracking) followBoss(net.state, p, state, dt);
       state.assist = touch;
-      state.fire = on && fire && !!p && (mounted(p) || gunOf(p).tag !== 'SEMI');
-      if (!on) state.pressed = false;
+      state.fire = on && !aimingFrag && fire && !!p && (mounted(p) || gunOf(p).tag !== 'SEMI');
+      if (!on || aimingFrag) state.pressed = false;
       $('ads').classList.toggle('active', state.aim);
       $('kneel').classList.toggle('active', crouch);
       return kick;

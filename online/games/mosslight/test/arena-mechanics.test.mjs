@@ -3,13 +3,13 @@ import test from 'node:test';
 import * as T from 'three';
 import { command, makeMatch, tick, zone } from '../mosslight/royale/match.js';
 import { ARENA } from '../mosslight/royale/island-field.js';
-import { grenade, bounce } from '../mosslight/royale/grenades.js';
+import { grenade, bounce, nearbyGrenade } from '../mosslight/royale/grenades.js';
 import { canRescue, fallen } from '../mosslight/royale/rescue.js';
 import { hitCover, earn, hurt, defeat } from '../mosslight/royale/rules.js';
 import { ai } from '../mosslight/royale/bots.js';
 import { nav } from '../mosslight/royale/navigation.js';
 import { ranger } from '../mosslight/royale/ranger.js';
-import { impacts } from '../mosslight/royale/impacts.js';
+import { impacts, positionGrenade } from '../mosslight/royale/impacts.js';
 import { accept, encode, decode, joinSeats } from '../mosslight/royale/room.js';
 
 const step = 0.025;
@@ -448,4 +448,59 @@ test('A bot presses and holds jump to climb first, then tries a spring when it l
   assert.equal(a.energy, 75);
   tick(s, step);
   assert.ok(a.vy > 14 && !a.grounded);
+});
+
+test('Outgoing throws stay quiet. A wall rebound warns both host and guest with time to move', () => {
+  for (const rebound of [false, true]) {
+    const s = duel(),
+      [p] = s.players;
+    if (rebound) command(s, p, 'wall');
+    const g = grenade(p, 0, -0.25);
+    s.grenades.push(g);
+    for (let n = 0; n < 21; n++) {
+      if (n < 20) assert.equal(nearbyGrenade(s, p), null);
+      bounce(s.field, g, step);
+    }
+    const guest = decode(null, encode(s, ['host', 'guest']), ['host', 'guest']);
+    assert.ok(g.fuse > 1);
+    assert.equal(!!nearbyGrenade(s, p), rebound);
+    assert.equal(!!nearbyGrenade(guest, guest.players[0]), rebound);
+  }
+  const s = duel(),
+    [p, q] = s.players;
+  const incoming = { ...grenade(p), by: q.index };
+  s.grenades = [incoming];
+  assert.equal(nearbyGrenade(s, p), incoming);
+  q.team = p.team;
+  assert.equal(nearbyGrenade(s, p), null);
+  const own = { ...grenade(p), fuse: 0.4 };
+  s.grenades.push({ ...own, fuse: 0.75 }, own);
+  assert.equal(nearbyGrenade(s, p), own);
+});
+
+test('The first-person release stays clear of the lens and rejoins the unmodified arc', () => {
+  const mesh = new T.Mesh();
+  mesh.add(new T.Sprite());
+  for (const [fov, aspect] of [
+    [62, 16 / 9],
+    [42, 9 / 16],
+    [18, 1.3],
+  ]) {
+    const eye = new T.PerspectiveCamera(fov, aspect, 0.01, 500);
+    eye.position.set(-5.4, 1.8, -12);
+    eye.rotation.set(-0.42, 0.84, 0.05, 'YXZ');
+    eye.updateMatrixWorld();
+    for (const age of [0, 0.025, 0.05, 0.1, 0.16, 0.28, 0.8]) {
+      const expected = new T.Vector3(0, age, -22 * age).applyMatrix4(eye.matrixWorld);
+      const g = Object.freeze({ x: expected.x, y: expected.y, z: expected.z, fuse: 1.75 - age });
+      positionGrenade(mesh, g, eye, age, true);
+      const local = mesh.position.clone().applyMatrix4(eye.matrixWorldInverse);
+      assert.ok(-local.z > 0.5);
+      assert.ok((0.37 * mesh.scale.x * eye.projectionMatrix.elements[5]) / (-2 * local.z) < 0.075);
+      if (age === 0) assert.ok(local.x > 0 && local.y < 0);
+      if (age >= 0.16) assert.ok(mesh.position.distanceTo(expected) < 1e-8);
+      positionGrenade(mesh, g, eye, age, false);
+      assert.ok(mesh.position.distanceTo(expected) < 1e-8);
+    }
+  }
 });

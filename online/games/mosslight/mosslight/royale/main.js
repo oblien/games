@@ -5,6 +5,7 @@ import { powers, danger, marks, sheltered } from './encounter.js';
 import { modes, HUNT, ARENA } from './island-field.js';
 import { mounted, wallCost, bloomCost, wingHealth } from './kinetics.js';
 import { effects } from './fx.js';
+import { nearbyGrenade } from './grenades.js';
 import { createView } from './view.js';
 import { controller } from './controls.js';
 import { drawMap } from './map-view.js';
@@ -699,16 +700,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
       Math.abs(attack.y - p.y) < 1.95 &&
       marks(s.boss).some((a) => distance(a, p) < a.r * 0.91);
     const guarded = (incoming || hazard) && sheltered(s.field, s.boss, p);
-    let closest = null;
-    for (const grenade of s.grenades) {
-      const by = s.players[grenade.by];
-      if (by !== p && by?.team === p.team) continue;
-      if (
-        Math.hypot(grenade.x - p.x, grenade.z - p.z, grenade.y - p.y - 1) < 10 &&
-        (!closest || grenade.fuse < closest.fuse)
-      )
-        closest = grenade;
-    }
+    const closest = nearbyGrenade(s, p);
     const beat = closest ? Math.round(closest.fuse * 4) : -1;
     if (beat !== fuseBeat && closest && !watch)
       audio.fuse(Math.sin(Math.atan2(closest.x - p.x, p.z - closest.z) - p.yaw), closest.fuse);

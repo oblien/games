@@ -113,22 +113,29 @@ try {
   assert.ok(p.hp > 55 && p.med === med - 1);
   console.log('Zoom, weapon swap, reload and first aid worked without lifting the movement thumb');
 
+  await movingTap('ads', () => i.aim);
   const grenade = await point('frag');
   const count = p.frag;
+  const beforeThrow = i.yaw;
   await press(stick);
   await press(stick, grenade);
   await get('frag.primed').waitFor();
   await move(up, offset(grenade, 22, -36));
-  await wait(() => i.fast, 'aim grenade while running');
+  await wait(
+    () => i.fast && !i.aim && !i.fire && Math.abs(i.yaw - beforeThrow) > 0.1,
+    'drag grenade at normal sensitivity outside zoom',
+  );
+  await shot('grenade');
   await cancel();
-  await wait(idle, 'cancel grenade');
+  await wait(() => idle() && i.aim, 'cancel grenade and restore sight');
   assert.equal(p.frag, count);
   await get('frag.primed').waitFor({ state: 'hidden' });
   await press(grenade);
   await get('frag.primed').waitFor();
   await end();
-  await wait(() => p.frag === count - 1, 'throw exactly once');
-  console.log('Grenade cancel and deliberate throw passed');
+  await wait(() => p.frag === count - 1 && i.aim, 'throw exactly once and restore sight');
+  await movingTap('ads', () => !i.aim);
+  console.log('Grenade sight, drag speed, cancel and deliberate throw passed');
 
   await press(stick);
   await move(up);
