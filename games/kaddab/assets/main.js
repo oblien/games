@@ -14,7 +14,7 @@ import { MOST, PLACES, fits, kindOf } from './rules.js';
 import { faceOf } from './cards.js';
 import { cleanName, present } from './table.js';
 import { before, follow, from } from './watch.js';
-import { kindMany, lang, nameOf, raw, setLang, spoken, t } from './words.js';
+import { kindMany, lang, nameOf, raw, setLang, setTown, spoken, t } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 // The copy for ONVO is only for friends: no bots, and every person has the name from ONVO.
@@ -274,6 +274,7 @@ async function seatPeople() {
   try {
     await Promise.all([placed === where ? null : stage.place.go(where), Promise.all(looks.map((l) => stage.dress(l)))]);
     placed = stage.place.name;
+    setTown((sound.town = placed));
     if (seated !== sign) return; // something newer is on its way
     // Somebody new says hello: wait a moment for the voice, but never long.
     const heard = looks.map((l) => voiceOf(l).catch(() => {}));
@@ -816,6 +817,7 @@ async function begin() {
     }
   }
   placed = likes.place;
+  setTown((sound.town = placed));
   hud = new Hud($('ui'), on, ROOMS);
   acts = new Acts(stage, { hud, sound, words: spoken, seen });
   hud.soundIcon(likes.sound);

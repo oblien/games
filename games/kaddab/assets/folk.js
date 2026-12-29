@@ -300,7 +300,7 @@ export class Person {
       this.group.add(m);
     }
     // eyes: a ball each, turned by where they look
-    const r = head.eyes.r, ball = new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), uv = ball.attributes.uv, p = ball.attributes.position;
+    const r = head.eyes.r, ball = new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, Math.PI * (head.eyes.cap ?? 0.62)), uv = ball.attributes.uv, p = ball.attributes.position;
     ball.rotateX(Math.PI / 2);
     for (let i = 0; i < p.count; i++) {
       const a = Math.acos(clamp(p.getZ(i) / r, -1, 1)) / (Math.PI / 2), b = Math.atan2(p.getY(i), p.getX(i)), q = Math.min(1, a) * 0.98;
@@ -317,6 +317,9 @@ export class Person {
       this.bones[this.k.head].add(e);
       return e;
     });
+    // How each eye stands when somebody looks straight ahead. Without it some of them squint.
+    this.straight = head.eyes.turn ?? [[-0.02, 0], [0.02, 0]];
+    this.sink = head.eyes.sink ?? 0;
     this.moveIndex = Object.fromEntries(head.moves.map((m, i) => [m, i]));
     this.face = Object.fromEntries(head.moves.map((m) => [m, 0]));
     // bones as plain numbers: turn of each bone against its place at rest, in the axes of the person
@@ -382,7 +385,9 @@ export class Person {
     this.bones.forEach((b, i) => b.quaternion.copy(L[i]));
     // eyes and lids
     const g = this.gaze, f = this.face;
-    this.eyes.forEach((e, i) => e.rotation.set(g.y, g.x + (i ? 0.02 : -0.02), 0, 'YXZ'));
+    this.eyes.forEach((e, i) => e.rotation.set(g.y + this.straight[i][1], g.x + this.straight[i][0], 0, 'YXZ'));
+    // Very round eyes sink in a little behind shut lids.
+    if (this.sink) this.eyes.forEach((e, i) => e.scale.setScalar(1 - this.sink * clamp(this.face[i ? 'blinkR' : 'blinkL'] ?? 0, 0, 1)));
     const lid = clamp(g.y * 0.9, -0.12, 0.45), w = { ...f, blinkL: Math.max(f.blinkL, lid) , blinkR: Math.max(f.blinkR, lid), wide: f.wide + clamp(-g.y * 1.2, 0, 0.5) };
     for (const m of [this.mesh.skin, this.mesh.hair, this.mesh.fur]) if (m) for (const [n, i] of Object.entries(this.moveIndex)) m.morphTargetInfluences[i] = w[n];
   }

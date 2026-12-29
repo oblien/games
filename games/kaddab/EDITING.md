@@ -37,14 +37,14 @@ node tools/play.mjs --test kaddab
 | `assets/actor.js` | One person: moods, hands, cards in the hand, the gun at the head |
 | `assets/folk.js`, `human.js` | Skin, fur, cloth, eyes and bones, and how people breathe and laugh |
 | `assets/stage.js` | My chair, the camera, the cards on the table, sharpness for slow devices |
-| `assets/place.js` | The bar and the coffee house: light, smoke, table, chairs, glasses |
+| `assets/place.js` | The bar, the coffee house and the majlis: light, smoke, table, chairs, glasses |
 | `assets/cards.js`, `gun.js`, `fx.js` | The cards (a real deck in `places/cards.webp`; the suit is only for the eyes), the revolver, the flash with smoke, and stars when the blood is off |
 | `assets/gore.js` | The blood: heads that burst into pieces or keep a hole (`bursts` decides, the same on every device), drops, pools, all made by the page. *Menu → Blood* turns it off |
 | `assets/hud.js`, `style.css` | Buttons, names over the heads, what people say, all pages |
 | `assets/sound.js` | All sounds and the music, made by code. Only the voices are recordings |
 | `voices/`, `assets/voices.js` | One file per person with all their noises, and where in the file each one is: `laugh`, `liar`, `scared`, `say` |
 | `assets/table.js`, `net.js`, `watch.js` | The referee, the messages between devices, and what each device has shown so far |
-| `folk/`, `places/` | The people, the two rooms, the cards and the revolver. Made with Blender and tools of our own, so they cannot be edited by hand |
+| `folk/`, `places/` | The people, the three rooms, the cards and the revolver. Made with Blender and tools of our own, so they cannot be edited by hand |
 | `onvo/pretend.mjs` | A pretend ONVO, to try rooms on one computer |
 | `onvo/build.mjs`, `onvo.json` | The version for ONVO, online only and without bots, and its texts for the Store |
 
@@ -83,6 +83,7 @@ The files to upload are then in `onvo/upload/`, with `index.html` at the top. Th
 
 - One device is the referee and knows all hands and where the bullets are. The others get only their own cards. The state that everybody can read never holds a hand or a bullet, and a test watches over that.
 - A place is one picture all round, painted from exactly the point of my eyes. So the camera may turn, but not move.
+- What people shout and what the music plays depends on the place: `LOCAL` in `assets/words.js`, `SONGS` in `assets/sound.js`.
 - The revolver is never spun again: after three empty pulls the bullet is one of three.
 - `ONLY_ROOMS` (set before `main.js` runs) takes away playing alone, for a copy that is only online.
 - `CREDITS.md` and the names in the menu have to stay.

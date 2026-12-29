@@ -79,10 +79,10 @@ test(
   /\d+:\d{2}[\s\S]*closest/i,
   ['/game.js', '/simulation.js', '/assets/wheel-CyIAZG06.bin', '/assets/land-ground.webp'],
 );
-// The first game shows the rules. Then the animals arrive, everybody gets five cards, and it is my turn. Without a graphics card that takes a while.
-test('kaddab', 'First deal', ['press:.home .go', 900, 'press:.sheet .go', 35000], /Put down (1 to 3 )?(Kings|Queens|Aces)/i, [
-  '/folk/zizi.bin',
-  '/places/bar.webp',
+// Sits down in the majlis. The first game shows the rules. Then the others arrive, everybody gets five cards, and it is my turn. Without a graphics card that takes a while.
+test('kaddab', 'First deal', ['press:.home .spot:nth-child(3)', 900, 'press:.home .go', 900, 'press:.sheet .go', 35000], /Put down (1 to 3 )?(Kings|Queens|Aces)/i, [
+  '/folk/camel.bin',
+  '/places/majlis.webp',
 ]);
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);
 test('archery', 'First battle', ['first battle', 1400, 'key:k', 3300, 'draw'], null, [

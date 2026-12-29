@@ -6,6 +6,9 @@ import { CROWD } from './crowd.js';
 
 export let lang = 'en';
 export const setLang = (x) => (lang = x === 'ar' ? 'ar' : 'en');
+// Where the table stands. In the majlis people shout the way they do in Riyadh.
+let town = '';
+export const setTown = (x) => (town = x);
 
 const T = {
   en: {
@@ -17,7 +20,7 @@ const T = {
     friendsInfo: 'online room, 2 to 4 people',
     face: 'Who are you tonight?',
     where: 'Where do we sit?',
-    places: { bar: 'The bar', ahwa: 'Egyptian coffee house' },
+    places: { bar: 'The bar', ahwa: 'Egyptian café', majlis: 'Saudi majlis' },
     offline: 'Friends can join when the game is on ONVO.',
     how: 'How to play',
     name: 'Your name',
@@ -116,7 +119,7 @@ const T = {
     oops: ['Oops…', 'I was so sure!', 'Forget I said that.', 'My mistake…'],
     relief: ['Phew!', 'Still pretty!', 'My heart!', 'I need a drink.', 'Easy. I was not scared.', 'I saw my grandma!'],
     won: ['WHO IS THE BOSS?', 'DRINKS FOR EVERYBODY!', 'KING OF THE LIARS!'],
-    names: ['Zizi', 'Abu Kersh', 'Rocks', 'El-Osta', 'Hoda', 'Horns', 'Semsem', "El-Me'allem", 'Abu Fahad'],
+    names: ['Zizi', 'Abu Kersh', 'Rocks', 'El-Osta', 'Hoda', 'Horns', 'Semsem', "El-Me'allem", 'Abu Fahad', 'Mazyouna', 'Tuli', 'Dhabban', 'Shaheen'],
     howSteps: [
       ['🃏', 'The table says one card', 'King, Queen or Ace, any suit. Everybody has to play it. A Joker is always right.'],
       ['🤫', 'Put down 1 to 3 cards, face down', 'You don’t have it? Lie! Keep a straight face.'],
@@ -133,7 +136,7 @@ const T = {
     friendsInfo: 'أونلاين، من 2 لـ 4',
     face: 'إنت مين الليلة دي؟',
     where: 'نقعد فين؟',
-    places: { bar: 'البار', ahwa: 'القهوة البلدي' },
+    places: { bar: 'البار', ahwa: 'القهوة البلدي', majlis: 'المجلس السعودي' },
     offline: 'صحابك هيقدروا يدخلوا لما اللعبة تنزل على ONVO.',
     how: 'بتتلعب إزاي؟',
     name: 'اسمك',
@@ -232,7 +235,7 @@ const T = {
     oops: ['أوبا…', 'يا نهار أبيض!', 'انسوا إني اتكلمت.', 'معلش بقى…'],
     relief: ['يا لهوي!', 'لسه حلو أهو!', 'قلبي وقف!', 'عايز حاجة ساقعة.', 'عادي، مخفتش خالص.', 'شفت ستي!'],
     won: ['مين المعلم هنا؟', 'المشاريب عليا يا جماعة!', 'ملك الكدابين!'],
-    names: ['زيزي', 'أبو كرش', 'روكس', 'الأسطى', 'هدى', 'أبو قرون', 'سمسم', 'المعلم', 'بو فهد'],
+    names: ['زيزي', 'أبو كرش', 'روكس', 'الأسطى', 'هدى', 'أبو قرون', 'سمسم', 'المعلم', 'بو فهد', 'مزيونة', 'طلي', 'ضبّان', 'شاهين'],
     howSteps: [
       ['🃏', 'الترابيزة بتطلب ورقة', 'شايب أو بنت أو آس. كله لازم ينزّل منها، والشكل مش مهم. والجوكر دايمًا صح.'],
       ['🤫', 'نزّل من ورقة لـ 3، مقلوبين', 'مش معاك؟ اكدب! ومتضحكش.'],
@@ -242,11 +245,33 @@ const T = {
   },
 };
 
+// What is shouted in one place only. Everywhere else, and for all the rest, the texts above count.
+const LOCAL = {
+  majlis: {
+    en: {
+      gotcha: ['Liar! Even my camel laughed!', 'Not in my majlis!', 'That lie is taller than Riyadh!', 'Out! And leave the dates!', 'Shame on you, cousin!'],
+      honest: ['A falcon never lies!', 'Say sorry to the gun!', 'Told you, my friend!', 'Me? Honest since 1974.', 'You owe me a lamb.'],
+      sorry: ['It was my cousin’s cousin!', 'The camel ate my glasses…', 'Too much butter on my hands!', 'I came for the rice!', 'Yummaaa!'],
+      oops: ['Oops…', 'How embarrassing!', 'Let us talk about the weather.', 'More coffee, anyone?'],
+      relief: ['Phew!', 'Still handsome!', 'My heart fell in the sand!', 'Coffee! Quick!', 'Easy. I was only sweating.', 'I saw my grandpa’s camel!'],
+      won: ['WHO IS THE WOLF HERE?', 'DINNER IS ON ME!', 'SHEIKH OF THE LIARS!'],
+    },
+    ar: {
+      gotcha: ['كذاب! حتى البعير ضحك!', 'مو في مجلسي يا الحبيب!', 'كذبتك أطول من برج المملكة!', 'انقلع، وخلّ التمر!', 'فشيلة يا ولد العم!'],
+      honest: ['الصقر ما يكذب!', 'اعتذر من المسدس!', 'قلت لك يا الغالي!', 'أنا؟ صادق من عام 74.', 'عليك ذبيحة!'],
+      sorry: ['هذا ولد عم ولد عمي!', 'البعير أكل نظارتي…', 'يدي كلها سمن وزلقت!', 'أنا جاي عشان الكبسة!', 'يمّااااه!'],
+      oops: ['أفا…', 'يا فشيلتي!', 'وش أخبار الجو عندكم؟', 'أحد يبي قهوة؟'],
+      relief: ['أووف!', 'باقي مزيون!', 'قلبي طاح في الرمل!', 'قهوة! بسرعة!', 'عادي، بس عرقت شوي.', 'شفت بعير جدي!'],
+      won: ['مين الذيب هنا؟', 'العشا عندي يا عيال!', 'شيخ الكذابين!'],
+    },
+  },
+};
+
 export const LANGS = [['en', 'English'], ['ar', 'مصري']];
 
 export const t = (key, more = {}) => String(T[lang][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => more[k] ?? all);
 export const raw = (key) => T[lang][key] ?? T.en[key];
-const one = (key, seed) => raw(key)[Math.abs(seed ?? Math.floor(Math.random() * 99)) % raw(key).length];
+const one = (key, seed) => { const list = LOCAL[town]?.[lang]?.[key] ?? raw(key); return list[Math.abs(seed ?? Math.floor(Math.random() * 99)) % list.length]; };
 export const kindName = (r) => raw('kind')[r];
 export const kindMany = (r) => (lang === 'ar' ? kindName(r) : T.en.many[r]);
 
@@ -257,7 +282,7 @@ export function claim(k, r) {
 }
 // A bot has '#' and the number of its face, so everybody reads its name in the own language.
 export const nameOf = (who) => {
-  const m = /^#(\d)$/.exec(who?.name ?? '');
+  const m = /^#(\d{1,2})$/.exec(who?.name ?? '');
   return m ? raw('names')[+m[1] % CROWD.length] : who?.name ?? '';
 };
 export const spoken = Object.fromEntries(['gotcha', 'honest', 'sorry', 'oops', 'relief', 'won', 'outInfo'].map((k) => [k, (seed) => one(k, seed)]));

@@ -3,11 +3,25 @@ import { TIMES } from './voices.js';
 const FOLDER = new URL('../voices/', import.meta.url).href;
 const N = (f) => 440 * 2 ** ((f - 69) / 12);
 
+// The songs of the places: notes of the scale (−1 is a rest), two bars of eight, and what the drum does (d deep, t high).
+const HIJAZ = { // D, E flat, F sharp, G, A, B flat, C. The beat is maqsum: dum tek – tek dum – tek –
+  beat: 0.215, swing: 0.03, scale: [50, 51, 54, 55, 57, 58, 60, 62, 63, 66, 67, 69], drum: 'dt td t ',
+  tunes: [[7, 6, 5, 4, 3, 4, 5, -1, 4, 3, 2, 3, 4, -1, -1, -1], [4, -1, 5, 4, 3, 2, 3, -1, 2, 1, 2, 1, 0, -1, -1, -1], [7, 8, 9, -1, 8, 7, 6, 7, 5, 6, 5, 4, 3, -1, 4, -1], [0, -1, 4, -1, 3, 2, 1, 2, 0, -1, -1, 0, 4, 3, 2, -1]],
+};
+const SONGS = {
+  bar: HIJAZ,
+  majlis: { // Bayati: the second note lies between two keys of a piano. The beat is the one of the Gulf: dum – – dum – – tek –
+    beat: 0.168, swing: 0, scale: [50, 51.5, 53, 55, 57, 58, 60, 62, 63.5, 65, 67, 69], drum: 'd  d  t ', claps: '  x  x    x  x    x  x    x x xx',
+    tunes: [[3, -1, 4, 3, -1, 2, 1, -1, 2, -1, 3, 2, -1, 1, 0, -1], [0, -1, 0, 3, -1, 3, 4, -1, 5, 4, 3, 4, -1, 3, 3, -1], [7, -1, 7, 6, -1, 5, 4, -1, 5, -1, 4, 3, -1, 2, 3, -1], [4, -1, 3, 2, -1, 3, 1, -1, 0, -1, 1, 2, 1, -1, 0, -1], [7, 8, 7, 6, -1, 7, 4, -1, 5, 6, 5, 4, -1, 3, 3, -1]],
+  },
+};
+
 export class Sound {
   constructor() {
     this.on = true; // the switch in the game
     this.allowed = true; // ONVO's own switch
     this.music = true;
+    this.town = 'bar'; // the place, for the song
     ((this.files = {}), (this.clips = {}), (this.said = {}), (this.mouth = {})); // the voices
   }
   // Takes a moment, so it happens while nobody plays.
@@ -291,7 +305,7 @@ export class Sound {
     this.#noise(0.05, { f: [up ? 3300 : 2100], q: 2, gain: 0.13 });
   }
 
-  /* ---- Music: an oud and a tabla, quietly ---- */
+  /* ---- Music: an oud and a drum, quietly. The majlis has a Gulf song of its own, with clapping ---- */
 
   // One string of the oud, made once for every note and then only played.
   #string(note) {
@@ -307,26 +321,35 @@ export class Sound {
     return b;
   }
   #play() {
-    // Hijaz: D, E flat, F sharp, G, A, B flat, C.
-    const scale = [50, 51, 54, 55, 57, 58, 60, 62, 63, 66, 67, 69],
-      tunes = [[7, 6, 5, 4, 3, 4, 5, -1, 4, 3, 2, 3, 4, -1, -1, -1], [4, -1, 5, 4, 3, 2, 3, -1, 2, 1, 2, 1, 0, -1, -1, -1], [7, 8, 9, -1, 8, 7, 6, 7, 5, 6, 5, 4, 3, -1, 4, -1], [0, -1, 4, -1, 3, 2, 1, 2, 0, -1, -1, 0, 4, 3, 2, -1]];
-    let tune = tunes[0], step = 0, bar = 0, next = this.ctx.currentTime + 0.5;
-    const beat = 0.215;
+    let song, tune, step = 0, bar = 0, next = this.ctx.currentTime + 0.5;
     setInterval(() => {
       const c = this.ctx;
       if (!this.ready || !this.music || document.hidden) return void (next = c.currentTime + 0.2);
+      if (song !== (SONGS[this.town] ?? SONGS.bar)) ((song = SONGS[this.town] ?? SONGS.bar), (tune = song.tunes[0]), (step = bar = 0), (next = Math.max(next, c.currentTime + 0.4)));
       if (next < c.currentTime) next = c.currentTime + 0.05;
       while (next < c.currentTime + 0.35) {
-        const n = tune[step], swing = step % 2 ? 0.03 : 0;
+        const { scale, beat } = song, n = tune[step], swing = step % 2 ? song.swing : 0;
         if (n >= 0) this.#pluck(scale[n], next + swing, 0.75);
         if (step % 8 === 0) this.#pluck(scale[0] - 12, next, 0.6);
-        // Maqsum: dum tek – tek dum – tek –
-        const hit = ['d', 't', '', 't', 'd', '', 't', ''][step % 8];
-        if (hit && bar % 8 > 1) this.#tabla(hit === 'd', next);
+        const hit = song.drum[step % 8], hands = song.claps?.[(bar % 2) * 16 + step];
+        if (hit !== ' ' && bar % 8 > 1) this.#tabla(hit === 'd', next);
+        if (hands === 'x' && bar % 8 > 3) this.#clap(next);
         next += beat;
-        if (++step === 16) ((step = 0), bar++, (tune = tunes[Math.floor(Math.random() * tunes.length)]));
+        if (++step === 16) ((step = 0), bar++, (tune = song.tunes[Math.floor(Math.random() * song.tunes.length)]));
       }
     }, 120);
+  }
+  // Four people clap, never quite together.
+  #clap(t) {
+    const c = this.ctx;
+    for (let i = 0; i < 4; i++) {
+      const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), at = t + i * 0.006 + Math.random() * 0.007;
+      ((s.buffer = this.noiseData), (b.type = 'bandpass'), (b.frequency.value = 1050 + i * 330), (b.Q.value = 1.6));
+      g.gain.setValueAtTime(0.34, at);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.075);
+      s.connect(b).connect(g).connect(this.band);
+      (s.start(at, Math.random() * 0.8), s.stop(at + 0.09));
+    }
   }
   #pluck(note, t, gain) {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain();

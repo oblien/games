@@ -348,6 +348,13 @@ export class Hud {
     b.until = performance.now() + time * 1000;
     b.said.style.animation = 'none';
     b.said.hidden = false;
+    // On a narrow phone two people who talk at once do not cover each other: one of them speaks a line lower.
+    const low = (x, n) => x.said.style.setProperty('--row', n);
+    low(b, 0);
+    if (this.strip && p) {
+      const mine = b.said.getBoundingClientRect(), hit = this.plates.find((q) => { const r = q !== b && !q.said.hidden && q.said.getBoundingClientRect(); return r && r.left < mine.right + 4 && r.right > mine.left - 4 && r.top < mine.bottom && r.bottom > mine.top; });
+      if (hit) low(hit === this.plates[1] ? hit : b, 1); // whoever sits in the middle
+    }
     b.said.offsetWidth;
     b.said.style.animation = '';
   }

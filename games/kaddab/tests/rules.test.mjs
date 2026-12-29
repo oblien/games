@@ -7,7 +7,9 @@ import { before, follow, from, stateOf } from '../assets/watch.js';
 import { PATIENCE, Table, WAIT, cleanName } from '../assets/table.js';
 import { NERVE, lasts } from '../assets/timing.js';
 import { BACK, FACE, faceOf } from '../assets/cards.js';
-import { CROWD } from '../assets/crowd.js';
+import { CROWD, FIRST, LOOKS, PLACES_ } from '../assets/crowd.js';
+import { TIMES } from '../assets/voices.js';
+import { nameOf, raw, setLang, setTown, spoken } from '../assets/words.js';
 
 const dice = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 // A game in a known state: hands, what the table asks for, and whose turn it is.
@@ -391,9 +393,30 @@ test('a room never has bots, and only the host chooses the place', () => {
   assert.equal(w.table.act('b', { t: 'place', place: 'ahwa' }, false), 'host');
   assert.equal(w.table.act('a', { t: 'place', place: 'ahwa' }, true), '');
   assert.ok(w.s.who.every((x) => !CROWD[x.look].animal), 'the two people of the coffee house');
+  assert.equal(w.table.act('a', { t: 'place', place: 'majlis' }, true), '');
+  assert.deepEqual(w.s.who.map((x) => CROWD[x.look].id), ['khaleeji', 'camel'], 'the hosts of the majlis');
+  assert.ok(stateOf(JSON.parse(JSON.stringify(w.s))), 'everybody understands the new place');
+  assert.equal(w.table.act('a', { t: 'place', place: 'moon' }, true), 'bad');
+  assert.equal(w.s.place, 'majlis');
   assert.equal(w.table.act('a', { t: 'me', look: 2 }), '');
   assert.equal(w.table.act('b', { t: 'me', look: 2 }), '');
   assert.deepEqual(w.s.who.map((x) => x.look === 2), [true, false], 'nobody takes a face that somebody has chosen');
+});
+
+test('every place seats everybody once, and everybody has a name and a voice', () => {
+  for (const p of PLACES_) assert.deepEqual([...FIRST[p]].sort((a, b) => a - b), [...Array(LOOKS).keys()], p);
+  for (const { id } of CROWD) assert.deepEqual(['laugh', 'liar', 'scared', 'say'].map((k) => TIMES[id][k].length), [3, 2, 2, 3], id);
+  for (const l of ['en', 'ar']) {
+    setLang(l);
+    assert.equal(new Set(CROWD.map((_, i) => nameOf({ name: '#' + i }))).size, LOOKS, 'thirteen different names');
+    for (const p of PLACES_) assert.ok(raw('places')[p], p);
+    for (const what of ['gotcha', 'honest', 'sorry', 'oops', 'relief', 'won']) {
+      setTown('majlis');
+      const there = spoken[what](3);
+      setTown('bar');
+      assert.ok(there && there !== spoken[what](3), 'the majlis has its own jokes: ' + what);
+    }
+  }
 });
 
 test('alone with bots: every bot plays by the rules, and the games end', () => {

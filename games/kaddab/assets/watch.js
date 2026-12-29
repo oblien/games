@@ -1,5 +1,6 @@
 // What this device has shown so far. The referee is always a little ahead of the pictures, so
 // the numbers on the screen come from here: every event changes them when it is seen.
+import { PLACES_ } from './crowd.js';
 import { CARDS, KINDS, PLACES } from './rules.js';
 
 export const from = (g, x) => ({ g, n: x.n, kind: x.kind, round: x.round, turn: x.turn, counts: [...x.counts], alive: [...x.alive], pulls: [...x.pulls], pile: x.pile, last: x.last && { ...x.last }, laid: x.laid.map((l) => l && { ...l }), gun: x.gun, winner: x.winner });
@@ -44,7 +45,7 @@ export function follow(s, e) {
 // The public state comes from another device, so nothing in it is taken for granted.
 const whole = (x, least, most) => Number.isInteger(x) && x >= least && x <= most;
 export function stateOf(d) {
-  if (d?.v !== 3 || !['lobby', 'play', 'over'].includes(d.phase) || !Array.isArray(d.who) || d.who.length > 4 || !['bar', 'ahwa'].includes(d.place)) return null;
+  if (d?.v !== 3 || !['lobby', 'play', 'over'].includes(d.phase) || !Array.isArray(d.who) || d.who.length > 4 || !PLACES_.includes(d.place)) return null;
   if (!d.who.every((w) => w && typeof w.name === 'string' && whole(w.look, 0, 99))) return null;
   if (d.phase === 'lobby') return { ...d, game: null };
   const g = d.game, players = d.who.length, seat = (x) => whole(x, 0, players - 1),

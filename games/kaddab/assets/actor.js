@@ -33,6 +33,10 @@ const MANNERS = {
   semsem: { pace: 0.9, blink: 2.3, sway: 1.5, tap: 0.6, tilt: 0.07, clip: 'talk2', neck: 0.95, wide: 0.05 },
   meallem: { pace: 0.85, blink: 1.2, sway: 0.8, tap: 0.8, tilt: 0.03, clip: 'talk' },
   khaleeji: { pace: 1, blink: 1, sway: 0.9, tap: 1, tilt: 0.04, clip: 'talk2' },
+  camel: { pace: 0.78, blink: 2.1, sway: 0.9, tap: 0.7, tilt: 0.1, clip: 'listen', neck: 1, wide: 0.06 },
+  sheep: { pace: 1.25, blink: 0.8, sway: 1.2, tap: 1.7, tilt: 0.06, clip: 'talk', neck: 0.8, wide: 0.08 },
+  dhab: { pace: 0.7, blink: 2.4, sway: 0.7, tap: 0.6, tilt: 0.05, clip: 'sit', neck: 0.7, wide: 0.1 },
+  falcon: { pace: 1.3, blink: 1.5, sway: 0.6, tap: 1, tilt: 0.12, clip: 'talk2', neck: 0.85, wide: 0.08 },
 };
 
 // How a face stands. f: the face, p: head and chest.
