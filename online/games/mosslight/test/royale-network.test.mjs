@@ -6,20 +6,63 @@ import { WebSocket } from 'ws';
 import { makeMatch } from '../mosslight/royale/match.js';
 import { decode, encode } from '../mosslight/royale/room.js';
 
+async function localServer(t) {
+  const child = spawn(process.execPath, ['wifi/server.cjs'], {
+    env: { ...process.env, MOSSLIGHT_LOCAL: '1', PORT: '0' },
+  });
+  t.after(() => child.kill());
+  const [buf] = await once(child.stdout, 'data');
+  return buf.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+}
+
+test('LAN game and invite links return matching metadata for HEAD and GET', { timeout: 10000 }, async (t) => {
+  const base = await localServer(t);
+  for (const url of ['/', '/?join=abc', '/index.html', '/play.js']) {
+    const head = await fetch(base + url, { method: 'HEAD' });
+    assert.equal(head.status, 200, url);
+    assert.equal(await head.text(), '');
+    const get = await fetch(base + url);
+    assert.equal(get.status, 200, url);
+    for (const name of ['content-length', 'content-type', 'cache-control']) {
+      assert.equal(head.headers.get(name), get.headers.get(name));
+    }
+    const bytes = await get.arrayBuffer();
+    assert.ok(bytes.byteLength > 0);
+    assert.equal(Number(head.headers.get('content-length')), bytes.byteLength);
+  }
+  assert.equal((await fetch(base + '/server.cjs', { method: 'HEAD' })).status, 404);
+  const post = await fetch(base, { method: 'POST' });
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get('allow'), 'GET, HEAD');
+});
+
+test(
+  'A second LAN host reports a busy port and leaves the first host running',
+  { timeout: 10000 },
+  async (t) => {
+    const base = await localServer(t);
+    const second = spawn(process.execPath, ['wifi/server.cjs'], {
+      env: { ...process.env, MOSSLIGHT_LOCAL: '1', PORT: new URL(base).port },
+    });
+    t.after(() => second.kill());
+    let errors = '';
+    second.stderr.on('data', (text) => (errors += text));
+    const [code] = await once(second, 'close');
+    assert.equal(code, 1);
+    assert.match(errors, /EADDRINUSE/);
+    assert.equal((await fetch(base, { method: 'HEAD' })).status, 200);
+  },
+);
+
 test(
   'Local server handles eight participants, room capacity, host authority and departures',
   { timeout: 10000 },
   async (t) => {
-    const processHost = spawn(process.execPath, ['wifi/server.cjs'], {
-      env: { ...process.env, MOSSLIGHT_LOCAL: '1', PORT: '0' },
-    });
+    const base = await localServer(t);
     const users = [];
     t.after(() => {
       for (const socket of users) socket.terminate();
-      processHost.kill();
     });
-    const [buf] = await once(processHost.stdout, 'data');
-    const base = buf.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
     const send = (ws, op, args = {}) => ws.send(JSON.stringify({ op, ...args }));
     const message = async (ws) => JSON.parse((await once(ws, 'message'))[0]);
     const connect = async (code) => {

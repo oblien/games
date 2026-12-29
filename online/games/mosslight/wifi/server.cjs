@@ -5,6 +5,7 @@ const http = require('node:http'),
   fs = require('node:fs'),
   path = require('node:path');
 const { randomBytes } = require('node:crypto');
+const { pipeline } = require('node:stream');
 const { WebSocketServer } = require('ws');
 const port = Number(process.env.PORT || 8097);
 const addresses = Object.values(os.networkInterfaces())
@@ -15,20 +16,29 @@ const local = process.env.MOSSLIGHT_LOCAL === '1';
 let base;
 const rooms = new Map();
 const files = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/game.js': ['game.js', 'application/javascript'],
   '/play.js': ['play.js', 'application/javascript'],
 };
 const server = http.createServer((req, res) => {
-  const file = files[req.url.split('?')[0]];
-  if (req.method !== 'GET' || !Array.isArray(file)) return res.writeHead(404).end();
-  res.writeHead(200, {
-    'Content-Type': file[1],
-    'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': 'no-store',
+  const url = req.url.split('?')[0];
+  const file = files[url === '/' ? '/index.html' : url];
+  if (!Array.isArray(file)) return res.writeHead(404).end();
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  const name = path.join(__dirname, file[0]);
+  fs.stat(name, (err, stat) => {
+    if (err || !stat.isFile()) return res.writeHead(404).end();
+    res.writeHead(200, {
+      'Content-Type': file[1],
+      'Content-Length': stat.size,
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    });
+    if (req.method === 'HEAD') return res.end();
+    // Close the stream on a cancelled download without interrupting any rooms.
+    pipeline(fs.createReadStream(name), res, () => {});
   });
-  fs.createReadStream(path.join(__dirname, file[0])).pipe(res);
 });
 const sockets = new WebSocketServer({
   server,
@@ -138,11 +148,10 @@ setInterval(() => {
     }
   }
 }, 20000).unref();
-server.on('error', (err) =>
-  console.error(
-    'Could not open port ' + port + '. Close another copy of the game or set PORT. ' + err.code,
-  ),
-);
+server.on('error', (err) => {
+  process.exitCode = 1;
+  console.error('Could not open port ' + port + '. Close another copy of the game or set PORT. ' + err.code);
+});
 server.listen(port, local ? '127.0.0.1' : '0.0.0.0', () => {
   const listening = server.address().port;
   base = 'http://' + (local ? '127.0.0.1' : addresses[0] || 'localhost') + ':' + listening;
