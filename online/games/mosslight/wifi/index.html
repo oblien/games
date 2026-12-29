@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mosslight</title>
+    <link rel="icon" href="data:," />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #082235;
+      }
+      #bar,
+      #lan {
+        position: fixed;
+        z-index: 42;
+        font: 600 14px/1.5 system-ui;
+        color: white;
+      }
+      #bar {
+        display: flex;
+        top: calc(8px + env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      #bar button,
+      #lan button {
+        border: 1px solid #fff4;
+        height: 37px;
+        box-shadow: none;
+        background: #071e32e0;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        font: inherit;
+        border-radius: 20px;
+        padding: 0 15px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #lan {
+        margin: auto;
+        inset: 0;
+        background: #051e32c2;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+      }
+      #lan[hidden],
+      #bar[hidden],
+      #lan [hidden] {
+        display: none;
+      }
+      #lan > div {
+        max-height: 92dvh;
+        overflow: auto;
+        width: min(87vw, 425px);
+        background: #103344;
+        padding: 22px;
+        border-radius: 18px;
+        border: 1px solid #fff3;
+        box-sizing: border-box;
+      }
+      #lan h2 {
+        margin: 0;
+        font: 900 1.65rem/1.2 system-ui;
+      }
+      #lan input {
+        width: 100%;
+        border-radius: 8px;
+        display: block;
+        font: 16px/1.3 system-ui;
+        background: #081e2e;
+        color: white;
+        border: 1px solid #fff5;
+        box-sizing: border-box;
+        padding: 10px;
+        margin: 12px auto;
+        user-select: text;
+      }
+      #lan button {
+        margin: 6px 6px 0 0;
+      }
+      #lan #lanCreate,
+      #lan #lanCopy {
+        background: #ffcf4b;
+        color: #092332;
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <div id="bar">
+      <button id="lanPlayers">Play with friends</button><button id="lanFull">Full screen</button>
+    </div>
+    <div id="lan" hidden>
+      <div>
+        <h2 id="lanTitle">Play with friends</h2>
+        <p id="lanInfo"></p>
+        <input
+          id="lanName"
+          autocomplete="off"
+          placeholder="Ranger name"
+          maxlength="20"
+          aria-label="Ranger name"
+        />
+        <input id="lanLink" readonly hidden aria-label="Wi-Fi invite" />
+        <button id="lanCreate">Create room</button><button id="lanCopy" hidden>Copy invite</button>
+        <button id="lanBack">Back to game</button><button id="lanLeave" hidden>Leave room</button>
+      </div>
+    </div>
+    <script src="/game.js"></script>
+    <script src="/play.js"></script>
+  </body>
+</html>

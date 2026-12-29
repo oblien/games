@@ -101,6 +101,9 @@ export function advanceMotion(peer, time, dt) {
   const turn = deltaAngle(q.yaw, a.yaw) * f;
   a.yaw += turn;
   const v = elapsed < limit ? hypot(q.vx, q.vz) : 0;
+  a.runSpeed = v;
+  a.sprinting = q.vehicle < 0 && q.dragon < 0 && !q.flying && v > 8.5;
+  a.swimming = !!q.grounded && q.y <= -0.35;
   a.speed = elapsed < limit ? q.speed || 0 : 0;
   a.steer = q.steer || 0;
   a.dragon = q.dragon ?? -1;
@@ -109,6 +112,6 @@ export function advanceMotion(peer, time, dt) {
   a.vy += ((elapsed < limit ? q.vy : 0) - a.vy) * f;
   a.wingSpeed += (v - a.wingSpeed) * f;
   a.bank += ((a.flying && dt ? clamp((-turn / dt) * 0.22, -0.66, 0.66) : 0) - a.bank) * (1 - exp(-dt * 5.2));
-  a.walk += dt * (a.dragon >= 0 ? a.wingSpeed * 1.35 : min(13, (v * 13) / 7.6));
+  a.walk += dt * (a.dragon >= 0 ? a.wingSpeed * 1.35 : min(19, (v * 13) / 7.6));
   return v > 0.08;
 }

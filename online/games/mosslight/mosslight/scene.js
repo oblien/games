@@ -18,6 +18,7 @@ import {
 } from './island.js';
 import { wildlife } from './wildlife.js';
 import { lighting } from './light.js';
+import { createTrails } from './trails.js';
 
 const { cos, sin, abs, hypot } = Math,
   tau = Math.PI * 2;
@@ -372,6 +373,7 @@ export function createScene() {
   landscape(scene, paint, rng);
   const chunks = fields(scene, paint, rng);
   const rotor = buildings(scene, paint, rng);
+  const trails = createTrails(scene);
   const crystals = shards.map(([x, z]) => {
     const gem = new Batch();
     for (let i = 0; i < 6; i++) {
@@ -485,6 +487,7 @@ export function createScene() {
   scene.add(ghost);
   function update(p, t, camera, spot) {
     paint.uniforms.dusk.value = smooth(46, 102, Math.hypot(p.x, p.z)) * 0.95;
+    trails.update(p, t);
     sky.position.copy(camera.position);
     rotor.rotation.z = t * 0.39;
     for (const c of chunks) c.detail.visible = hypot(c.x - p.x, c.z - p.z) < 41;
@@ -504,5 +507,5 @@ export function createScene() {
       ghost.material.color.setHex(spot.allowed ? 0xc1ff7f : 0xff4332);
     }
   }
-  return { scene, paint, update, rebuild, wildlife: wildlife(scene, paint) };
+  return { scene, paint, update, rebuild, trails, wildlife: wildlife(scene, paint) };
 }

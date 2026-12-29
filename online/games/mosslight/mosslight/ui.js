@@ -11,6 +11,7 @@ import {
   route as roadPoint,
 } from './county.js';
 import styles from './style.css';
+import keyArt from './royale/art/scout.webp';
 import {
   nest,
   ducklings,
@@ -18,13 +19,14 @@ import {
   beacons,
   shards,
   terrain,
-  landmarks,
   fish,
   materials,
 } from './island.js';
 import { dragons, shrines, onDragon, nextShrine, atNest } from './dragon-lands.js';
 const heart = '<path d="M12 21 3 12C-2 4 7-1 12 6 17-1 26 4 21 12Z"/>';
 const icons = {
+  balloon:
+    '<path d="M9 17C8 14 4 12 4 8a8 7 0 1 1 16 0c0 4-4 6-5 9H9Zm0-1h6m-5 4v2h4v-2M12 1C8 5 9 10 11 16m1-15c4 4 3 9 1 15"/>',
   dragon: '<path d="M3 21c-1-7 1-10 6-13L6 3l8 3 2-4 1 6 5 6-2 4-5-2-2-3-3 3 3 5M3 10l5-1m6 1 2 1"/>',
   fire: '<path d="M14 2c1 6-4 6-1 10 2 1 4-1 5-4 9 14-14 20-14 7 0-3 3-6 4-7 0 3 1 4 2 4-2-4 2-7 4-10Z"/>',
   frost:
@@ -68,11 +70,13 @@ export function ui(body) {
   body.innerHTML = `
  <canvas id="view" aria-label="Mosslight island"></canvas>
  <div id="hud">
+ <div id="labels"><span id="selfName" dir="auto" hidden></span></div>
  <div id="reticle" hidden></div>
  <div id="modes">
    <span id="captured" hidden><kbd>C</kbd> or click to release</span>
    <span id="running" hidden><kbd>R</kbd> Stop moving</span>
  </div>
+ <button id="royale" title="Battle Royale (P)" aria-label="Battle Royale">${svg('balloon')}<span>Battle Royale</span><kbd>P</kbd></button>
  <button id="journal" title="Island map (M)" aria-label="Open island map">${svg('gem')}<span id="qty"></span><i></i>${svg('map')}</button>
  <div id="saddleTools" class="gear" hidden>
    <button id="lockDragon" aria-label="Aim at next target" title="Aim at next target (Y)" aria-pressed="false">${svg('lock')}<kbd>Y</kbd></button>
@@ -105,10 +109,23 @@ export function ui(body) {
  <div id="tray" role="group" hidden>${materials.map((title, i) => '<button data-type="' + i + '" title="' + title + '" aria-label="' + title + '"><i></i><kbd>' + (i + 1) + '</kbd></button>').join('')}
  <button id="remove" title="Remove (X)" aria-label="Remove">${svg('remove')}<kbd>X</kbd></button></div>
  <div id="hint"></div>
- <div id="labels"></div>
  <div id="guide" hidden>
   <article>
   <header><h2>Island journal</h2><button id="x" aria-label="Close journal">×</button></header>
+  <div id="atlasLayout">
+  <section id="islandOverview">
+   <button id="battleTravel" data-travel="battle" style="background-image:linear-gradient(90deg,#102c39f5 0%,#102c39c9 38%, transparent 76%),url(${keyArt})">
+    <small>VERDANT ISLE</small><b>Battle Royale</b><span>Solo or with friends</span>
+   </button>
+   <div id="islandChart">
+     <canvas id="map" width="520" height="520" aria-label="Island map"></canvas>
+     <button id="mapGate" aria-label="Open Verdant Isle" title="Battle Royale">${svg('balloon')} Verdant Isle</button>
+   </div>
+   <strong id="quest"></strong>
+   <div id="birds"></div>
+   <div id="fish"></div>
+  </section>
+  <section id="islandTravel">
   <div id="dragonMap">
    <div><strong>Dragon Lands</strong><small id="awakened"></small></div>
    <div id="nests">${dragons.map((d) => '<button data-travel="' + d.key + '">' + svg(d.key) + '<b>' + d.name + '</b><small>' + d.element + '</small></button>').join('')}</div>
@@ -131,12 +148,13 @@ export function ui(body) {
    <button data-travel="duck">Ducklings<small>Guide one home</small></button>
   </div>
   <button id="weather" hidden></button>
-  <canvas id="map" width="520" height="520" aria-label="Island map"></canvas>
-  <strong id="quest"></strong>
+  </section>
+  </div>
+  <button id="home">Return to meadow</button>
+  <details id="fieldNotes"><summary>Field notes and controls</summary>
+  <p>Sprint with Shift or push the stick to its edge. Hold jump as you fall to glide. Visit the striped balloon by the meadow bridge for Battle Royale.</p>
   <p>Find golden shards. Each shrine needs three. Light all three to bring out the rainbow.</p>
-  <div id="birds"></div>
   <p>Find the three ducklings marked in pink. Lead them to the nest by the boathouse.</p>
-  <div id="fish"></div>
   <p>Use the crosshair or Y to cycle targets. Move the camera to aim freely. With 100 HP, a dragon takes five direct hits before it glides down. Its rider stays safe. Dragons heal after six quiet seconds.</p>
   <p>Use the tree icon or P to land and tether. Exit or X parks anywhere. Find your dragon on this map. Fire burns trees and crates, frost restores them and lightning shatters crates and chains between dragons.</p>
   <p>Ride a dragon at its roost. Follow the arrow and use its breath within 38 m of a shrine. Awaken both shrines with each dragon to unlock the aurora.</p>
@@ -144,18 +162,18 @@ export function ui(body) {
   <p>Pass through eight checkered arches in a car. The inner road has three orange jump pads. Pull up beside a friend to give them a lift. Tap the speedometer to cruise. Tap the camera for an aerial view.</p>
   <p>Tap the droplet to equip your water pistol. Tap a friend or hold Splash to fire. Knock down all five targets at Splash park.</p>
   <p id="controls"></p>
-  <button id="home">Return to meadow</button>
+  </details>
   </article>
  </div>
  </div>`;
   const $ = (id) => document.getElementById(id);
   body.classList.toggle('mobile', touch);
   $('hint').textContent = touch
-    ? 'Drag to look · Tap the map to travel'
-    : 'Click to look · C for cursor · WASD to move · R to auto-run · M for map';
+    ? 'Push the stick to sprint · Tap the map to travel'
+    : 'WASD Move  ·  Shift Sprint  ·  Space Jump  ·  M Map  ·  Click to look';
   $('controls').textContent = touch
-    ? 'Steer with the left stick. Drag to look. Tap ↑ to jump, hold to glide. Tap Fly, hold ↑ or ↓ to change height and tap Boost to surge ahead. Use the hammer to build or remove.'
-    : 'Click the world to look around. Press C to toggle the cursor or Esc to release it. WASD or arrows to move. R toggles auto-run. Space jumps, hold to glide. F to fly or land, Space to climb, Q to descend, E to boost or interact. V to find or enter a car, R to cruise, Space to drift, Z to switch cameras, E to exit. G for the water pistol, E to fire. B to build, 1–4 to select, X to remove. H hides controls.';
+    ? 'Push the left stick all the way to sprint. Drag to look. Tap ↑ to jump, hold to glide. Tap Fly, hold ↑ or ↓ to change height and tap Boost to surge ahead. Use the hammer to build or remove.'
+    : 'Click the world to look around. Press C to toggle the cursor or Esc to release it. WASD or arrows to move. Hold Shift to sprint on foot. R toggles auto-run. Space jumps, hold to glide. F to fly or land, Space to climb, Q to descend, E to boost or interact. V to find or enter a car, R to cruise, Space to drift, Z to switch cameras, E to exit. G for the water pistol, E to fire. B to build, 1–4 to select, X to remove. H hides controls.';
   let timer, help;
   function hint() {
     clearTimeout(help);
@@ -240,6 +258,9 @@ export function ui(body) {
     dot(p.x, p.z, 9, '#f14325');
   }
   function map(p, data, others, birds, lookup, host, who) {
+    $('battleTravel').querySelector('span').textContent = host
+      ? 'Solo or with friends'
+      : 'Ask host to start';
     $('awakened').textContent = (data.sigils?.length ?? 0) + ' / 6 shrines';
     const mount = data.parked?.find((r) => r[0] === who);
     $('findMount').hidden = !mount;
@@ -393,7 +414,7 @@ export function ui(body) {
     }
     $('birds').textContent = birds.filter((v) => v === 1).length + ' / 3 ducklings home';
     if (p.flying)
-      rings.forEach(([x, y, z], i) => {
+      rings.forEach(([x, , z], i) => {
         if (!data.rings?.includes(i)) dot(x, z, 7, '#287fa7', '#ffe86e');
       });
     isles.forEach(({ x, z }, i) => {
@@ -431,8 +452,8 @@ export function ui(body) {
         ? 'Hold ↑ or ↓ · Tap Land to fold wings'
         : 'Space to climb · Q to descend · F to land'
       : touch
-        ? 'Drag to look · Tap the map to travel'
-        : 'Click to look · C for cursor · WASD to move · R to auto-run · M for map';
+        ? 'Push the stick to sprint · Tap the map to travel'
+        : 'WASD Move  ·  Shift Sprint  ·  Space Jump  ·  M Map  ·  Click to look';
     if (onDragon(p)) $('hint').hidden = true;
     else if (airborne) hint();
     else if (airborne === false && p.y > 4) $('hint').hidden = true;

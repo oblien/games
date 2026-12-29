@@ -153,9 +153,31 @@ export function driveAction(data, cmd, p, who, players, lookup) {
   if (kind === 'replayDrive' && data.stamps?.length === gates.length) return { ...data, stamps: [] };
   if (kind === 'refillRange' && data.targets?.length === targets.length) return { ...data, targets: [] };
 }
+// Look for slow traffic ahead along the actual road, including the seam
+// between the last gate and the first. On the jump loop, start turning
+// back towards the pads slightly early to account for steering lag.
+function cruiseLane(p, traffic, inside, a, r, direction, lane) {
+  let left = false,
+    right = false;
+  const reach = 9 + p.speed * 0.8;
+  const returnAt = inside ? p.speed * 0.18 : -3.8;
+  for (const q of traffic) {
+    if (abs(q.speed || 0) > 3 || (p.x - q.x) ** 2 + (p.z - q.z) ** 2 > reach ** 2) continue;
+    const ahead = deltaAngle(Math.atan2(q.x, q.z), a) * direction * r;
+    if (ahead < returnAt) continue;
+    const offset = lanes(q.x, q.z)[inside ? 1 : 0];
+    if (abs(offset + 1.95) < 2.95) left = true;
+    if (abs(offset - 1.95) < 2.95) right = true;
+  }
+  if (left && right) return lane < 0 ? -5.15 : 4.77;
+  if (left) return 1.95;
+  if (right) return -1.95;
+  return lane;
+}
+
 // Follow a lane only with the wheel centered. Manual input takes priority,
 // including when cutting across the infield or deliberately leaving a bend.
-function laneTurn(p, dt, cruise) {
+function laneTurn(p, dt, cruise, traffic) {
   const { x, z, yaw, speed } = p;
   if (speed < 0.35) return;
   const look = 5 + speed * 0.29;
@@ -169,45 +191,131 @@ function laneTurn(p, dt, cruise) {
   } else {
     const inside = abs(inner) < abs(outer),
       gap = inside ? inner : outer;
-    if (abs(gap) > 5.45) return;
+    if (abs(gap) > (cruise ? 6.4 : 5.45)) return;
     const a = Math.atan2(x, z);
     const dot = cos(route(a, 0, inside).yaw - yaw);
     if (abs(dot) < 0.77 && !(cruise && abs(x) < 12 && z > 129)) return;
-    target = route(a + (Math.sign(dot) * look) / r, gap >= 0 ? 1.95 : -1.95, inside);
+    let lane = (cruise && inside) || gap >= 0 ? 1.95 : -1.95;
+    if (cruise && abs(dot) >= 0.77) lane = cruiseLane(p, traffic, inside, a, r, Math.sign(dot), lane);
+    target = route(a + (Math.sign(dot) * look) / r, lane, inside);
   }
   const change = deltaAngle(Math.atan2(target.x - x, z - target.z), yaw);
   p.yaw += clamp(change * 4.8, -1.7, 1.7) * dt * min(1, speed * 0.3);
 }
-// Ground movement is substepped at 60 Hz. Steering follows the front axle,
-// while the travel direction lags through a handbrake turn.
-export function drive(p, dt, throttle, steer, brake, data, carsAround, cruise = false) {
-  const paved = asphalt(p.x, p.z);
+// Treat speed and slip as a signed horizontal velocity in polar coordinates.
+// They are both transmitted, so a passenger can resume the same simulation
+// from any packet without having to reconstruct a history of tire forces.
+function groundDrive(p, dt, throttle, steer, brake, cruise, traffic) {
   const v = p.speed,
+    speed = abs(v),
     sign = Math.sign(v);
-  const accelerating = throttle * sign >= 0;
-  const cap = paved ? 29 : 15;
-  const drag = (brake ? 13 : !throttle ? 8 : 1.55) + v * v * 0.012;
-  p.speed = sign * max(0, abs(v) - drag * dt);
-  p.speed += throttle * (accelerating ? 15 : 31) * dt;
-  p.speed = clamp(p.speed, -10, max(cap, v - dt * 20));
-  if (abs(steer) < 0.065 && !brake && abs(p.steer) < 0.18) laneTurn(p, dt, cruise);
-  p.steer += (steer - p.steer) * (1 - Math.exp(-dt * 9.5));
-  p.yaw += p.steer * clamp(p.speed * 0.26, -1, 1) * dt * (brake ? 2.54 : 1.86 - (0.65 * abs(v)) / 29);
-  p.slip += deltaAngle(p.yaw, p.slip) * (1 - Math.exp(-dt * (brake ? 2.9 : 10.4)));
-  const x = p.x + sin(p.slip) * p.speed * dt,
-    z = p.z - cos(p.slip) * p.speed * dt;
+  const road = asphalt(p.x, p.z);
+  const reversing = throttle * sign < 0;
+  // Resolve gravity along the axle-to-axle road grade. Resting cars are held
+  // by static friction, including a driver who has just boarded on a hillside.
+  const dx = sin(p.slip) * 1.43,
+    dz = -cos(p.slip) * 1.43;
+  const grade = clamp((floor(p.x + dx, p.z + dz) - floor(p.x - dx, p.z - dz)) / 2.86, -0.5, 0.5);
+  const resistance = (brake ? 14 : !throttle ? 7.6 : road ? 1.55 : 3.2) + speed * speed * 0.012;
+  const pull = (9.81 * grade) / hypot(1, grade);
+  const engine = throttle * (reversing ? 30 : road ? 15.6 : 13.8);
+  const accel = brake && !reversing ? engine * 0.55 : engine;
+  // Clamp friction at zero so coasting never turns into reversing.
+  const driven = v + (accel - pull) * dt;
+  const cap = road ? 29 : 15;
+  p.speed = clamp(Math.sign(driven) * max(0, abs(driven) - resistance * dt), -10, max(cap, v - dt * 18));
+
+  if (abs(steer) < 0.065 && !brake && abs(p.steer) < 0.18) laneTurn(p, dt, cruise, traffic);
+  const turn = brake ? 2.65 : 1.97 - (0.74 * speed) / 29;
+  p.yaw += p.steer * clamp(p.speed * 0.24, -1, 1) * turn * dt;
+  // The handbrake loosens the rear axle. Keep front wheel authority and
+  // recover grip when the wheel is counter-steered or the handbrake lifts.
+  const angle = deltaAngle(p.yaw, p.slip);
+  const counter = angle * p.steer * sign < 0;
+  const slide = brake && speed > 4;
+  const traction = slide ? (counter ? 6.5 : 2.5) : road ? 11.6 : 7.2;
+  p.slip = p.yaw - clamp(angle * Math.exp(-dt * traction), -0.82, 0.82);
+}
+
+function launch(p, cruise) {
+  const turn = Math.atan2(p.x, p.z);
+  const direction = cos(route(turn, 0, true).yaw - p.yaw);
+  p.grounded = false;
+  p.vy = 9.6;
+  if (!cruise || abs(p.steer) > 0.12 || abs(direction) < 0.8) return;
+  // Cruise lines up a chord before takeoff. While flying, the front wheels
+  // can rotate the car but cannot redirect its center of mass.
+  let arc = (Math.sign(direction) * p.speed) / hypot(p.x, p.z);
+  let end = route(turn + arc, 1.8, true);
+  // Landing may be lower than the pad. Refine the arc by solving the time
+  // of flight to that elevation, accounting for the changing bend radius.
+  for (let i = 0; i < 2; i++) {
+    const fall = p.y - floor(end.x, end.z);
+    const flight = (p.vy + Math.sqrt(max(0, p.vy ** 2 + 42 * fall))) / 21;
+    arc *= (p.speed * flight) / max(1, hypot(end.x - p.x, end.z - p.z));
+    end = route(turn + arc, 1.8, true);
+  }
+  p.slip += deltaAngle(Math.atan2(end.x - p.x, p.z - end.z), p.slip);
+}
+
+// Resolve the instant the car enters a jump pad, including when
+// a remote replay ends its substep just beyond the boundary.
+function takeOff(p, jump, dt, cruise) {
+  const x = p.x - jump.x,
+    z = p.z - jump.z;
+  const dx = sin(p.slip),
+    dz = -cos(p.slip);
+  const along = x * dx + z * dz;
+  const dist = min(dt * p.speed, along + Math.sqrt(max(0, along * along + 2.64 ** 2 - x * x - z * z)));
+  p.x -= dist * dx;
+  p.z -= dist * dz;
+  p.y = floor(p.x, p.z);
+  launch(p, cruise);
+  p.x += dist * sin(p.slip);
+  p.z -= dist * cos(p.slip);
+  const airborne = dist / p.speed;
+  p.y += (p.vy - airborne * 10.5) * airborne;
+  p.vy -= airborne * 21;
+}
+
+// The driver and remote prediction both take steps of at most 1/60 s.
+export function drive(p, dt, throttle, steer, brake, data, carsAround, cruise = false) {
+  p.steer += (steer - p.steer) * (1 - Math.exp(-dt * 11.5));
+  if (p.grounded) groundDrive(p, dt, throttle, steer, brake, cruise, carsAround);
+  else if (cruise && abs(steer) < 0.065) {
+    const turn = Math.atan2(p.x, p.z);
+    const reverse = cos(route(turn, 0, true).yaw - p.yaw) < 0;
+    const ahead = turn + ((reverse ? -1 : 1) * p.speed * 0.21) / max(1, hypot(p.x, p.z));
+    const goal = route(ahead, 0, true).yaw + (reverse ? Math.PI : 0);
+    p.yaw += clamp(deltaAngle(goal, p.yaw) * 6, -0.78, 0.78) * dt;
+  } else p.yaw += p.steer * 0.62 * dt;
+
+  let x = p.x + sin(p.slip) * p.speed * dt;
+  const z = p.z - cos(p.slip) * p.speed * dt;
+  // A glancing scrape transfers the normal component to the guard rail.
+  // A front-on impact still rebounds, and backing away remains possible.
+  const contact = z > 40 && z < 80 && abs(x + 2) > 3.12 && abs(x + 2) < 5.4 && abs(x + 2) > abs(p.x + 2);
+  if (contact && abs(sin(p.slip)) < 0.74) {
+    const aligned = cos(p.slip) > 0 ? 0 : Math.PI;
+    x = p.x;
+    p.speed *= abs(cos(p.slip));
+    p.slip += deltaAngle(aligned, p.slip);
+    p.yaw += deltaAngle(aligned, p.yaw) * (1 - Math.exp(-dt * 9));
+  }
+
   const y = floor(x, z),
     last = floor(p.x, p.z);
   const intersects =
     y < 0.16 ||
-    y - last > 0.45 ||
+    y - max(p.y, last) > 0.45 ||
     blocked(x, z, p.y, 0.87, p, data) ||
-    (z > 40 && z < 80 && abs(x + 2) > 3.12 && abs(x + 2) < 5.4 && abs(x + 2) > abs(p.x + 2)) ||
+    (contact && x !== p.x) ||
     surface(data, x, z) > y + 0.5 ||
     carsAround.some(
       (q) =>
         (q.x - x) ** 2 + (q.z - z) ** 2 < 5.4 &&
-        (q.x - x) ** 2 + (q.z - z) ** 2 < (q.x - p.x) ** 2 + (q.z - p.z) ** 2,
+        (q.x - x) ** 2 + (q.z - z) ** 2 < (q.x - p.x) ** 2 + (q.z - p.z) ** 2 &&
+        abs(p.y - (q.y ?? floor(q.x, q.z))) < 1.9,
     );
   if (intersects) {
     p.speed *= -0.19;
@@ -218,21 +326,23 @@ export function drive(p, dt, throttle, steer, brake, data, carsAround, cruise = 
   }
   const level = intersects ? last : y;
   let trick = -1;
-  if (p.grounded && p.speed > 10) {
-    trick = jumps.findIndex((j) => hypot(j.x - p.x, j.z - p.z) < 2.64);
-    if (trick >= 0) {
-      p.vy = 9.6;
-      p.grounded = false;
-    }
-  }
-  if (!p.grounded) {
-    p.vy -= dt * 21;
-    p.y += p.vy * dt;
-    if (p.y <= level) p.grounded = true;
-  }
   if (p.grounded) {
     p.y = level;
     p.vy = 0;
+    if (p.speed > 10) {
+      trick = jumps.findIndex((j) => hypot(j.x - p.x, j.z - p.z) < 2.64);
+      if (trick >= 0) takeOff(p, jumps[trick], dt, cruise);
+    }
+  } else {
+    p.y += (p.vy - dt * 10.5) * dt;
+    p.vy -= dt * 21;
+    if (p.y <= level) {
+      p.grounded = true;
+      p.y = level;
+      p.vy = 0;
+      // Preserve most momentum on clean landings. Sideways touchdowns scrub speed.
+      p.speed *= 1 - min(0.4, 0.45 * deltaAngle(p.yaw, p.slip) ** 2);
+    }
   }
   p.walk += abs(p.speed) * dt;
   return trick;

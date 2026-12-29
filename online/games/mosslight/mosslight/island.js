@@ -109,6 +109,9 @@ export function spawn(index = 0) {
     yaw: 0,
     vy: 0,
     walk: 0,
+    runSpeed: 0,
+    swimming: false,
+    sprinting: false,
     grounded: true,
     glide: false,
     flying: false,
@@ -210,6 +213,7 @@ for (const t of trees) {
 }
 export const forest = [...trees, ...woods, ...northernTrees];
 export const nearbyTrees = groveIndex(forest);
+export const mooring = { x: 1.1, z: 8.05 };
 export const scenery = [
   ...landmarks.map(([x, z, r]) => [x, z, r + 0.27]),
   ...beacons.map(([x, z]) => [x, z, 0.83]),
@@ -220,6 +224,7 @@ export const scenery = [
   ...dragons.flatMap((d) => [-1, 1].map((side) => [d.x + side * 9.52, d.z - 5, 1.05, 9.5])),
   ...[-20, 20].flatMap((x) => [-261, -269].map((z) => [x, z, 1.65, 11])),
   ...northProps.filter((t) => t.kind === 'rock').map((t) => [t.x, t.z, t.width * 0.64, t.h * 0.65]),
+  [mooring.x, mooring.z, 1.04, 5.4],
   ...stations.flatMap((s) =>
     [-1, 0, 1].flatMap((k) => [
       [s.x + k * 3.59, s.z, 3.2],
@@ -427,12 +432,170 @@ export function footing(data, x, z, altitude) {
   if (island && altitude >= island.y - 0.52) return island.y;
   return surface(data, x, z);
 }
-export function step(p, dx, dz, dt, jump, soar, data, vertical = 0) {
-  const start = footing(data, p.x, p.z, p.y);
+// Local steering and jump timers never travel in a pose or an island save.
+const motion = new WeakMap();
+const walkingSpeed = 7.6;
+const footRadius = 0.26;
+export function resetMotion(p) {
+  motion.delete(p);
+  p.runSpeed = 0;
+  p.swimming = p.sprinting = false;
+}
+
+// A foot can stay on the edge of a placed tile. Check the same footprint
+// against its sides so a slow step off a ledge can't leave a player embedded.
+function support(data, x, z, y) {
+  if (z < -195 || !data.blocks.length) return Math.max(-0.36, footing(data, x, z, y));
+  const isle = isleAt(x, z);
+  if (isle && y >= isle.y - 0.52) return isle.y;
+  let height = Math.max(-0.36, floor(x, z));
+  for (const [a, b, layer, kind] of data.blocks) {
+    if (Math.abs(x - a) > 0.5 + footRadius || Math.abs(z - b) > 0.5 + footRadius) continue;
+    const half = kind === 2 ? 0.305 : kind === 3 ? 0.395 : 0.5;
+    const dx = Math.max(0, Math.abs(x - a) - half),
+      dz = Math.max(0, Math.abs(z - b) - half);
+    if (dx * dx + dz * dz < footRadius * footRadius)
+      height = Math.max(height, base(a, b) + layer + (kind === 2 ? 0.8 : 1));
+  }
+  return height;
+}
+
+function canStep(p, data, x, z) {
+  if (hypot(x, z) > seaLimit && !inNorth(x, z)) return false;
+  const island = isleAt(x, z);
+  if (island && p.y < island.y - 0.52 && p.y > island.y - 7) return false;
+  if (blocked(x, z, p.y, 0, p, data)) return false;
+  return support(data, x, z, p.y) <= p.y + (p.grounded ? 0.52 : 0.025);
+}
+
+// Remove just the inward component of velocity on contact. Using the surface
+// normal lets a glancing blow slide around a trunk instead of catching on it.
+function advance(p, data, m, x, z) {
+  for (const [a, b, r, h, tree] of closeProps(p.x, p.z)) {
+    if (p.y >= h) continue;
+    const u = x - a,
+      v = z - b;
+    if (u * u + v * v >= r * r) continue;
+    const d = hypot(u, v),
+      old = hypot(p.x - a, p.z - b);
+    if (d >= old) continue; // Allow an exit after landing inside a prop.
+    if (tree !== undefined && data.burns && burnAge(data, tree, Date.now()) >= burnTime) continue;
+    const nx = d > 1e-6 ? u / d : (p.x - a) / old,
+      nz = d > 1e-6 ? v / d : (p.z - b) / old;
+    const separation = Math.min(r + 1e-6, old);
+    x = a + nx * separation;
+    z = b + nz * separation;
+    const inward = Math.min(0, nx * m.vx + nz * m.vz);
+    m.vx -= nx * inward;
+    m.vz -= nz * inward;
+  }
+  if (canStep(p, data, x, z)) {
+    p.x = x;
+    p.z = z;
+  } else if (x !== p.x && canStep(p, data, x, p.z)) {
+    p.x = x;
+    m.vz = 0;
+  } else if (z !== p.z && canStep(p, data, p.x, z)) {
+    p.z = z;
+    m.vx = 0;
+  } else m.vx = m.vz = 0;
+}
+
+function travel(p, m, dx, dz, dt, data, sprint) {
+  const magnitude = hypot(dx, dz);
+  const { swimming, grounded } = p;
+  const running = sprint && !swimming;
+  const speed = swimming ? (sprint ? 6.1 : 4.6) : p.glide ? 9.5 : (running ? 11 : walkingSpeed) * m.grade;
+  const scale = speed / Math.max(1, magnitude);
+  let control = running ? 11 : 17;
+  if (swimming) control = 6.5;
+  else if (!grounded) control = magnitude ? 5.4 : 1.15;
+  else if (!magnitude) control = 30;
+  else if (m.vx * dx + m.vz * dz < 0) control = 13;
+  // Integrate an exponential response analytically. Input strength controls
+  // target speed, while ground, air and water determine grip and braking.
+  const k = 1 - Math.exp(-control * dt);
+  const vx = dx * scale,
+    vz = dz * scale;
+  const sx = vx * dt + ((m.vx - vx) * k) / control,
+    sz = vz * dt + ((m.vz - vz) * k) / control;
+  m.vx += (vx - m.vx) * k;
+  m.vz += (vz - m.vz) * k;
+  if (!magnitude && m.vx * m.vx + m.vz * m.vz < 0.0004) m.vx = m.vz = 0;
+  if (sx || sz) advance(p, data, m, p.x + sx, p.z + sz);
+  if (magnitude) {
+    const turn = Math.atan2(dx, -dz) - p.yaw;
+    p.yaw += Math.atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 17));
+  }
+  const stride = hypot(p.x - m.x, p.z - m.z);
+  p.runSpeed = stride / dt;
+  p.sprinting = running && p.runSpeed > walkingSpeed;
+  p.walk += (stride * 13) / walkingSpeed;
+}
+
+function walk(p, dx, dz, dt, jump, soar, data, sprint) {
+  let m = motion.get(p);
+  if (!m || m.x !== p.x || m.z !== p.z || m.y !== p.y) {
+    m = { x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, grade: 1, queue: 0, grace: 0 };
+    motion.set(p, m);
+  }
+  // Accept a jump just before touchdown or just after a step off a ledge.
+  // Consuming both timers prevents a second jump in the air.
+  if (p.grounded) m.grace = 0.105;
+  if (jump && !m.pressed) m.queue = 0.13;
+  m.pressed = jump;
+  p.swimming = p.grounded && p.y <= -0.35;
+  const spring = p.grounded && p.y < 10 && flowers.some(([x, z]) => distance(p, x, z) < 1.17);
+  if (spring || (m.queue > 0 && m.grace > 0)) {
+    p.vy = spring ? 20 : p.swimming ? 6.8 : 8.6;
+    p.grounded = p.swimming = false;
+    m.queue = m.grace = 0;
+  }
+  m.grace = Math.max(0, m.grace - dt);
+  m.queue = Math.max(0, m.queue - dt);
+  travel(p, m, dx, dz, dt, data, sprint);
+  const level = support(data, p.x, p.z, p.y);
+  const isle = isleAt(p.x, p.z);
+  const limit = isle && p.y < isle.y - 0.52 ? Math.max(level, isle.y - 7) : ceiling;
+  const onSlope = p.grounded && p.y - level < 0.24;
+  // Climbing a steep bank takes effort. Bridge decks keep a steady pace.
+  const slope = onSlope && p.runSpeed > 0.25 && deck(p.x, p.z) < 0 ? (level - p.y) / (p.runSpeed * dt) : 0;
+  m.grade = 1 - clamp((slope - clamp(slope, -0.25, 0.25)) * 0.35, -0.06, 0.25);
+  const before = p.vy;
+  p.glide = soar && !p.grounded && before < -0.5;
+  if (p.glide) p.vy += (-1.25 - before) * (1 - Math.exp(-16 * dt));
+  else p.vy = Math.max(-32, before - dt * 21);
+  p.y += (before + p.vy) * 0.5 * dt;
+  if (p.y > limit) {
+    p.y = limit;
+    p.vy = 0;
+  }
+  p.grounded = onSlope || p.y <= level;
+  if (p.grounded) {
+    p.y = level;
+    p.vy = 0;
+    p.glide = false;
+  }
+  p.swimming = p.grounded && level <= -0.35;
+  m.x = p.x;
+  m.y = p.y;
+  m.z = p.z;
+}
+
+export function step(p, dx, dz, dt, jump, soar, data, vertical = 0, sprint = false) {
+  if (dt <= 0 || !Number.isFinite(dt)) return;
   p.boost = Math.max(0, p.boost - dt);
   p.cooldown = Math.max(0, p.cooldown - dt);
-  const swimming = start < -0.37 && p.y < 0.12;
-  const speed = p.flying ? (p.boost > 0 ? 24 : 12.5) : swimming ? 4.6 : p.glide ? 9 : 7.6;
+  if (!p.flying) {
+    // At sprint speed these sweeps stay below the foot radius even after a
+    // dropped render frame. Existing 60 Hz simulation ticks take one pass.
+    const elapsed = Math.min(dt, 0.27);
+    const count = Math.ceil(elapsed * 60);
+    for (let i = 0; i < count; i++) walk(p, dx, dz, elapsed / count, jump, soar, data, sprint);
+    return;
+  }
+  if (motion.has(p)) resetMotion(p);
+  const speed = p.boost > 0 ? 24 : 12.5;
   const move = (x, z) => {
     if (Math.hypot(x, z) > seaLimit && !inNorth(x, z)) return;
     const island = isleAt(x, z);
@@ -449,8 +612,8 @@ export function step(p, dx, dz, dt, jump, soar, data, vertical = 0) {
     move(p.x, p.z + dz * dt * speed);
     const target = Math.atan2(dx, -dz);
     const turn = Math.atan2(sin(target - p.yaw), cos(target - p.yaw));
-    if (p.flying) p.bank += (clamp(-turn, -0.59, 0.59) - p.bank) * Math.min(1, dt * 8);
-    p.yaw += turn * Math.min(1, dt * (p.flying ? 6 : 14));
+    p.bank += (clamp(-turn, -0.59, 0.59) - p.bank) * Math.min(1, dt * 8);
+    p.yaw += turn * Math.min(1, dt * 6);
     p.walk += dt * 13 * Math.hypot(dx, dz);
   }
   const level = Math.max(footing(data, p.x, p.z, p.y), -0.36);
@@ -458,43 +621,17 @@ export function step(p, dx, dz, dt, jump, soar, data, vertical = 0) {
   // path to move out sideways if the player takes off from the sea below it.
   const island = isleAt(p.x, p.z);
   const limit = island && p.y < island.y - 0.52 ? Math.max(level, island.y - 7) : ceiling;
-  if (p.flying) {
-    if (!dx && !dz) p.bank *= Math.exp(-dt * 7);
-    if (vertical !== 0) p.flightHeight = clamp(p.y + vertical * 3.4, level, limit);
-    p.vy += (clamp((p.flightHeight - p.y) * 3, -10, 11) - p.vy) * Math.min(1, dt * 12);
-    p.y = clamp(p.y + p.vy * dt, level, limit);
-    if (p.y === limit && p.vy > 0) p.vy = 0;
-    if (vertical !== 0) p.flightHeight = p.y;
-    if (vertical < 0 && p.y <= level + 0.06) {
-      fold(p);
-      p.grounded = true;
-      p.vy = 0;
-      p.y = level;
-    }
-    return;
-  }
-  if (p.grounded && p.y < 10 && flowers.some(([x, z]) => distance(p, x, z) < 1.17)) {
-    p.vy = 20;
-    p.grounded = false;
-  }
-  if (jump && p.grounded) {
-    p.vy = 8.6;
-    p.grounded = false;
-  }
-  p.vy -= dt * 21;
-  p.glide = soar && !p.grounded && p.vy < -0.5;
-  if (p.glide) p.vy = Math.max(-1.25, p.vy);
-  p.y += p.vy * dt;
-  if (p.y > limit) {
-    p.y = limit;
+  if (!dx && !dz) p.bank *= Math.exp(-dt * 7);
+  if (vertical !== 0) p.flightHeight = clamp(p.y + vertical * 3.4, level, limit);
+  p.vy += (clamp((p.flightHeight - p.y) * 3, -10, 11) - p.vy) * Math.min(1, dt * 12);
+  p.y = clamp(p.y + p.vy * dt, level, limit);
+  if (p.y === limit && p.vy > 0) p.vy = 0;
+  if (vertical !== 0) p.flightHeight = p.y;
+  if (vertical < 0 && p.y <= level + 0.06) {
+    fold(p);
+    p.grounded = true;
     p.vy = 0;
-  }
-  if (p.grounded && p.y - level < 0.22) p.y = level;
-  p.grounded = p.y <= level;
-  if (p.grounded) {
     p.y = level;
-    p.vy = 0;
-    p.glide = false;
   }
 }
 export function validPose(p) {

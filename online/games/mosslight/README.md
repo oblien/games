@@ -1,18 +1,48 @@
 # Mosslight
 
-A standalone, original Three.js open world for one to eight players. ONVO supplies entry, chat, rooms, moderation, voice, fullscreen and mobile player chrome. This repository implements the island and its gameplay. It imports the public ONVO contract and uses the package preview renderer.
+Start in the meadow and explore an open island for one to eight players. Build together, tame dragons, fly through wind rings or take a friend along the coast. The striped balloon near the meadow bridge takes you to Verdant Isle for a Battle Royale round. Your island stays in memory while you play.
 
-## Build and play
+## Play locally
 
-Run `npm ci`, `npm test` and `npm run build` here. Upload `dist/cover.jpg` and `dist/game.js` using [the shared creator workflow](../../README.md). The bundle includes the Three.js license. After installing the optional ONVO tools, run `npm run build:solo` and open `dist/solo.html` for offline play.
+Use Node.js 22.15 or newer. From this game folder run the following commands.
 
-Run `npm run test:solo` for the offline browser check. Use `npm run test:online` against a running ONVO development stack with the test account described in the shared guide.
+```sh
+npm ci
+npm test
+npm run build:wifi
+node dist/wifi/server.cjs
+```
+
+Open [localhost on port 8097](http://localhost:8097). The server binds to `0.0.0.0` on a trusted local network. Set `PORT` to change the port or `MOSSLIGHT_LOCAL=1` for loopback only. Keep the port off the public internet.
+
+**Play with friends** creates a room from your current solo save. Share the displayed link with people on the same network and keep the game tab open. Progress in each room lasts until the last player leaves. Leaving the room restores the solo world saved in that browser. The folder `dist/wifi` can be copied to another computer with Node.js. See [the local play guide](wifi/PLAY.txt).
+
+## Verdant Isle
+
+Choose **Battle Royale** in the island journal with **M**, press **P** on foot, or use **E** by the meadow balloon. In a room the host takes everyone together. Guests can request a trip. A solo run has eleven computer opponents. Room hosts can choose free-for-all or Duos, fill to twelve with bots or play with friends only. Private matches require at least two people, or three for Duos. Pairs follow join order. Teammates can see each other's map pings.
+
+Glide to the coast, gather equipment, and stay inside the moving ring. Supply drops, cover and elevation affect each round. The armory shows the six weapons. Press **P** to pause solo or open the match menu online. The host can end a match and choose **Back to island** in the battle room. Combat equipment stays in the match.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move, sprint, jump, crouch | WASD, Shift, Space, C | Stick and action buttons |
+| Look, aim and fire | Mouse, right and left buttons, or arrows, Q and F | Swipe the view, tap the sight and drag on Fire |
+| Swap, reload, pick up | 1 or 2, R, E | Weapon, reload and item buttons |
+| Grenade and first aid | G and H | Grenade and medical icons |
+| Switch view | V | FPP or TPP |
+| Place a ping | M, then click the map | Open the minimap and tap a position |
+
+## Build for ONVO
+
+Run `npm run build` for `dist/game.js` and `dist/cover.jpg`. The [shared creator workflow](../../README.md) covers the optional ONVO tools. Run `npm run build:solo` with those tools installed and open `dist/solo.html` for the offline player. The bundle contains the Three.js and font licenses.
+
+The entry point in `mosslight/game.js` routes input and room events between the island and the arena. Only the active world renders. The island keeps its original save format. The room host simulates combat and sends replaceable snapshots, including current loot and the storm, through ONVO sync. The local Wi-Fi server implements the same game interface separately from the ONVO bundle.
 
 ## Player integration
 
 The `player` field in `onvo.game.json` selects the immersive overlay, any orientation and sharing of solo progress when creating a room. The ONVO SDK reports usable space through `viewport` in `mosslight/main.js`. The island HUD reads the resulting `--onvo-*` properties in `mosslight/style.css`. The test in `test/online.mjs` checks the reported top inset against the real toolbar on desktop and touch screens. Shared menu changes belong in `packages/onvo/player` in the ONVO monorepo.
 
-## Play together
+## Play together on ONVO
 
 1. Open a game to play solo. Tap the thumbnail and game name for settings. ONVO stores solo progress in this browser when local storage is available.
 2. Sign in and select **Invite** or **+**. Choose access by link, public listing, or private code. Select **Create room** to copy the current solo save into a new room.
@@ -24,6 +54,8 @@ A room is an in-memory copy. Leaving does not overwrite your solo world. A brief
 Tap the four-corner button beside the title to enter or exit full screen. ONVO keeps the game, room and chat together. When a browser blocks full screen, focus mode collapses the toolbar. Tap the title to reach people, chat and settings, or tap the four corners again to restore the toolbar.
 
 ## Explore Mosslight
+
+Hold **Shift** on foot or push the touch stick all the way to sprint. You can jump just after stepping over an edge, or press jump just before landing to bounce immediately. Turns and slopes affect your stride. Swim across the creek or take the bridges to keep your speed. On the road, use the handbrake to slide, then countersteer and release it to recover grip. Cruise steers around parked cars.
 
 Tap **Fly** or press **F** in the meadow. Wait for the altitude to reach 12 m, then **Boost** straight through the first ring. Release the stick to hover. The compass points toward the nearest unfinished ring. A small up or down arrow indicates the height adjustment. Hold descend to touch down gently or fold the wings to drop. The orange spring flowers also launch you into the air.
 
@@ -76,9 +108,21 @@ Press **R** to travel forward continuously on foot or in flight. Steer with the 
 
 ## Build and test
 
-Run these commands from this game folder. Start the development stack for the browser checks and captures.
+Run `npm test` for the simulation and room protocol tests. The browser checks use Playwright Chromium. The offline checks need the optional ONVO preview tools. Set `ONVO_GAME_CAPTURES` to save screenshots.
 
 ```sh
+npm run test:solo
+npm run test:royale-solo
+# With the Wi-Fi server already running
+MOSSLIGHT_LAN=1 ONVO_PREVIEW_ORIGIN=http://127.0.0.1:8097 npm run test:royale-room
+# With a local ONVO room service
+ONVO_PREVIEW_ORIGIN=http://127.0.0.1:7741 npm run test:royale-room
+```
+
+Start the development stack for the additional online checks and captures.
+
+```sh
+npm run test:online
 npm run test:adventure
 npm run test:dragons
 npm run test:duel

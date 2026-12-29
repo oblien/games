@@ -201,7 +201,7 @@ try {
     await Promise.all([host.travel('splash'), guest.travel('splash')]);
     for (const p of [host, guest]) {
       await p.see('use', 'Splash');
-      await p.el('labels span').first().waitFor();
+      await p.el('labels .peer').first().waitFor();
     }
     await shot(host.page, 'splash');
     await shot(guest.page, 'splash-touch');

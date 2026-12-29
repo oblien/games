@@ -163,7 +163,7 @@ try {
   await host.click('#resume');
   await guest.tap('#resume');
   console.log('Code check, admission, chat and frame isolation passed.');
-  for (const page of pages) await frame(page).locator('#labels span').first().waitFor();
+  for (const page of pages) await frame(page).locator('#labels .peer').first().waitFor();
   await shot(host, 'together');
   await frame(guest).locator('#use').tap();
   for (const page of pages) await frame(page).locator('#qty').filter({ hasText: '1' }).waitFor();
@@ -212,7 +212,7 @@ try {
   await guest.evaluate(() => window.dropTestConnection());
   await resumed;
   await count(host, 2);
-  await frame(host).locator('#labels span').first().waitFor();
+  await frame(host).locator('#labels .peer').first().waitFor();
   await host.click('#people');
   await host.click('#lock');
   await host.locator('#lock').filter({ hasText: 'Unlock room' }).waitFor();

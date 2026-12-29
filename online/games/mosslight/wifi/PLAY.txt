@@ -1,0 +1,47 @@
+MOSSLIGHT    /    ISLAND + BATTLE ROYALE
+Local multiplayer for up to eight people on one trusted Wi-Fi network
+
+Only the host needs Node.js 22 or newer. Unzip the folder and start
+Play.cmd on Windows or Play.command on macOS. You can also open a
+terminal in the folder and run the following command.
+
+node server.cjs
+
+Open http://localhost:8097 on that computer. Keep both the terminal
+and game tab open. In a private network, allow Node to accept local
+connections if prompted. No internet account or package install is needed.
+
+1. Explore the island solo, or choose Play with friends at the top
+   and create a room. Send the invite to friends on your network.
+   Use Room at the top to find the link again.
+2. Collect shards, build, ride dragons or take a friend for a drive.
+   Hold Shift or push the touch stick fully to sprint. Space jumps.
+   Hold it to glide. F opens the wings. E uses the highlighted action.
+   Press M or tap the map beside your shard count for fast travel.
+3. For Battle Royale, visit the striped meadow balloon or select
+   Verdant Isle in the journal. Guests can ask the host to take
+   everyone to the arena. Choose Free-for-all or Duos. Duos pairs
+   friends by join order, so the first guest pairs with the host.
+   Use Fill to 12 for bots or Friends only to play without bots.
+4. The host can start a rematch or return the group to the island
+   from the battle room. In a solo match, press P or tap the menu,
+   then choose Back to island. Press Ctrl+C in the terminal when done.
+
+This server is for local play. Anyone with the room link can join while
+there is space. Do not expose the port to the public internet. If your
+computer uses a VPN or has several interfaces, use its Wi-Fi IP in
+place of the host in the link. Room data lives in memory. Keep the
+host tab active. The next guest takes over if the host leaves. Leaving
+a room restores your separate solo world. Each match resets combat gear.
+
+Battle Royale controls
+WASD moves and Shift runs or dives. Mouse turns, left click fires
+and right click aims. Press V for first-person or shoulder view.
+Use 1 and 2 to swap weapons, R to reload and E to pick up items.
+Space jumps, C crouches, G throws a grenade and H uses first aid.
+M opens the tactical map. Click it to ping. P opens the match menu.
+The arrows, F and Q also support keyboard look, firing and aiming.
+
+On a phone, drag the stick and swipe the view. The bullet button
+fires and also lets you track by dragging. Tap the sight to zoom.
+Tap your weapon to swap, an item to loot, or the map to set a ping.
