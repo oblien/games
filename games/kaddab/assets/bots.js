@@ -22,14 +22,19 @@ export function belief(own, kind, k, ownPlayed = []) {
   // Whoever plays has looked at five cards and picked the good ones.
   return Math.min(1, chance * [1, 1.9, 2.7, 4][k]);
 }
-// view: open(game). Gives { call: true } or { cards }.
+// How likely it is that p calls `of` a liar for the last cards.
+export function doubt(view, p, of, hand, ownPlayed, temper) {
+  const trust = belief(hand, view.kind, view.laid[of].k, ownPlayed), scared = (view.pulls[p] / 6) * 0.25, empty = view.counts[of] === 0 ? 0.12 : 0;
+  return Math.max(0.04, Math.min(0.96, (1 - trust) * (0.55 + temper.doubt * 0.9) - scared + empty - 0.12 + (hand.some((c) => fits(c, view.kind)) ? 0 : 0.14)));
+}
+// Does p shout at the newest cards although it is not the turn of p? Mostly when it is quite sure.
+export const jumps = (view, p, hand, ownPlayed, temper, random = Math.random) => random() < 0.45 * doubt(view, p, view.last.p, hand, ownPlayed, temper) ** 1.6;
+// view: open(game). Gives { call: true, of } or { cards }.
 export function decide(view, p, hand, ownPlayed, temper, random = Math.random) {
   const good = hand.filter((c) => fits(c, view.kind)), bad = hand.filter((c) => !fits(c, view.kind));
   if (view.last && view.last.p !== p) {
-    if (mustCall(view)) return { call: true };
-    const trust = belief(hand, view.kind, view.last.k, ownPlayed), scared = (view.pulls[p] / 6) * 0.25;
-    const empty = view.counts[view.last.p] === 0 ? 0.12 : 0;
-    if (random() < Math.max(0.04, Math.min(0.96, (1 - trust) * (0.55 + temper.doubt * 0.9) - scared + empty - 0.12 + (good.length ? 0 : 0.14)))) return { call: true };
+    const of = view.last.p;
+    if (mustCall(view) || random() < doubt(view, p, of, hand, ownPlayed, temper)) return { call: true, of };
   }
   const lie = !good.length || (bad.length && random() < temper.lies * (hand.length < HAND ? 0.8 : 1));
   if (!lie) {

@@ -9,8 +9,9 @@ import { Acts } from './acts.js';
 import { Hud } from './hud.js';
 import { Sound } from './sound.js';
 import { Room, Solo } from './net.js';
-import { FIRST, LOOKS, PLACES_ } from './crowd.js';
+import { CROWD, FIRST, LOOKS, PLACES_ } from './crowd.js';
 import { MOST, PLACES, fits, kindOf } from './rules.js';
+import { faceOf } from './cards.js';
 import { cleanName, present } from './table.js';
 import { before, follow, from } from './watch.js';
 import { kindMany, lang, nameOf, raw, setLang, spoken, t } from './words.js';
@@ -23,7 +24,7 @@ const ROOMS = globalThis.ONLY_ROOMS === true;
 /* ---- What this player likes. ONVO's storage, or the browser's own ---- */
 
 const KEY = 'kaddab-night';
-const likes = { name: '', look: Math.floor(Math.random() * 4), place: PLACES_[0], players: 4, lang: '', sound: true, music: true, quality: 'auto', level: 0, seen: false };
+const likes = { name: '', look: Math.floor(Math.random() * 4), place: PLACES_[0], players: 4, lang: '', sound: true, music: true, quality: 'auto', level: 0, seen: false, shouts: false, blood: true };
 let onvo = null, revision, likesTimer = 0, likesKnown = false;
 const local = {
   get() {
@@ -50,7 +51,7 @@ function take(x) {
   if (['en', 'ar'].includes(x.lang)) likes.lang = x.lang;
   if (['auto', 'high', 'low'].includes(x.quality)) likes.quality = x.quality;
   if (Number.isInteger(x.level) && x.level >= 0 && x.level < 6) likes.level = x.level;
-  for (const k of ['sound', 'music', 'seen']) if (typeof x[k] === 'boolean') likes[k] = x[k];
+  for (const k of ['sound', 'music', 'seen', 'shouts', 'blood']) if (typeof x[k] === 'boolean') likes[k] = x[k];
 }
 function remember() {
   clearTimeout(likesTimer);
@@ -125,8 +126,9 @@ const view = {
     if (me() !== view.me) ((view.me = me()), (seated = ''), jump());
     // Another device is the referee now and has not heard of the last move. So it did not happen.
     if (g.n < queued || g.n < shown.n) return ((hands = hands.filter((h) => h.n <= g.n)), jump());
-    // Somebody was faster: my cards come back to me.
-    if (pending && g.log.some((e) => e.n === pending.n + 1 && !(e.t === pending.t && (e.p ?? e.by) === me()))) ((pending = null), jump());
+    // Somebody was faster, for example with a “Liar!”: my cards come back to me. My own “Liar!” waits, it still counts
+    // when somebody has only put cards down in between.
+    if (pending && g.log.some((e) => (pending.t === 'call' ? e.n > pending.n && e.t !== 'play' && e.by !== me() : e.n === pending.n + 1 && !(e.t === pending.t && (e.p ?? e.by) === me())))) takeBack();
     const news = g.log.filter((e) => e.n > queued);
     // Too much has happened, or this page was asleep: show how it is now.
     if (document.hidden || (news.length && news[0].n !== queued + 1) || acts.queue.length + news.length > 4) return jump();
@@ -140,9 +142,13 @@ const view = {
   },
   refused(m, why) {
     if (!['play', 'call', 'pull'].includes(m.t)) return;
+    // Too late is nothing bad: somebody has shouted or played first, and that scene is on its way.
+    if (why === 'late' || why === 'gun') {
+      if (pending?.t === m.t) takeBack();
+      return void (m.t !== 'pull' && hud.toast(t('faster'), 1500));
+    }
     pending = null;
     if (shown) jump();
-    if (why === 'late') hud.toast(t('late'), 1800);
   },
   sign(p, m) {
     if (!state || state.phase !== 'play' || !shown || document.hidden || sitting || !raw('signs')[m.what]) return;
@@ -167,6 +173,12 @@ function clear() {
   stage.clear();
 }
 
+// What I have just done does not count. Cards that are on their way to the table fly back into my hand.
+function takeBack() {
+  const was = pending;
+  pending = null;
+  if (was?.t === 'play' && !sitting) (stage.back(was.cards.length), myCards());
+}
 // Shows the newest state without any scene.
 function jump() {
   acts.stop();
@@ -183,7 +195,7 @@ function restore() {
   stage.clear();
   sort();
   const asked = shown.round && shown.winner === null ? shown.kind : null, first = shown.round === 1;   // the first round has the card on the table, the others its name
-  stage.set({ counts: turned(shown.counts), pile: shown.pile, last: shown.last && { p: place(shown.last.p), k: shown.last.k }, dead: turned(shown.alive).map((a) => !a), mine: cards.map(kindOf), asked: first ? asked : null });
+  stage.set({ counts: turned(shown.counts), pile: shown.pile + (shown.last?.k ?? 0), laid: shown.laid.flatMap((l, p) => (l ? [{ p: place(p), ...l }] : [])).sort((a, b) => a.n - b.n), dead: turned(shown.alive).map((a) => !a), pulls: turned(shown.pulls), mine: cards.map(faceOf), asked: first ? asked : null });
   show();
   hud.asked(first ? null : asked);
   if (shown.last) hud.claimed(place(shown.last.p), shown.last.k, shown.kind);
@@ -196,7 +208,7 @@ function scene(e) {
   for (const k of ['p', 'by', 'of', 'first']) if (e[k] !== undefined) mine[k] = place(e[k]);
   if (e.counts) mine.counts = turned(e.counts);
   const own = e.t === 'play' && e.p === me() && pending?.t === 'play' && pending.n === e.n - 1;
-  acts.add(mine, { mine: () => (sort(e.n), cards.map(kindOf)), get left() { return shown ? Math.max(0, shown.counts[e.p] - e.k) : 0; }, done: own }, () => {
+  acts.add(mine, { mine: () => (sort(e.n), cards.map(faceOf)), get left() { return shown ? Math.max(0, shown.counts[e.p] - e.k) : 0; }, done: own }, () => {
     // The scene is over. If it has not changed the numbers, they change now.
     if (shown?.g === g && shown.n < e.n) (follow(shown, e), myCards());
   });
@@ -225,12 +237,12 @@ function sort(n = shown?.n ?? 0) {
 }
 function myCards() {
   if (sitting || !stage.people.length) return;
-  const changed = sort(), kinds = cards.map(kindOf);
-  if (stage.dealing) return void (stage.dealing.mine = kinds);
+  const changed = sort(), faces = cards.map(faceOf);
+  if (stage.dealing) return void (stage.dealing.mine = faces);
   const x = stage.people[0];
   if (me() < 0 || !x || !shown) return;
   const n = Math.min(cards.length, shown.counts[me()]);
-  if (changed || x.held !== n) x.hold(n, kinds);
+  if (changed || x.held !== n) x.hold(n, faces);
   show();
 }
 // The picked cards stand a little higher.
@@ -263,6 +275,9 @@ async function seatPeople() {
     await Promise.all([placed === where ? null : stage.place.go(where), Promise.all(looks.map((l) => stage.dress(l)))]);
     placed = stage.place.name;
     if (seated !== sign) return; // something newer is on its way
+    // Somebody new says hello: wait a moment for the voice, but never long.
+    const heard = looks.map((l) => voiceOf(l).catch(() => {}));
+    if (greeted && mode === 'home') await Promise.race([heard[0], new Promise((ok) => setTimeout(ok, 700))]);
     if (!(await stage.seat(looks, mode))) return;
     sitting = false;
     bring();
@@ -278,20 +293,20 @@ async function seatPeople() {
 const guests = (n) => [likes.look, ...FIRST[likes.place].filter((l) => l !== likes.look).slice(0, n)];
 // Everything the first page does not need comes in the background, one after the other: first what one can see.
 let bringing = false, starting = false;
-const here = new Set();
+const here = new Set(), voiceOf = (look) => sound.bring(CROWD[look].id).then(() => here.add('voice ' + look));
 async function bring() {
   if (bringing) return;
   bringing = true;
   for (let bad = 0; bad < 40; ) {
     const other = PLACES_.filter((p) => p !== likes.place), [me_, ...rest] = guests(LOOKS - 1),
-      next = [me_, 'sharp ' + likes.place, ...rest, ...other.flatMap((p) => ['load ' + p, 'sharp ' + p])].find((x) => (typeof x === 'number' ? !stage.has(x) : !here.has(x)));
+      next = [me_, 'sharp ' + likes.place, ...rest.flatMap((l, i) => (i === 1 ? [l, ...[me_, rest[0], l].map((x) => 'voice ' + x)] : i > 1 ? [l, 'voice ' + l] : [l])), ...other.flatMap((p) => ['load ' + p, 'sharp ' + p])].find((x) => (typeof x === 'number' ? !stage.has(x) : !here.has(x)));
     if (next === undefined) break;
     try {
       if (typeof next === 'number') await stage.dress(next);
       else {
         const [how, where] = next.split(' ');
-        await stage.place[how](where);
-        here.add(next);
+        if (how === 'voice') await voiceOf(+where);
+        else (await stage.place[how](where), here.add(next));
       }
     } catch {
       // No internet for a moment.
@@ -330,7 +345,9 @@ const quiet = () => !!shown && !!state?.game && !sitting && !acts.busy && !stage
 const myMove = () => quiet() && !pending && shown.winner === null && shown.gun === null && me() >= 0 && shown.turn === me() && shown.alive[me()];
 const must = () => !!shown.last && shown.counts.every((c, p) => p === me() || !c);
 const mayPlay = () => myMove() && cards.length > 0 && !must();
-const mayCall = () => myMove() && !!shown.last && shown.last.p !== me();
+// “Liar!” is possible as long as nobody else has played, not only when it is my turn: while the next one thinks, too.
+const loud = () => !!shown && !!state?.game && !sitting && !stage.dealing && !pending && shown.g === state.g && shown.gun === null && shown.winner === null && state.game.gun === null && !state.game.done && state.phase === 'play' && me() >= 0 && shown.alive[me()] && [acts.now, ...acts.queue].every((x) => !x || x.e.t === 'play');
+const mayCall = (p = shown?.last?.p) => loud() && p !== undefined && p !== me() && shown.alive[p] && !!shown.laid[p];
 const mayPull = () => quiet() && !pending && shown.gun !== null && shown.gun === me();
 
 const on = {
@@ -351,6 +368,7 @@ const on = {
     (sound.wake(), sound.set(likes.sound), hud.soundIcon(likes.sound), remember());
   },
   music: () => ((likes.music = sound.music = !likes.music), sound.wake(), remember()),
+  blood: () => ((likes.blood = stage.blood = !likes.blood), remember()), // from the next shot on
   quality() {
     const all = ['auto', 'high', 'low'];
     likes.quality = all[(all.indexOf(likes.quality) + 1) % all.length];
@@ -362,7 +380,7 @@ const on = {
     if (shown?.last && !acts.busy && page === 'game') hud.claimed(place(shown.last.p), shown.last.k, shown.kind);
     if (page === 'over') over();
   },
-  settings: () => ({ sound: likes.sound, music: likes.music, quality: likes.quality, canLeave: (page === 'game' || page === 'over') && !!net?.host, leaveKey: net === room ? 'toLobby' : 'toHome' }),
+  settings: () => ({ sound: likes.sound, music: likes.music, blood: likes.blood, quality: likes.quality, canLeave: (page === 'game' || page === 'over') && !!net?.host, leaveKey: net === room ? 'toLobby' : 'toHome' }),
   name(x) {
     likes.name = cleanName(x);
     remember();
@@ -396,22 +414,26 @@ const on = {
   play() {
     if (!mayPlay() || !picked.length) return;
     sound.wake();
-    const k = picked.length, at = picked.map((c) => cards.indexOf(c)), kinds = cards.filter((c) => !picked.includes(c)).map(kindOf);
+    const k = picked.length, at = picked.map((c) => cards.indexOf(c)), faces = cards.filter((c) => !picked.includes(c)).map(faceOf);
     pending = { t: 'play', n: state.game.n, cards: picked, at: performance.now() };
     newest = picked;
     picked = [];
-    stage.lay(0, k, kinds.length, at, kinds);
+    stage.lay(0, k, faces.length, at, faces);
     sound.toss(k);
     cards = cards.filter((c) => !pending.cards.includes(c));
     wish({ t: 'play', n: pending.n, cards: newest });
   },
-  call() {
-    if (!mayCall()) return;
+  // p: whom, as the referee counts. It is always whoever has put cards down last.
+  call(p = shown?.last?.p) {
+    if (!mayCall(p)) return;
     sound.wake();
+    picked = [];
     pending = { t: 'call', n: state.game.n, cards: [], at: performance.now() };
     navigator.vibrate?.(30);
-    wish({ t: 'call', n: pending.n });
+    show();
+    wish({ t: 'call', n: pending.n, of: p, at: shown.laid[p].n });
   },
+  shout: () => on.call(),
   pull() {
     if (!mayPull()) return;
     sound.wake();
@@ -582,15 +604,16 @@ function whoCame() {
 }
 function drawGame() {
   if (!shown || !state) return;
-  const now = performance.now(), i = me(), n = count(), canPlay = mayPlay(), canCall = mayCall(), key = [shown.g, shown.n, shown.turn, shown.gun, quiet()].join();
+  const now = performance.now(), i = me(), n = count(), canPlay = mayPlay(), canCall = myMove() && mayCall(), key = [shown.g, shown.n, shown.turn, shown.gun, quiet()].join();
   if (key !== turnKey) ((turnKey = key), (turnAt = now));
   if ((canPlay || canCall) && myTurn !== shown.n) {
     myTurn = shown.n;
     sound.turn();
-    hud.turn(canPlay ? t(canCall ? 'turnBoth' : 'turnPlay', { kind: kindMany(shown.kind), name: shown.last ? title(shown.last.p) : '' }) : t('turnCall'));
+    hud.turn(canPlay ? t(canCall ? 'turnBoth' : 'turnPlay', { kind: kindMany(shown.kind) }) : t('turnCall'));
     if (canPlay && !tipped && matchMedia('(pointer: coarse)').matches) ((tipped = true), setTimeout(() => mayPlay() && hud.toast(t('swipe'), 2600), 1500));
     navigator.vibrate?.(18);
   }
+  if (!likes.shouts && !canCall && mayCall() && !acts.busy) ((likes.shouts = true), remember(), hud.toast(t('anyTime'), 4200));
   const left = state.think > 0 && quiet() ? Math.max(0, 1 - (now - turnAt) / state.think) : null,
     up = shown.gun, active = shown.winner !== null || shown.round === 0 ? -1 : up ?? shown.turn, wait = !quiet();
   let prompt = '';
@@ -600,7 +623,7 @@ function drawGame() {
   else if (wait) prompt = '';
   else if (up !== null) prompt = up === i ? '' : t('gunOf', { name: title(up) });
   else if (canCall && !canPlay) prompt = t('must');
-  else if (canCall) prompt = t('yourTurn2', { name: title(shown.last.p), kind: kindMany(shown.kind) });
+  else if (canCall) prompt = t('yourTurn2', { kind: kindMany(shown.kind) });
   else if (canPlay) prompt = t('yourTurn', { kind: kindMany(shown.kind) });
   else if (shown.turn >= 0 && shown.turn !== i) prompt = t('turnOf', { name: title(shown.turn), kind: kindMany(shown.kind) });
   hud.show({
@@ -613,9 +636,9 @@ function drawGame() {
     picked: picked.length,
     lie: picked.some((c) => !fits(c, shown.kind)),
     canPlay,
-    canCall,
+    // Whom I can call a liar just now: only whoever has played last.
+    liar: mayCall() ? { name: title(shown.last.p), look: state.who[shown.last.p].look, k: shown.last.k, n: shown.last.n } : null,
     must: canCall && !canPlay,
-    accused: shown.last ? title(shown.last.p) : '',
     prompt,
     think: left,
     gun: mayPull() ? { left: left ?? 1, chance: PLACES - shown.pulls[i] } : null,
@@ -797,6 +820,7 @@ async function begin() {
   acts = new Acts(stage, { hud, sound, words: spoken, seen });
   hud.soundIcon(likes.sound);
   stage.quality(likes.quality, likes.level);
+  stage.blood = likes.blood;
   stage.found = (n) => ((likes.level = n), remember());
   hud.insets = { top: 0, right: 0, bottom: 0, left: 0 };
   resize();
@@ -826,6 +850,6 @@ async function begin() {
   if (!new URLSearchParams(location.search).has('still')) requestAnimationFrame((time) => ((lastTime = time), requestAnimationFrame(frame)));
   setTimeout(() => (wait.classList.add('done'), setTimeout(() => wait.remove(), 500)), 100);
   // For the tests on this computer.
-  window.kaddab = { stage, acts, hud, on, likes, sound, tick, get net() { return net; }, get state() { return state; }, get shown() { return shown; }, get cards() { return cards; }, get picked() { return picked; }, coming, info: () => ({ page, pending, queued, sitting, busy: acts.busy, dealing: !!stage.dealing, quiet: quiet(), mayPlay: mayPlay(), mayCall: mayCall(), mayPull: mayPull() }) };
+  window.kaddab = { stage, acts, hud, on, likes, sound, tick, get net() { return net; }, get state() { return state; }, get shown() { return shown; }, get cards() { return cards; }, get picked() { return picked; }, coming, info: () => ({ page, pending, queued, sitting, busy: acts.busy, dealing: !!stage.dealing, quiet: quiet(), mayPlay: mayPlay(), mayCall: myMove() && mayCall(), mayPull: mayPull(), shouts: shown ? shown.laid.flatMap((_, p) => (mayCall(p) ? [p] : [])) : [] }) };
 }
 begin();

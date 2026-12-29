@@ -8,7 +8,32 @@ import { BACK, Card, H, W } from './cards.js';
 import { Gun } from './gun.js';
 
 const go = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)),
-  noise = (t, k) => Math.sin(t * 1.3 + k) * 0.5 + Math.sin(t * 2.17 + k * 2.3) * 0.3 + Math.sin(t * 3.7 + k * 5.1) * 0.2;
+  noise = (t, k) => Math.sin(t * 1.3 + k) * 0.5 + Math.sin(t * 2.17 + k * 2.3) * 0.3 + Math.sin(t * 3.7 + k * 5.1) * 0.2,
+  between = (a, b) => a + Math.random() * (b - a);
+// Like go(), but with weight: it starts softly, and stops softly. x: the thing, v: how fast each part of it is.
+function glide(x, v, keys, to, rate, dt) {
+  const w = rate * 2.1, e = Math.exp(-w * dt);
+  for (const k of keys) {
+    const d = x[k] - (to[k] ?? 0), q = ((v[k] ?? 0) + w * d) * dt;
+    x[k] = (to[k] ?? 0) + (d + q) * e;
+    v[k] = ((v[k] ?? 0) - w * q) * e;
+  }
+}
+const XYZ = ['x', 'y', 'z'];
+// Everybody sits in another way. pace: how fast head and hands go, blink: how long the eyes stay shut, sway: how much
+// they move about on the chair, tap: how often the fingers drum, tilt: how much the head hangs to one side, clip: the recording.
+// neck: how much of a turn the head does alone, the rest comes from the shoulders. wide: a big head, the fist goes past it.
+const MANNERS = {
+  zizi: { pace: 1.1, blink: 1.3, sway: 1.15, tap: 1.3, tilt: 0.12, clip: 'talk2', neck: 0.9, wide: 0.06 },
+  pig: { pace: 0.8, blink: 1.7, sway: 1.35, tap: 1.6, tilt: 0.05, clip: 'sit', neck: 0.74, wide: 0.09 },
+  rocks: { pace: 1.2, blink: 0.9, sway: 1.1, tap: 1, tilt: 0.1, clip: 'talk', neck: 0.9, wide: 0.04 },
+  osta: { pace: 0.74, blink: 1.6, sway: 0.85, tap: 1.4, tilt: 0.03, clip: 'sit', neck: 0.72, wide: 0.1 },
+  hoda: { pace: 1, blink: 2, sway: 0.75, tap: 0.8, tilt: 0.09, clip: 'listen', neck: 0.9, wide: 0.07 },
+  horns: { pace: 0.68, blink: 1.9, sway: 0.8, tap: 0.4, tilt: 0.03, clip: 'listen', neck: 0.72, wide: 0.1 },
+  semsem: { pace: 0.9, blink: 2.3, sway: 1.5, tap: 0.6, tilt: 0.07, clip: 'talk2', neck: 0.95, wide: 0.05 },
+  meallem: { pace: 0.85, blink: 1.2, sway: 0.8, tap: 0.8, tilt: 0.03, clip: 'talk' },
+  khaleeji: { pace: 1, blink: 1, sway: 0.9, tap: 1, tilt: 0.04, clip: 'talk2' },
+};
 
 // How a face stands. f: the face, p: head and chest.
 export const MOODS = {
@@ -50,10 +75,16 @@ export class Actor {
     this.headAt = this.man.at[this.man.k.head].clone();
     // how far the temple is from the middle of the head: everybody has another head
     const e = data.head.eyes.at[0];
-    this.temple = V(-(Math.abs(e[0]) + 0.052), e[1] + 0.012, e[2] - 0.075);
+    this.temple = data.head.temple ? V(...data.head.temple) : V(-(Math.abs(e[0]) + 0.052), e[1] + 0.012, e[2] - 0.075);
+    // and another hand: a big one holds the gun and the cards further out
+    const k = this.man.k, reach = this.man.at[k.hand_r].distanceTo(this.man.at[k.middle_01_r]) / 0.118;
+    this.palm = reach > 1.12 ? reach : 1;
     this.own = false;
     this.cur = { lean: 0, twist: 0, side: 0, shrug: 0, yaw: 0, pitch: 0, roll: 0 };
-    this.s = { blink: 2, look: 0, gx: 0, gy: 0, tx: 0, ty: 0 };
+    this.manner = MANNERS[data.name] ?? MANNERS.khaleeji;
+    this.vel = {};
+    this.faceVel = {};
+    this.s = { blink: 2, look: 0, gx: 0, gy: 0, tx: 0, ty: 0, shift: 3, sit: { lean: 0, twist: 0, side: 0, roll: 0 }, drum: 4, drumming: 9 };
     this.seed = Math.random() * 60;
     this.hand = { l: this.#still('l'), r: this.#still('r') };
     this.gun = new Gun();
@@ -68,12 +99,14 @@ export class Actor {
   }
   #still(s) {
     const a = this.man.arms[s];
-    return { at: a.rest.at.clone(), finger: a.rest.finger.clone(), back: a.rest.back.clone(), curl: [0, 0, 0, 0], thumb: 0, pole: a.pole.clone() };
+    return { at: a.rest.at.clone(), finger: a.rest.finger.clone(), back: a.rest.back.clone(), curl: [0, 0, 0, 0], thumb: 0, pole: a.pole.clone(), v: { at: V(), finger: V(), back: V() } };
   }
   reset() {
     ((this.mood = 'calm'), (this.since = 0), (this.until = 0), (this.then = 'calm'));
     ((this.right = 'rest'), (this.rightUntil = 0), (this.aim = null), (this.rightNext = null), (this.talk = 0), (this.watch = null), (this.eyes = null), (this.eyesAt = -9));
-    ((this.dead = false), (this.jolt = 0), (this.nod = 0));
+    ((this.dead = false), (this.fate = null), (this.jolt = 0), (this.nod = 0));
+    this.head1(1);
+    for (const k of ['gore', 'wound', 'spray']) this.man.look[k].value = 0;
     this.gun.cock = this.gun.squeeze = 0;
     this.group.visible = true;
     this.hat(true);
@@ -89,16 +122,25 @@ export class Actor {
     if (this.dead && what !== 'fallen') return;
     Object.assign(this, { right: what, rightUntil: seconds, rightNext: null, aim });
   }
-  die(quick = false) {
-    ((this.dead = true), (this.mood = 'dead'), (this.since = quick ? 9 : 0), (this.until = 0));
+  // fate: null for the funny way without blood, 'burst': the head goes, 'hole': it stays.
+  die(quick = false, fate = null) {
+    ((this.fate = fate), (this.dead = true), (this.mood = 'dead'), (this.since = quick ? 9 : 0), (this.until = 0));
     this.do('fallen');
-    this.hat(false);
+    if (fate !== 'burst') this.hat(false);
     this.gun.cock = this.gun.squeeze = 0;
     if (quick) this.snap();
   }
   // Goes to the end of every movement at once.
   snap() {
     for (let i = 0; i < 40; i++) this.tick(0.05, 0);
+  }
+  // How big the head is: it swells for a moment, and then it is gone. All of it hangs on one bone.
+  head1(k) {
+    this.man.bones[this.man.k.head].scale.setScalar(k);
+    const gone = k < 0.01;
+    if (this.stump) this.stump.visible = gone && !this.own;
+    if (this.man.mesh.hair) this.man.mesh.hair.visible = !gone && !this.own;
+    if (gone) this.hat(false);
   }
   hat(on) {
     if (this.man.mesh.hat) this.man.mesh.hat.visible = on && !this.own;
@@ -110,10 +152,10 @@ export class Actor {
     this.man.bones[this.man.k.neck_01].scale.setScalar(yes ? 0.001 : 1);
     for (const g of ['hair', 'hat']) if (this.man.mesh[g]) this.man.mesh[g].visible = !yes;
   }
-  // The cards in the left hand: a number for the others, the kinds for me.
-  hold(count, kinds = null) {
+  // The cards in the left hand: a number for the others, the faces for me.
+  hold(count, faces = null) {
     while (this.cards.length < count) { const c = new Card(); this.cards.push(c); this.fan.add(c); c.userData = { lift: 0, want: 0, x: 0, fresh: 1 }; }
-    this.cards.forEach((c, i) => { c.visible = i < count; if (i < count) (c.show(kinds?.[i] ?? BACK), c.light(!!kinds)); else c.mark(''); });
+    this.cards.forEach((c, i) => { c.visible = i < count; if (i < count) (c.show(faces?.[i] ?? BACK), c.light(!!faces)); else c.mark(''); });
     this.held = count;
   }
   // where the middle of my card number i is in the room
@@ -136,26 +178,54 @@ export class Actor {
     if (this.until && (this.until -= dt) <= 0) ((this.until = 0), (this.mood = this.then), (this.since = 0));
     if (this.rightUntil && (this.rightUntil -= dt) <= 0) ((this.rightUntil = this.rightNext === 'slam' ? 0.35 : 0), (this.right = this.rightNext ?? 'rest'), (this.rightNext = null), (this.aim = null));
     const m = MOODS[this.mood], dead = this.dead, want = { lean: 0, twist: 0, side: 0, shrug: 0, yaw: 0, pitch: 0, roll: 0, ...m.p };
+    const own = this.manner;
     if (m.shake) live(want, 'laugh', t, 0.75);
-    else if (!dead) live(want, m.nervous ? 'listen' : 'talk', t * (m.nervous ? 1.25 : 0.7), m.nervous ? 0.8 : 0.5);
+    else if (!dead) live(want, m.nervous ? 'listen' : own.clip, t * (m.nervous ? 1.25 : 0.75 * own.pace), m.nervous ? 0.8 : 0.6);
+    // now and then they sit down differently: the weight goes to the other side, the head hangs a little
+    if (!dead) {
+      if ((s.shift -= dt) < 0) ((s.shift = between(5, 12) / own.sway), (s.sit = { lean: between(-0.05, 0.06) * own.sway, twist: between(-0.06, 0.06) * own.sway, side: between(-0.05, 0.05) * own.sway, roll: between(-1, 1) * own.tilt }));
+      for (const k in s.sit) want[k] += s.sit[k];
+    }
     if (m.tremble) ((want.yaw += 0.02 * m.tremble * Math.sin(t * 41)), (want.shrug += 0.012 * m.tremble * Math.sin(t * 47)));
     // Where the head looks: as this person's own device says, or at what happens on the table.
     let gx = 0, gy = 0;
     if (this.eyes && time - this.eyesAt < 6) ((want.yaw += this.eyes[0]), (want.pitch += this.eyes[1] * 0.7));
     else if (this.watch && !dead) {
       const p = this.local(this.watch).sub(this.headAt), yaw = clamp(Math.atan2(p.x, Math.max(0.05, p.z)), -1.15, 1.15), pitch = clamp(-Math.atan2(p.y - 0.05, Math.hypot(p.x, p.z)), -0.3, 0.6);
-      ((want.yaw += yaw * 0.72), (want.pitch += pitch * 0.55), (gx = yaw * 0.3), (gy = pitch * 0.45));
+      ((want.yaw += yaw * 0.78), (want.pitch += pitch * 0.6));
     }
+    // The eyes are there first and stay there, the head follows.
+    if (this.eyes && time - this.eyesAt < 6) ((gx = this.eyes[0] - cur.yaw), (gy = this.eyes[1] * 0.7 - cur.pitch));
+    else if (this.watch && !dead) {
+      const h_ = headOf(man), d = this.local(this.watch).sub(h_.at).add(V(0, -0.05, 0)).applyQuaternion(h_.turn.clone().invert());
+      ((gx = Math.atan2(d.x, Math.max(0.05, d.z))), (gy = -Math.atan2(d.y, Math.max(0.05, Math.hypot(d.x, d.z)))));
+    }
+    if (Math.abs(gx - (s.was ?? 0)) > 0.42 && s.blink > 0.4) s.blink = 0.26 * own.blink; // whoever turns to somebody else blinks
+    s.was = gx;
     if (this.nod > 0) ((this.nod -= dt), (want.pitch += 0.16 * Math.sin(this.nod * 13)));
     if (this.jolt > 0) ((this.jolt -= dt * 3.2), (want.lean += 0.1 * this.jolt));
     if (this.right === 'gun' || this.right === 'fire') ((want.roll += 0.07), (want.yaw *= 0.45), (want.pitch *= 0.5));
-    if (dead) {
+    if (dead && this.fate) {
+      // The shot throws the body to the other side, then it falls on the table.
+      const l = man.look, hit = Math.max(0, 1 - this.since / 0.42), fall = clamp((this.since - 0.3) / 0.42), burst = this.fate === 'burst';
+      Object.assign(want, { lean: 0.86 * fall * fall - 0.16 * hit, pitch: 0.1 * fall, yaw: 0.3 * fall, roll: burst ? 0.35 * fall : 0.95 * fall - 0.75 * hit, shrug: 0.1, twist: -0.22 * hit, side: -0.26 * hit + 0.05 * fall });
+      if (burst) this.head1(this.since < 0.05 ? 1 + 5.5 * this.since : 0.001);
+      ((l.gore.value = clamp((this.since - 0.03) / 1.6) ** 0.5 * (burst ? 1 : 0.55)), (l.wound.value = burst ? 0 : clamp(this.since / 1.4) ** 0.6));
+    } else if (dead) {
       const fall = clamp((this.since - 0.45) / 0.4);
       Object.assign(want, { lean: 0.78 * fall * fall - 0.12 * (1 - fall), pitch: -0.25 * (1 - fall) + 0.1 * fall, yaw: 0.3 * fall, roll: 0.95 * fall, shrug: 0.1, twist: 0, side: 0.05 * fall });
     }
-    want.twist += want.yaw * 0.22;
-    for (const k in cur) { cur[k] = go(cur[k], want[k], dead ? 14 : k === 'yaw' || k === 'pitch' ? 9 : 14, dt); man.pose[k] = cur[k]; }
-    man.pose.breath = dead ? 0.02 * Math.sin(t * 1.1) : 0.012 * Math.sin(t * (m.nervous || m.tremble ? 4.2 : 1.5));
+    const alone = own.neck ?? 1;
+    want.twist += want.yaw * (0.22 + 0.6 * (1 - alone));
+    want.yaw *= alone;
+    glide(cur, this.vel, ['yaw', 'pitch', 'roll'], want, dead ? 14 : (m.tremble || m.flush ? 9 : 6.2) * own.pace, dt);
+    glide(cur, this.vel, ['lean', 'twist', 'side', 'shrug'], want, dead ? 14 : m.tremble || m.flush || this.jolt > 0 ? 12 : 4.6 * own.pace, dt);
+    Object.assign(man.pose, cur);
+    // in goes the air faster than out
+    s.air = (s.air ?? this.seed) + dt * (dead ? 1.1 : m.nervous || m.tremble ? 4.2 : m.shake ? 3 : 1.65);
+    const air = Math.sin(s.air + 0.55 * Math.sin(s.air));
+    man.pose.breath = (dead ? 0.02 : 0.016) * air;
+    if (!dead) man.pose.shrug += 0.012 * air;
     this.#face(m, dead, t, dt, gx, gy);
     this.#arms(m, dead, t, dt);
     man.apply();
@@ -166,32 +236,47 @@ export class Actor {
     if (this.own) return;
     if ((s.look -= dt) < 0) {
       const n = m.nervous;
-      s.look = n ? 0.25 + Math.random() * 0.7 : 0.8 + Math.random() * 2.6;
-      const away = Math.random() < (n ? 0.75 : 0.3);
-      ((s.tx = away ? (Math.random() - 0.5) * 0.7 : 0), (s.ty = away ? (Math.random() - 0.35) * 0.35 : 0));
+      const away = Math.random() < (n ? 0.75 : 0.2);
+      s.look = n ? between(0.25, 0.95) : away ? between(0.5, 1.4) : between(0.35, 2.2);
+      // away to somewhere else, or from one eye of the other to the other eye and the mouth
+      ((s.tx = away ? between(-0.35, 0.35) : between(-0.045, 0.045)), (s.ty = away ? between(-0.12, 0.22) : between(-0.03, 0.05)));
     }
-    ((s.gx = go(s.gx, clamp(gx + s.tx, -0.5, 0.5), 28, dt)), (s.gy = go(s.gy, clamp(gy + s.ty, -0.3, 0.38), 28, dt)));
+    ((s.gx = go(s.gx, clamp(gx + s.tx, -0.5, 0.5), 34, dt)), (s.gy = go(s.gy, clamp(gy + s.ty, -0.3, 0.38), 34, dt)));
     ((man.gaze.x = dead ? 0 : s.gx), (man.gaze.y = dead ? -0.1 : s.gy));
     if (dead) Object.assign(w, this.since < 0.5 ? { wide: 1.5, browsUp: 1.3, pucker: 0.9, open: 0.25 } : { blinkL: 1, blinkR: 0.75, open: 0.35 + 0.12 * Math.sin(t * 1.1), worry: 0.6 });
     else if (this.mood === 'calm') ((w.browsUp = Math.max(0, noise(t * 0.35, 20)) * 0.7), (w.smile = Math.max(0, noise(t * 0.22, 31)) * 0.45));
     if ('earL' in f && !dead) for (const [k, z] of [['earL', 3], ['earR', 8]]) w[k] = (w[k] ?? 0) + Math.max(0, noise(t * 1.1, z) - 0.45) * 2;
     if (m.shake) w.open += 0.3 * Math.max(0, Math.sin(t * 17));
     if (m.nervous) w.pucker = Math.max(0, Math.sin(t * 1.4) - 0.85) * 5;
-    if (this.talk > 0) ((this.talk -= dt), (w.open = (w.open ?? 0) + 0.45 * Math.max(0, Math.sin(t * 21))));
-    for (const k in f) f[k] = go(f[k], w[k] ?? 0, k.startsWith('blink') ? 40 : 12, dt);
-    if ((s.blink -= dt) < 0) s.blink = m.nervous ? 0.4 + Math.random() : 1.6 + Math.random() * 3.4;
-    if (!dead) { const b = s.blink < 0.16 ? Math.sin((s.blink / 0.16) * Math.PI) : 0; ((f.blinkL = Math.max(f.blinkL, b)), (f.blinkR = Math.max(f.blinkR, b))); }
+    if (this.talk > 0) ((this.talk -= dt), (w.open = (w.open ?? 0) + 0.62 * Math.max(0, 0.6 * Math.sin(t * 25) + 0.5 * Math.sin(t * 15.7 + 1))), (w.pucker = (w.pucker ?? 0) + 0.4 * Math.max(0, Math.sin(t * 11.3))), (w.browsUp = (w.browsUp ?? 0) + 0.3));
+    // long ears come after the head
+    if ('earL' in f && !dead) ((w.earsBack = (w.earsBack ?? 0) + clamp(Math.abs(this.vel.yaw ?? 0) * 0.16 - 0.05, 0, 0.6)), (w.earL += clamp((this.vel.yaw ?? 0) * 0.2, 0, 0.7)), (w.earR += clamp(-(this.vel.yaw ?? 0) * 0.2, 0, 0.7)));
+    const lids = [f.blinkL, f.blinkR];
+    glide(f, this.faceVel, Object.keys(f), w, 11, dt);
+    for (const [i, k] of ['blinkL', 'blinkR'].entries()) ((this.faceVel[k] = 0), (f[k] = go(lids[i], w[k] ?? 0, 40, dt)));
+    // A blink: quickly shut, shut for a moment, and slowly open again.
+    const long = 0.24 * this.manner.blink;
+    if ((s.blink -= dt) < 0) s.blink = Math.random() < 0.14 ? long + 0.05 : m.nervous ? between(0.4, 1.4) + long : between(1.6, 5) + long;
+    if (!dead && s.blink < long) {
+      const x = 1 - s.blink / long, b = x < 0.26 ? x / 0.26 : x < 0.45 ? 1 : 1 - (x - 0.45) / 0.55, soft = b * b * (3 - 2 * b);
+      ((f.blinkL = Math.max(f.blinkL, soft)), (f.blinkR = Math.max(f.blinkR, soft)));
+    }
     const l = man.look;
-    l.soot.value = go(l.soot.value, dead ? 1 : 0, dead ? 30 : 8, dt);
+    l.soot.value = dead && this.fate !== 'burst' ? go(l.soot.value, 1, 30, dt) : 0;
     l.wet.value = go(l.wet.value, m.wet ?? 0, 2, dt);
     l.flush.value = go(l.flush.value, m.flush ?? 0.15, 2, dt);
   }
   #arms(m, dead, t, dt) {
-    const { man, hand: h } = this;
+    const { man, hand: h, s, manner: own } = this;
+    // the fingers of a hand that waits drum on the table, the little one first
+    if ((s.drum -= dt) < 0) ((s.drum = between(4, 11) / own.tap), (s.drumming = 0), (s.drums = between(0.75, 2.2)));
+    s.drumming += dt;
+    const drum = (j) => { const x = (s.drumming * 3.1 - (3 - j) * 0.13) % 1; return s.drumming < (s.drums ?? 0) && x > 0 && x < 0.42 ? Math.sin((x / 0.42) * Math.PI) : 0; };
     for (const side of ['l', 'r']) {
       const a = man.arms[side], c = h[side], rest = a.rest, sg = a.sg, wave = noise(t * 0.5, sg * 3), tap = m.nervous && !this.held ? Math.max(0, Math.sin(t * 13)) : 0;
-      let want = { at: rest.at.clone().add(V(0.006 * wave, 0.002, 0.008 * noise(t * 0.4, sg * 8))), finger: rest.finger, back: rest.back, curl: [0, 1, 2, 3].map((j) => 0.05 * noise(t * 0.6, j + sg) + (j === 0 ? -0.35 * tap : 0)), thumb: 0, rate: 10, pole: V(0.9 * sg, -0.75, -0.35) };
+      let want = { at: rest.at.clone().add(V(0.006 * wave, 0.002, 0.008 * noise(t * 0.4, sg * 8))), finger: rest.finger, back: rest.back, curl: [0, 1, 2, 3].map((j) => 0.05 * noise(t * 0.6, j + sg) + (j === 0 ? -0.35 * tap : 0) - (sg < 0 && !dead && !m.nervous && !m.tremble ? 0.34 * drum(j) : 0)), thumb: 0, rate: 10, pole: V(0.9 * sg, -0.75, -0.35) };
       if (m.shake && sg < 0 && this.right === 'rest') want.at.y += 0.07 * Math.max(0, Math.sin(t * 8.5));
+      if (!dead && this.right === 'rest') want.at.add(V(-0.12 * s.sit.side, 0, 0.12 * s.sit.lean)); // the arms go along when somebody shifts
       if (side === 'l' && this.held && !dead) {
         want = { ...FAN, at: FAN.at.clone().add(V(0.004 * wave, 0.004 * noise(t * 0.5, 5), 0)), rate: 11 };
         if (this.own) this.#mineAt(want); // I have to see my cards: only the thumb is in front of them
@@ -199,7 +284,7 @@ export class Actor {
       } else if (side === 'l' && dead) want = { ...POSES.fallen, at: V(0.3, 0.845, 0.56), finger: V(0.2, -0.1, 0.95), back: V(0.1, 0.98, 0.1) };
       else if (side === 'r' && this.right !== 'rest') want = this.#right(t);
       const k = want.rate ?? 12;
-      for (const v of ['at', 'finger', 'back']) c[v].lerp(want[v], 1 - Math.exp(-k * dt));
+      for (const v of ['at', 'finger', 'back']) glide(c[v], c.v[v], XYZ, want[v], k, dt);
       c.curl = c.curl.map((x, j) => go(x, want.curl[j], k, dt));
       c.thumb = go(c.thumb, want.thumb, k, dt);
       if (want.pole) c.pole.lerp(want.pole, 1 - Math.exp(-8 * dt));
@@ -235,14 +320,15 @@ export class Actor {
       const up = Y.clone().addScaledVector(dir, -dir.y).normalize();
       if (kick) dir.addScaledVector(up, 0.7 * kick).normalize();
       const at = muzzle.addScaledVector(dir, -0.2 - 0.05 * kick).addScaledVector(up, -0.067 + 0.05 * kick), back = dir.clone().cross(up);
-      at.addScaledVector(dir, -0.082).addScaledVector(back, 0.02).add(V(shake * Math.sin(t * 53), shake * Math.sin(t * 47), shake * Math.sin(t * 59)));
+      at.addScaledVector(dir, -0.082 * this.palm).addScaledVector(back, 0.02).add(V(shake * Math.sin(t * 53), shake * Math.sin(t * 47), shake * Math.sin(t * 59)));
       return { at, finger: dir, back, ...GRIP, curl: [this.gun.squeeze ? 0.68 : 0.42, ...GRIP.curl.slice(1)], rate: this.right === 'fire' ? 34 : 9, pole: this.own ? V(-0.8, -0.9, 0) : V(-0.85, -0.8, 0.1) };
     }
     if (this.right === 'point' && this.aim) {
-      const sh = this.man.at[this.man.k.upperarm_r], d = this.local(this.aim).sub(sh).normalize(), at = sh.clone().addScaledVector(d, 0.46).add(V(0.03, this.own ? 0.1 : 0.07, 0));
+      const sh = this.man.at[this.man.k.upperarm_r], d = this.local(this.aim).sub(sh).normalize(), at = sh.clone().addScaledVector(d, 0.46).add(V(0.03, (this.own ? 0.1 : 0.07) - (this.own ? 0 : 1.3 * (this.manner.wide ?? 0)), 0));
       return { at, finger: d, back: V(-0.35, 0.94, 0).addScaledVector(d, -d.y * 0.94), curl: [0, 0.92, 0.95, 0.95], thumb: 0.7, rate: 20, pole: V(-0.9, -0.9, 0) };
     }
-    return { pole: base, ...POSES[this.right] };
+    const p = POSES[this.right];
+    return this.manner.wide && (this.right === 'fist' || this.right === 'face') ? { pole: base, ...p, at: p.at.clone().add(V(-this.manner.wide, -0.05, 0.06)) } : { pole: base, ...p };
   }
   #things(dt, t) {
     const { man, gun, fan } = this, P = man.P, k = man.k;
@@ -255,7 +341,7 @@ export class Actor {
       up.addScaledVector(front, -up.dot(front)).normalize();
       const lean = this.own ? 0.2 : 0.12, f2 = front.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up, Math.sin(lean)), u2 = up.clone().multiplyScalar(Math.cos(lean)).addScaledVector(front, -Math.sin(lean)), side = u2.clone().cross(f2);
       fan.matrixAutoUpdate = false;
-      fan.matrix.makeBasis(side, u2, f2).setPosition(P[k.hand_l].clone().addScaledVector(F, this.own ? 0.118 : 0.088).addScaledVector(front, this.own ? 0.031 : 0.032).addScaledVector(T, 0.012));
+      fan.matrix.makeBasis(side, u2, f2).setPosition(P[k.hand_l].clone().addScaledVector(F, (this.own ? 0.118 : 0.088) * this.palm + 0.15 * (this.palm - 1)).addScaledVector(front, (this.own ? 0.031 : 0.032) * this.palm).addScaledVector(T, 0.012));
       fan.matrix.scale(new THREE.Vector3().setScalar(this.size));
       fan.matrixWorldNeedsUpdate = true;
       const n = this.held, step = this.own ? 0.185 : 0.16, R = 0.2;
@@ -274,7 +360,7 @@ export class Actor {
     this.gunIn = inHand ? go(this.gunIn, 1, 40, dt) : dt ? go(this.gunIn, 0, this.dead ? 6 : 12, dt) : 0;
     if (inHand && this.gunIn > 0.97) this.gunIn = 1;
     const a = man.arms.r, F = a.finger, B = a.back.clone().addScaledVector(F, -a.back.dot(F)).normalize(), up = B.clone().cross(F),
-      q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(F), up, F)), p1 = P[k.hand_r].clone().addScaledVector(F, 0.082).addScaledVector(B, -0.02),
+      q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(F), up, F)), p1 = P[k.hand_r].clone().addScaledVector(F, 0.082 * this.palm).addScaledVector(B, -0.02 * this.palm),
       q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, Math.PI / 2, 'YXZ')), p0 = V(-0.36, 0.78 + 0.0195, 0.5);
     gun.group.position.lerpVectors(p0, p1, this.gunIn);
     gun.group.position.y += 0.1 * Math.sin(this.gunIn * Math.PI);

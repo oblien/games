@@ -4,9 +4,10 @@ import * as THREE from './three.js';
 import { breathe, loadPerson, V, clamp } from './folk.js';
 import { loadHuman } from './human.js';
 import { Actor } from './actor.js';
-import { BACK, Card, H, loadCards } from './cards.js';
+import { BACK, Card, FACE, H, loadCards } from './cards.js';
 import { loadGun } from './gun.js';
 import { Bang } from './fx.js';
+import { Gore, bursts, pieces } from './gore.js';
 import { AWAY, EYE, LOW_EYE, Place, TOP } from './place.js';
 import { CROWD, LOOKS } from './crowd.js';
 
@@ -40,6 +41,8 @@ export class Stage {
     this.people = []; // who sits where, 0 is me
     this.angles = [];
     this.bangs = Array.from({ length: 4 }, () => new Bang(this.scene, this.flash));
+    this.gore = new Gore(this.scene);
+    this.blood = true; // false: smoke and stars
     this.pile = [];
     this.time = 0;
     ((this.yaw = 0), (this.pitch = -0.15), (this.turnX = 0), (this.turnY = 0), (this.shake = 0), (this.zoom = 0));
@@ -55,7 +58,8 @@ export class Stage {
       // One card of every sort goes through the graphics card now, so the first deal does not stop the game.
       const c = new Card(0), g = new THREE.Group();
       (c.light(true), c.mark('true'), g.add(c, new Card(BACK)));
-      await Promise.race([this.gl.compileAsync(g, this.cam, this.scene), new Promise((ok) => setTimeout(ok, 3000))]).catch(() => {});
+      const red = this.gore.ready();
+      await Promise.race([Promise.all([this.gl.compileAsync(g, this.cam, this.scene), this.gl.compileAsync(red, this.cam, this.scene)]), new Promise((ok) => setTimeout(ok, 3000))]).catch(() => {});
     }).catch((e) => { this.things = null; throw e; }));
   }
   // Makes a character ready. It is only loaded once.
@@ -68,6 +72,13 @@ export class Stage {
       // The graphics card gets ready for the clothes and the fur in the background, so nothing stands still when they sit down.
       for (const map of Object.values(d.maps)) (this.gl.initTexture(map), await new Promise((ok) => setTimeout(ok, 12)));
       await Promise.race([this.gl.compileAsync(a.group, this.cam, this.scene), new Promise((ok) => setTimeout(ok, 4000))]).catch(() => {});
+      // The head in pieces, for later: nothing may stand still at the shot.
+      await breathe();
+      a.broken = pieces(a.man);
+      a.stump = a.broken.stump;
+      const bits = new THREE.Group(); bits.add(...a.broken.list.map((x) => x.mesh)); a.stump.visible = true;
+      await Promise.race([Promise.all([bits, a.stump].map((o) => this.gl.compileAsync(o, this.cam, this.scene))), new Promise((ok) => setTimeout(ok, 3000))]).catch(() => {});
+      ((a.stump.visible = false), bits.clear());
       await breathe();
       this.far[look] = 1;
       return (this.cast[look] = a);
@@ -88,6 +99,7 @@ export class Stage {
     // On the first page people come one after the other. Who sits there already goes on.
     const stays = this.home && mode === 'home' ? this.people : [];
     for (const p of this.people) this.scene.remove(p.group);
+    this.gore.clean(); // who sits down now finds a clean table; what belongs to a running game comes back with set()
     // With four at the table the neighbours sit a little further away than a quarter of the circle: that shows more of them.
     this.angles = mode === 'home' ? [Math.PI, 2.05, 2 * Math.PI - 2.05] : [[0], [0, Math.PI], [0, 2.15, 2 * Math.PI - 2.15], [0, 1.97, Math.PI, 2 * Math.PI - 1.97]][looks.length - 1];
     ((this.watching = mode === 'watch'), (this.home = mode === 'home'));
@@ -111,6 +123,7 @@ export class Stage {
     for (const c of this.pile) this.scene.remove(c);
     this.pile = [];
     this.bangs.forEach((b) => b.stop());
+    this.gore.clean();
     this.flash.intensity = 0;
     this.people.forEach((p) => (p.reset(), p.hold(0)));
     this.ask(null);
@@ -135,15 +148,21 @@ export class Stage {
   /* ---- Cards ---- */
 
   // Puts everything where it has to be, at once.
-  set({ counts, pile = 0, last = null, dead = [], mine, asked = null }) {
+  // pile: how many cards lie on the table. laid: the newest ones of each person, [{ p, k }], the oldest first.
+  set({ counts, pile = 0, laid = [], dead = [], pulls = [], mine, asked = null }) {
     this.ask(asked, 'now');
     for (const c of this.pile) this.scene.remove(c);
     this.pile = [];
-    const n = pile + (last?.k ?? 0);
-    for (let i = 0; i < n; i++) { const c = i < pile ? this.#down(i) : this.#down(i, i - pile, last.k); c.position.copy(c.userData.at); c.quaternion.copy(c.userData.turn); c.userData.t = 9; }
+    const known = laid.flatMap(({ p, k }, x) => Array.from({ length: k }, (_, j) => [p, x === laid.length - 1 ? j : -1, k])), old = Math.max(0, pile - known.length);
+    for (let i = 0; i < old + known.length; i++) { const [p, j, k] = known[i - old] ?? [-1, -1, 0], c = this.#down(i, j, k); c.userData.by = p; c.position.copy(c.userData.at); c.quaternion.copy(c.userData.turn); c.userData.t = 9; }
     this.people.forEach((p, i) => {
       p.hold(counts[i], i === 0 ? mine : null);
-      if (dead[i] && !p.dead) { p.die(true); this.bangs[i].go(p.head(), V(1, 0, 0), true); }
+      if (!dead[i] || p.dead) return;
+      if (!this.blood) return p.die(true), this.bangs[i].go(p.head(), V(1, 0, 0), true);
+      const at = pulls[i] ?? 1, burst = bursts(this.looks[i], at);
+      p.die(true, burst ? 'burst' : 'hole');
+      this.scene.updateMatrixWorld(true);
+      this.gore.shoot({ actor: p, broken: p.broken, burst, seed: this.looks[i] * 31 + at, me: p.own, late: true, others: this.#near(i) });
     });
     if (dead[0] && !this.watching) this.people[0].group.visible = false;
   }
@@ -151,8 +170,8 @@ export class Stage {
   // count them. Without: an older one, neatly under them.
   #down(i, j = -1, k = 0) {
     const c = new Card(BACK), u = c.userData;
-    ((u.i = i), (u.fresh = j >= 0));
-    c.light(true);
+    ((u.i = i), (u.fresh = j >= 0), (u.by = -1)); // by: whose newest cards these are
+    c.light('table');
     this.#spot(c, j, k);
     ((u.big = [ON_TABLE, ON_TABLE]), (u.thin = [THIN, THIN]));
     c.scale.set(ON_TABLE, ON_TABLE, ON_TABLE * THIN);
@@ -175,8 +194,8 @@ export class Stage {
   ask(kind, how = 'now') {
     if (kind === null) return void (this.asked && (this.asked.visible = this.holder.visible = false));
     if (!this.asked) {
-      this.asked = new Card(kind);
-      (this.asked.light(true), this.asked.mark('true'));
+      this.asked = new Card(FACE[kind]);
+      (this.asked.light('table'), this.asked.mark('true'));
       this.holder = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.036), new THREE.MeshStandardMaterial({ color: 0xb98a3c, metalness: 1, roughness: 0.3, envMapIntensity: 1.6 }));
       this.holder.position.copy(ASKED).setY(TOP + 0.011);
       this.holder.castShadow = true;
@@ -184,7 +203,7 @@ export class Stage {
     }
     const c = this.asked, tall = (H * ASKED_SIZE) / 2, face = Math.atan2(EYE.x - ASKED.x, EYE.z - ASKED.z), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, face, 0, 'YXZ')), at = ASKED.clone().add(V(0, tall * 0.95, -tall * 0.28));
     this.holder.rotation.y = face;
-    c.show(kind);
+    c.show(FACE[kind]);
     ((c.visible = true), (this.holder.visible = how === 'now' || how === 'stand'));
     if (how === 'now') return void (c.position.copy(at), c.quaternion.copy(turn), c.scale.setScalar(ASKED_SIZE), (c.userData = { t: 9 }));
     if (how === 'stand') return this.#move(c, at, turn, ASKED_SIZE, 0.34, 0.06);
@@ -214,7 +233,7 @@ export class Stage {
     const at = (x) => { const v = V(x, TOP + 0.02, PILE.z).project(this.cam); return [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h]; }, [l, y] = at(-0.1), [r] = at(0.1);
     return [l, r, y];
   }
-  // Number p puts k cards on the table. picked: which ones of my hand, left: what I still have, as kinds.
+  // Number p puts k cards on the table. picked: which ones of my hand, left: what I still have, as faces.
   lay(p, k, count, picked = null, left = null) {
     const a = this.people[p], from = [], n = a.held;
     a.do('play', 0.42);
@@ -228,14 +247,17 @@ export class Stage {
     const stay = a.cards.slice(0, n).map((c, i) => [c.userData.x, i]).filter(([, i]) => !go.includes(i));
     a.hold(count, left);
     stay.forEach(([x], i) => a.cards[i] && Object.assign(a.cards[i].userData, { x, want: 0 }));
-    // The last ones slide together under the new ones.
+    // What this person has put down before does not count any more, and the last ones slide together under the new ones.
+    this.turnNo = (this.turnNo ?? 0) + 1;
+    for (const { userData: u } of this.pile) if (u.by === p) ((u.by = -1), (u.byUntil = this.turnNo));
     for (const c of this.pile) if (c.userData.fresh) {
-      c.userData.fresh = false;
+      ((c.userData.fresh = false), (c.userData.freshUntil = this.turnNo));
       this.#spot(c, -1, 0);
       this.#move(c, c.userData.at, c.userData.turn, ON_TABLE, 0.2, 0, THIN);
     }
     from.forEach((f, i) => {
       const c = this.#down(this.pile.length, i, k), u = c.userData;
+      u.by = p;
       u.from = f ?? [a.group.localToWorld(V(0, 1, 0.5)), new THREE.Quaternion()];
       u.delay = 0.05 + i * 0.05;
       ((u.big = [a.size, ON_TABLE]), (u.thin = [1, THIN]));
@@ -244,11 +266,21 @@ export class Stage {
       c.quaternion.copy(u.from[1]);
     });
   }
-  // The newest cards turn to me, one after the other. kinds: what they are, ok: is each one true?
-  flip(i, kind, ok) {
-    const last = this.pile.filter((c) => c.userData.fresh), c = last[last.length - 1 - i], u = c?.userData;
+  // My k cards do not stay on the table: somebody has shouted first. They go back, and everything is as it was before.
+  back(k) {
+    const a = this.people[0], mine = this.pile.splice(Math.max(0, this.pile.length - k), k), to = a.group.localToWorld(V(0.05, 1.05, 0.42));
+    for (const c of mine) (this.#move(c, to.clone(), c.quaternion.clone(), a.size, 0.2, 0.04), (c.userData.gone = 0.2));
+    this.leaving = [...(this.leaving ?? []), ...mine];
+    const again = this.pile.filter((c) => c.userData.freshUntil === this.turnNo);
+    for (const { userData: u } of this.pile) if (u.byUntil === this.turnNo) u.by = 0;
+    again.forEach((c, j) => ((c.userData.fresh = true), this.#spot(c, j, again.length), this.#move(c, c.userData.at, c.userData.turn, ON_TABLE, 0.2, 0, THIN)));
+    this.turnNo++;
+  }
+  // The newest cards of one person turn to me, one after the other, also from under the others. face: what it is, ok: is it true?, whose: the number of the person.
+  flip(i, face, ok, whose) {
+    const last = this.pile.filter((c) => c.userData.by === whose), c = last[last.length - 1 - i], u = c?.userData;
     if (!c) return;
-    (c.show(kind), c.light(true), c.mark(ok ? 'true' : 'lie'));
+    (c.show(face), c.light(true), c.mark(ok ? 'true' : 'lie'));
     if (this.people[0]?.own) this.people[0].aside = 1.5;
     // in the middle of my view, over my own hand
     const upright = this.w < this.h, big = upright ? 1.3 : 1.5, mid = i - (last.length - 1) / 2, p = this.#goal('cards');
@@ -384,6 +416,7 @@ export class Stage {
     for (const p of this.people) p.tick(dt, this.time);
     this.scene.updateMatrixWorld(true);
     this.people.forEach((p, i) => this.bangs[i].t !== null && this.bangs[i].tick(dt, p.head(), this.time));
+    this.gore.tick(dt);
     this.place.tick(dt, this.dark ?? 1);
     this.#camera(dt);
   }
@@ -411,11 +444,21 @@ export class Stage {
     const c = this.people[0].cards[i], v = c.localToWorld(V(-0.02, H * 0.3, 0)).project(this.cam);
     return [((v.x + 1) / 2) * this.w, ((1 - v.y) / 2) * this.h];
   }
-  bang(i) {
+  // Who sits close to number i, and how much of it reaches them.
+  #near(i) {
+    return this.people.flatMap((p, j) => (j === i || p.own ? [] : [[p, p.group.position.distanceTo(this.people[i].group.position) < 1.9 ? 1 : 0.55]]));
+  }
+  // pulls: which pull it was. Gives 'burst', 'hole' or null (no blood).
+  bang(i, pulls = 1) {
     const p = this.people[i], h = p.head().add(V(0, 0.09, 0)), side = p.gun.group.localToWorld(p.gun.muzzle.clone()).sub(h).normalize(), at = p.gun.group.localToWorld(p.gun.muzzle.clone());
-    this.bangs[i].go(at, side);
+    this.bangs[i].go(at, side, false, !this.blood);
     this.shake = 1;
-    p.die();
+    if (!this.blood) return p.die(), null;
+    const burst = bursts(this.looks[i], pulls), fate = burst ? 'burst' : 'hole';
+    this.gore.much = this.level > 2 ? 0.55 : 1;
+    this.gore.shoot({ actor: p, broken: p.broken, muzzle: at, burst, seed: this.looks[i] * 31 + pulls, me: p.own, others: this.#near(i) });
+    p.die(false, fate);
+    return fate;
   }
 
   /* ---- Fast enough? ---- */

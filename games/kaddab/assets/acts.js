@@ -1,7 +1,8 @@
 // The scenes: what everybody sees when something happens. A scene is a list of moments. It is
 // never longer than timing.js says. `seen` is the moment when the numbers on the screen change.
 import { V } from './folk.js';
-import { kindOf, fits } from './rules.js';
+import { fits } from './rules.js';
+import { faceOf } from './cards.js';
 import { CALL, FLIP, HOLD, READ, VERDICT, lasts } from './timing.js';
 import { CROWD } from './crowd.js';
 
@@ -32,17 +33,14 @@ export class Acts {
     const s = this.now;
     this.t += dt * 1000 * (1 + 0.6 * this.queue.length);
     while (s.marks.length && s.marks[0][0] <= this.t && this.now === s) s.marks.shift()[1]();
+    // “Liar!” does not wait until everybody has finished moving.
+    if (this.now === s && s.e.t === 'play' && !s.marks.length && this.queue[0]?.e.t === 'call') this.t = s.long;
     if (this.now === s && this.t >= s.long) ((this.now = null), s.end?.());
   }
-  // The voice of a person: words from people, noises from animals.
+  // What somebody says: 'liar', 'laugh', 'scared' or only 'say'. It comes from where they sit, and the mouth moves with it.
   voice(p, what, loud = 1) {
-    const c = CROWD[this.stage.looks?.[p] ?? 0], s = this.sound;
-    if (c.cry && (what !== 'mumble')) s.creature(c.cry, c.voice > 1.3 ? 1 : 1, loud);
-    if (what === 'laugh') s.laugh(c.voice, 1.0, (c.cry ? 0.6 : 0.9) * loud);
-    else if (what === 'shout') s.shout(c.voice);
-    else if (what === 'mumble') s.mumble(c.voice, 2);
-    else if (what === 'cry') s.cry(c.voice, 0.8);
-    this.stage.people[p].talk = what === 'mumble' ? 0.5 : 0.7;
+    const st = this.stage, x = st.people[p];
+    x.talk = this.sound.say(CROWD[st.looks?.[p] ?? 0].id, what, loud, p ? Math.max(-0.6, Math.min(0.6, x.group.position.x * 0.5)) : 0);
   }
   #others = (...not) => this.stage.people.map((_, i) => i).filter((i) => !not.includes(i) && !this.stage.people[i].dead);
   #look(at, ...not) {
@@ -88,25 +86,25 @@ export class Acts {
         // It says nothing about the truth: everybody gets nervous from time to time.
         const r = Math.random();
         p.feel(r < 0.3 ? 'nervous' : r < 0.6 ? 'smug' : 'calm', 2.6);
-        if (e.p) this.voice(e.p, 'mumble');
+        if (e.p) this.voice(e.p, 'say');
       }],
       [420, () => this.seen(e)],
       [470, () => st.gaze(null)],
     ];
   }
   call(e) {
-    const st = this.stage, by = st.people[e.by], of = st.people[e.of], kinds = e.cards.map(kindOf), n = kinds.length, done = CALL + (n - 1) * FLIP + VERDICT, loser = e.lie ? e.of : e.by;
+    const st = this.stage, by = st.people[e.by], of = st.people[e.of], faces = e.cards.map(faceOf), n = faces.length, done = CALL + (n - 1) * FLIP + VERDICT, loser = e.lie ? e.of : e.by;
     const marks = [
       [0, () => {
         // Whoever shouts. When it is me: whoever I shout at.
         st.gaze(e.by || e.of, 0.85);
-        this.hud.called(e.by, e.of);
+        this.hud.called(e.by, e.of, n, e.kind);
         by.feel('shout', 0.9, 'angry');
         by.do('point', 1.5, of.head());
         this.#look(of.head(), e.of);
         of.watch = by.head();
         of.feel('shock', 1.2);
-        this.voice(e.by, 'shout');
+        this.voice(e.by, 'liar');
         this.sound.slam(0.8);
         st.shake = Math.max(st.shake, 0.5);
         this.hud.say(e.by, this.hud.words('check'), 'red', 0.8);
@@ -124,13 +122,13 @@ export class Acts {
       }],
       [done + READ - 60, () => {
         this.hud.say(loser, (e.lie ? this.words.sorry : this.words.oops)(e.n + 1));
-        this.voice(loser, 'mumble');
+        this.voice(loser, 'scared', 0.85);
         this.hud.verdict(null);
         st.sweep();
         this.raise(loser);
       }],
     ];
-    kinds.forEach((k, i) => marks.push([CALL + i * FLIP, () => (st.flip(i, k, fits(e.cards[i], e.kind)), this.sound.pick(fits(e.cards[i], e.kind)))]));
+    faces.forEach((f, i) => marks.push([CALL + i * FLIP, () => (st.flip(i, f, fits(e.cards[i], e.kind), e.of), this.sound.pick(fits(e.cards[i], e.kind)))]));
     return marks;
   }
   // The gun goes up. Also used when the page opens in the middle of it.
@@ -155,17 +153,19 @@ export class Acts {
       marks.push(
         [h, () => {
           this.sound.hush(true);
-          this.sound.bang();
+          this.sound.bang(st.blood);
           ((p.gun.cock = 0), p.do('fire', 0.1), (p.since = 0));
           p.group.updateMatrixWorld(true);
-          st.bang(e.p);
-          this.hud.flash();
+          st.bang(e.p, e.at);
+          this.hud.flash(st.blood && !e.p && !st.watching);
+          if (st.blood) this.hud.blood(!e.p && !st.watching);
           if (e.p === 0 && !st.watching) this.hud.black(true, e.n);
           this.seen(e);
-          for (const i of this.#others(e.p)) st.people[i].feel('shock', 1.1, Math.random() < 0.55 ? 'laugh' : 'sad');
+          for (const i of this.#others(e.p)) st.people[i].feel('shock', st.blood ? 1.5 : 1.1, st.blood ? (Math.random() < 0.6 ? 'scared' : 'sad') : Math.random() < 0.55 ? 'laugh' : 'sad');
         }],
-        [h + 900, () => (this.sound.bonk(), (st.dark = 0.8))],
-        [h + 1200, () => { const o = this.#others(e.p, 0); if (o.length) this.voice(o[e.n % o.length], 'laugh', 0.7); }],
+        [h + (st.blood ? 640 : 900), () => (st.blood ? this.sound.thud() : this.sound.bonk(), (st.dark = 0.8))],
+        // With blood somebody screams, without it they laugh.
+        [h + (st.blood ? 330 : 1200), () => { const o = this.#others(e.p, 0); if (o.length) this.voice(o[e.n % o.length], st.blood ? 'scared' : 'laugh', 0.8); }],
         [h + 2300, () => { if (e.p === 0 && !st.watching) (this.hud.black(false), (st.people[0].group.visible = false), st.bangs[0].stop()); }],
       );
     else
@@ -176,7 +176,7 @@ export class Acts {
           p.feel('relief', 2.4);
           this.seen(e);
         }],
-        [h + 260, () => ((st.dark = 1), this.sound.hush(false), p.do('rest'), this.hud.say(e.p, this.words.relief(e.n)), this.voice(e.p, 'mumble'))],
+        [h + 260, () => ((st.dark = 1), this.sound.hush(false), p.do('rest'), this.hud.say(e.p, this.words.relief(e.n)), this.voice(e.p, 'say', 1.3))],
         [h + 420, () => { for (const i of this.#others(e.p)) st.people[i].feel(Math.random() < 0.5 ? 'smug' : 'angry', 1.4); }],
       );
     return marks;
@@ -219,6 +219,6 @@ export class Acts {
     if (what === 'nod') x.nod = 1.1;
     else if (what === 'laugh') (x.feel('laugh', 1.6), this.voice(p, 'laugh', 0.8));
     else if (what === 'slam') (x.do('fist', 0.2), (x.rightNext = 'slam'), x.feel('angry', 1.4), setTimeout(() => (this.sound.slam(0.7), (st.shake = Math.max(st.shake, 0.3)), st.people.forEach((q) => (q.jolt = 0.4))), 270));
-    else if (what === 'point' && st.people[to] && to !== p) (x.do('point', 1.5, st.people[to].head()), x.feel('smug', 1.6), (x.watch = st.people[to].head()), this.voice(p, 'mumble'));
+    else if (what === 'point' && st.people[to] && to !== p) (x.do('point', 1.5, st.people[to].head()), x.feel('smug', 1.6), (x.watch = st.people[to].head()), this.voice(p, 'say', 1.2));
   }
 }

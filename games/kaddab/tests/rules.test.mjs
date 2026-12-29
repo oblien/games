@@ -6,6 +6,8 @@ import { decide, pickTemper } from '../assets/bots.js';
 import { before, follow, from, stateOf } from '../assets/watch.js';
 import { PATIENCE, Table, WAIT, cleanName } from '../assets/table.js';
 import { NERVE, lasts } from '../assets/timing.js';
+import { BACK, FACE, faceOf } from '../assets/cards.js';
+import { CROWD } from '../assets/crowd.js';
 
 const dice = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 // A game in a known state: hands, what the table asks for, and whose turn it is.
@@ -59,7 +61,35 @@ test('a liar who is caught takes the gun, and an honest player gives it to the c
   assert.equal(g.gun, 1, 'the joker is always right');
 });
 
-test('only the newest cards can be called', () => {
+test('only who played last can be called a liar, but everybody may do it', () => {
+  const start = () => { const g = set([[0, 1, 6], [2, 7, 8], [12, 13, 14], [3, 4, 5]]); return play(g, 0, [6]), play(g, 1, [2]), play(g, 2, [12, 13]), g; };
+  let g = start();
+  assert.equal(g.turn, 3);
+  assert.equal(whyNotCall(g, 1, 0), 'nothing', 'the lie of 0 is safe: 1 and 2 have played after it');
+  assert.equal(whyNotCall(g, 3, 1), 'nothing');
+  assert.equal(call(g, 3, 0), false);
+  assert.deepEqual(g.laid.map((x) => !!x), [false, false, true, false]);
+  assert.ok(call(g, 0, 2), 'it is the turn of 3, but 0 shouts at 2');
+  assert.deepEqual([g.gun, g.log.at(-1).by, g.log.at(-1).of, g.log.at(-1).cards, g.log.at(-1).lie], [2, 0, 2, [12, 13], true]);
+  assert.equal(whyNotCall(g, 3, 2), 'gun', 'only the first one counts');
+  g = start();
+  assert.equal(whyNotCall(g, 2, 2), 'own');
+  assert.equal(whyNotCall(g, 2, 3), 'nothing', 'who has said nothing can not lie');
+  assert.equal(whyNotCall(g, 2, 9), 'nothing');
+  play(g, 3, [3]);
+  assert.equal(whyNotCall(g, 0, 2), 'nothing');
+  assert.ok(call(g, 2, 3));
+  assert.equal(g.gun, 2, 'who is wrong takes the gun');
+  pull(g, 2);
+  assert.equal(whyNotCall(g, 1, 3), 'gun', 'after the gun nothing on the table counts');
+  deal(g, dice(3));
+  assert.equal(whyNotCall(g, 1, 3), 'nothing');
+  g = start();
+  g.alive[1] = false;
+  assert.equal(whyNotCall(g, 1, 2), 'out');
+});
+
+test('without a name the newest cards are called', () => {
   const g = set([[0, 1, 2, 3, 4], [6, 7, 8, 9, 10]]);
   play(g, 0, [0]);
   play(g, 1, [6]);
@@ -135,10 +165,12 @@ test('another device can go on without the secrets', () => {
     const r = dice(s), g = newGame(3, r);
     for (let i = 0; i < 2; i++) play(g, g.turn, g.hands[g.turn].slice(0, 1 + (s % 3)));
     g.pulls = [2, 0, 5];
-    const known = g.hands.map((h, p) => (p === 1 ? null : h)), b = rebuild(open(g), known, s % 2 ? g.last.cards : null, r);
+    const known = g.hands.map((h, p) => (p === 1 ? null : h)), b = rebuild(open(g), known, g.laid.map((x, p) => (x && (s + p) % 2 ? x.cards : null)), r);
     assert.deepEqual(open(b), open(g));
     assert.deepEqual([b.hands[0], b.hands[2]], [g.hands[0], g.hands[2]]);
-    const cards = [...b.hands.flat(), ...b.last.cards];
+    const cards = [...b.hands.flat(), ...b.laid.flatMap((x) => x?.cards ?? [])];
+    assert.equal(b.last, b.laid[b.last.p]);
+    b.laid.forEach((x, p) => x && (s + p) % 2 && assert.deepEqual(x.cards, g.laid[p].cards, 'what the players know comes back'));
     assert.equal(new Set(cards).size, cards.length);
     assert.ok(b.bullets.every((x, p) => x >= b.pulls[p] && x < PLACES));
   }
@@ -161,18 +193,23 @@ test('5,000 random games end with exactly one winner, and the pictures can follo
       else if (r() < 0.002) leave(g, Math.floor(r() * players));
       else if (g.gun !== null) pull(g, g.gun);
       else if (stuck(g)) deal(g, r);
-      else if (mustCall(g) || (g.last && r() < 0.35)) assert.ok(call(g, g.turn));
+      else if (mustCall(g) || (g.last && r() < 0.35)) {
+        // Mostly whoever is next, often anybody. Always at whoever played last.
+        assert.ok(g.laid.every((x, p) => !x === (p !== g.last.p)));
+        const can = g.alive.flatMap((a, p) => g.laid.flatMap((x, of) => (whyNotCall(g, p, of) ? [] : [[p, of]]))), [p, of] = r() < 0.5 ? [g.turn, g.last.p] : can[Math.floor(r() * can.length)];
+        assert.ok(call(g, p, of));
+      }
       else assert.ok(play(g, g.turn, g.hands[g.turn].slice(0, 1 + Math.floor(r() * 3))));
       for (const e of g.log) follow(shown, e);
       assert.deepEqual(shown, from(7, open(g)));
-      if (i % 9 === 0) assert.ok(stateOf({ v: 2, phase: 'play', place: 'bar', who: g.hands.map(() => ({ name: 'x', look: 1 })), game: JSON.parse(JSON.stringify(open(g))) }), 'a good state is let in');
+      if (i % 9 === 0) assert.ok(stateOf({ v: 3, phase: 'play', place: 'bar', who: g.hands.map(() => ({ name: 'x', look: 1 })), game: JSON.parse(JSON.stringify(open(g))) }), 'a good state is let in');
     }
     assert.ok(g.winner !== null && g.alive.filter(Boolean).length === 1, `game ${s} ended`);
   }
 });
 
 test('a broken state from another device is refused', () => {
-  const g = open(newGame(2, dice(1))), good = { v: 2, phase: 'play', place: 'bar', who: [{ name: 'a', look: 0 }, { name: 'b', look: 1 }], game: g };
+  const g = open(newGame(2, dice(1))), good = { v: 3, phase: 'play', place: 'bar', who: [{ name: 'a', look: 0 }, { name: 'b', look: 1 }], game: g };
   assert.ok(stateOf(good));
   for (const bad of [{ ...good, v: 1 }, { ...good, place: 'moon' }, { ...good, game: { ...g, turn: 7 } }, { ...good, game: { ...g, counts: [5] } }, { ...good, game: { ...g, pulls: [1, 9] } }, { ...good, game: { ...g, log: [{ n: 1, t: 'call', by: 0, of: 1, lie: true, cards: [99] }] } }]) assert.equal(stateOf(bad), null);
 });
@@ -211,7 +248,7 @@ class World {
     if (!w?.seat) return;
     this.next = this.t + 900;
     if (g.gun !== null) return this.table.act(w.seat, { t: 'pull', n: g.n });
-    if (g.last && (mustCall(g) || this.r() < 0.3)) return this.table.act(w.seat, { t: 'call', n: g.n });
+    if (g.last && (mustCall(g) || this.r() < 0.3)) return this.table.act(w.seat, { t: 'call', n: g.n, of: g.last.p, at: g.last.n });
     this.table.act(w.seat, { t: 'play', n: g.n, cards: this.hands[w.seat].c.slice(0, 1 + Math.floor(this.r() * 3)) });
   };
 }
@@ -240,6 +277,26 @@ test('nobody waits for a person who sleeps: cards, the call and the trigger go b
   for (const t of ['play', 'call', 'pull', 'deal', 'win']) assert.ok(seen.has(t), t);
 });
 
+test('a shout at somebody who is not the last one any more is too late, and only the first one counts', () => {
+  const w = new World(12);
+  w.view('a', 'b', 'c');
+  w.table.act('a', { t: 'start' }, true);
+  w.run(5000);
+  const g = () => w.s.game, seat = (p) => w.s.who[p].seat, one = () => w.table.act(seat(g().turn), { t: 'play', n: g().n, cards: w.hands[seat(g().turn)].c.slice(0, 1) });
+  one();
+  const first = g().last, seen = g().n;
+  one();
+  const third = 3 - first.p - g().last.p;
+  for (const bad of [{}, { of: String(first.p), at: first.n }, { of: first.p }, { of: first.p, at: 999 }, { of: 7, at: first.n }, { of: '__proto__', at: 1 }]) assert.equal(w.table.act(seat(third), { t: 'call', n: seen, ...bad }), 'late');
+  assert.equal(w.table.act(seat(third), { t: 'call', n: seen, of: first.p, at: first.n }), 'late', 'somebody has played after these cards');
+  const last = g().last;
+  assert.equal(w.table.act(seat(last.p), { t: 'call', n: g().n, of: last.p, at: last.n }), 'own');
+  assert.equal(w.table.act(seat(first.p), { t: 'call', n: seen, of: last.p, at: last.n }), '', 'not the turn of this one, but the right cards');
+  assert.deepEqual([g().log.at(-1).by, g().log.at(-1).of], [first.p, last.p]);
+  assert.equal(w.table.act(seat(third), { t: 'call', n: g().n, of: last.p, at: last.n }), 'late');
+  assert.equal(g().log.filter((e) => e.t === 'call').length, 1);
+});
+
 test('the trigger waits for the finger, but not longer than six seconds', () => {
   const w = new World(8);
   w.view('a', 'b');
@@ -249,7 +306,7 @@ test('the trigger waits for the finger, but not longer than six seconds', () => 
   w.table.act(seat(g().turn), { t: 'play', n: g().n, cards: w.hands[seat(g().turn)].c.slice(0, 1) });
   w.run(2000);
   const at = w.t;
-  w.table.act(seat(g().turn), { t: 'call', n: g().n });
+  w.table.act(seat(g().turn), { t: 'call', n: g().n, of: g().last.p, at: g().last.n });
   assert.equal(w.s.think, NERVE);
   const other = seat(1 - g().gun);
   assert.equal(w.table.act(other, { t: 'pull', n: g().n }), 'turn', 'nobody pulls for somebody else');
@@ -330,13 +387,13 @@ test('a room never has bots, and only the host chooses the place', () => {
   w.view('a', 'b');
   assert.equal(w.table.act('a', { t: 'bots', count: 2 }, true), 'bad');
   assert.equal(w.s.place, 'bar');
-  assert.ok(w.s.who.every((x) => x.look < 4), 'animals sit in the bar');
+  assert.ok(w.s.who.every((x) => CROWD[x.look].animal), 'animals sit in the bar');
   assert.equal(w.table.act('b', { t: 'place', place: 'ahwa' }, false), 'host');
   assert.equal(w.table.act('a', { t: 'place', place: 'ahwa' }, true), '');
-  assert.deepEqual(w.s.who.map((x) => x.look).sort(), [4, 5], 'the two people of the coffee house');
+  assert.ok(w.s.who.every((x) => !CROWD[x.look].animal), 'the two people of the coffee house');
   assert.equal(w.table.act('a', { t: 'me', look: 2 }), '');
   assert.equal(w.table.act('b', { t: 'me', look: 2 }), '');
-  assert.deepEqual(w.s.who.map((x) => x.look), [2, 5], 'nobody takes a face that somebody has chosen');
+  assert.deepEqual(w.s.who.map((x) => x.look === 2), [true, false], 'nobody takes a face that somebody has chosen');
 });
 
 test('alone with bots: every bot plays by the rules, and the games end', () => {
@@ -364,4 +421,36 @@ test('bots call an impossible claim and never look into other hands', () => {
   let calls = 0;
   for (let i = 0; i < 200; i++) calls += decide(open(g), 1, [5, 18, 19, 3, 4], [], pickTemper(i), dice(i)).call ? 1 : 0;
   assert.ok(calls > 150, 'five right cards in the own hand, three more claimed: ' + calls);
+});
+
+test('alone the bots shout from time to time when it is not their turn, but people have time to be first', () => {
+  let plays = 0, others = 0, soon = 0;
+  for (let s = 0; s < 60; s++) {
+    const w = new World(s, { alone: true });
+    w.view('me');
+    w.table.act('me', { t: 'bots', count: 3 }, true);
+    w.table.act('me', { t: 'start' }, true);
+    let at = 0, turn = 0, n = 0;
+    for (let i = 0; i < 20000 && w.s.phase !== 'over'; i++) {
+      w.t += 100;
+      w.table.ready();
+      w.table.tick();
+      const g = w.s.game;
+      for (const e of g.log) if (e.n > n) {
+        if (e.t === 'play') (plays++, (at = w.t));
+        if (e.t === 'call' && e.by !== turn) (others++, w.t - at < 600 && soon++);
+      }
+      ((n = g.n), (turn = g.turn));
+      w.live();
+    }
+  }
+  assert.equal(soon, 0);
+  assert.ok(others / plays > 0.02 && others / plays < 0.2, 'shouts out of turn for each play: ' + others / plays);
+});
+
+test('every card shows what it is', () => {
+  const all = Array.from({ length: CARDS }, (_, c) => c);
+  for (const c of all) assert.equal(kindOf(c), Math.min(JOKER, Math.floor(faceOf(c) / 4)), `card ${c}`); // four faces of each kind, then the jokers
+  assert.equal(new Set(all.map(faceOf)).size, BACK); // every face is in the pack, and the back never
+  FACE.forEach((f, kind) => assert.equal(Math.min(JOKER, Math.floor(f / 4)), kind));
 });

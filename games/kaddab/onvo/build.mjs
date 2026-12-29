@@ -14,7 +14,7 @@ const plugin = {
     // Nobody plays against the computer here, so its brain stays at home.
     b.onLoad({ filter: /\/bots\.js$/ }, () => ({ contents: 'export const pickTemper = () => null, decide = () => ({ call: true });', loader: 'js' }));
     // Inside ONVO's frame a script has no folder of its own: files are found from the page.
-    b.onLoad({ filter: /\/(stage|folk|human)\.js$/ }, async ({ path }) => {
+    b.onLoad({ filter: /\/(stage|folk|human|sound)\.js$/ }, async ({ path }) => {
       const text = await readFile(path, 'utf8'), next = text.replace(/new URL\('\.\.\/(\w+)\/', import\.meta\.url\)\.href/g, (_, folder) => `'./${folder}/'`);
       if (next === text) throw Error('nothing to replace in ' + path);
       return { contents: next, loader: 'js' };
@@ -29,7 +29,7 @@ await writeFile(out + 'game.js', js.text);
 const css = await transform((await readFile(from + 'fonts/fonts.css', 'utf8')).replaceAll('url(font_', 'url(fonts/font_') + (await readFile(from + 'assets/style.css', 'utf8')).replaceAll('url(../places/', 'url(places/'), { loader: 'css', minify: true, target: 'safari16' });
 await writeFile(out + 'style.css', css.code);
 for (const f of await readdir(from + 'fonts')) if (f.endsWith('.woff2') && css.code.includes(f)) await cp(from + 'fonts/' + f, out + 'fonts/' + f);
-for (const f of ['folk', 'places']) await cp(from + f, out + f, { recursive: true });
+for (const f of ['folk', 'places', 'voices']) await cp(from + f, out + f, { recursive: true });
 await cp(from + 'licenses', out + 'licenses', { recursive: true });
 await cp(from + 'CREDITS.md', out + 'licenses/CREDITS.md');
 let page = await readFile(from + 'index.html', 'utf8');

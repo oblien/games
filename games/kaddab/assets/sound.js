@@ -1,4 +1,6 @@
-// All sounds are made here with code. There is no audio file.
+// All sounds are made here with code. Only the voices are recordings: real animals and people, see CREDITS.md.
+import { TIMES } from './voices.js';
+const FOLDER = new URL('../voices/', import.meta.url).href;
 const N = (f) => 440 * 2 ** ((f - 69) / 12);
 
 export class Sound {
@@ -6,6 +8,7 @@ export class Sound {
     this.on = true; // the switch in the game
     this.allowed = true; // ONVO's own switch
     this.music = true;
+    ((this.files = {}), (this.clips = {}), (this.said = {}), (this.mouth = {})); // the voices
   }
   // Takes a moment, so it happens while nobody plays.
   build() {
@@ -27,6 +30,7 @@ export class Sound {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.#volume();
       this.#play();
+      for (const id in this.files) this.bring(id).catch(() => {});
     }
   }
   // Browsers allow sound only after the first tap.
@@ -91,53 +95,38 @@ export class Sound {
     s.connect(b).connect(g).connect(this.fx);
     (s.start(t, Math.random()), s.stop(t + time + 0.05));
   }
-  // A silly voice: a buzzing throat behind two filters that form the vowel.
-  #voice(pitch, time, { at = 0, gain = 0.3, vowel = 'a', glide = [1, 1], breath = 0 } = {}) {
-    if (!this.ready) return;
-    const c = this.ctx, t = c.currentTime + at, [f1, f2] = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [470, 880], u: [340, 760] }[vowel],
-      o = c.createOscillator(), g = c.createGain(), size = pitch ** 0.35;
-    o.type = 'sawtooth';
-    const base = 165 * pitch;
-    glide.forEach((x, i) => (i ? o.frequency.linearRampToValueAtTime(base * x, t + (time * i) / (glide.length - 1)) : o.frequency.setValueAtTime(base * x, t)));
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
-    g.gain.setValueAtTime(gain, t + time * 0.55);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + time);
-    for (const [f, q, v] of [[f1 * size, 6, 1], [f2 * size, 9, 0.6], [2900 * size, 9, 0.18]]) {
-      const b = c.createBiquadFilter(), v2 = c.createGain();
-      (b.type = 'bandpass', b.frequency.value = f, b.Q.value = q, v2.gain.value = v * 2.2);
-      o.connect(b).connect(v2).connect(g);
-    }
-    g.connect(this.fx);
-    (o.start(t), o.stop(t + time + 0.05));
-    if (breath) this.#noise(time * 0.5, { f: [1500 * size], q: 0.8, gain: breath, at });
-  }
+  /* ---- Voices ---- */
 
-  /* ---- People ---- */
-
-  laugh(voice = 1, seconds = 1.5, loud = 1) {
-    const step = 0.165, count = Math.floor(seconds / step);
-    for (let i = 0; i < count; i++) {
-      const k = i % 7, up = 1.75 - k * 0.09 + (i > count / 2 ? 0.12 : 0) + Math.random() * 0.06;
-      this.#voice(voice * up, 0.13, { at: i * step + Math.random() * 0.012, gain: 0.3 * loud, vowel: 'a', glide: [1.12, 0.92], breath: 0.05 });
+  // Every person has one file with all their noises, one after the other. voices.js knows where each one is.
+  // The file comes early, and it is unpacked as soon as the browser allows sound.
+  async bring(id) {
+    this.files[id] ??= fetch(`${FOLDER}${id}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(`${id}: ${r.status}`))))
+      .catch((e) => (delete this.files[id], Promise.reject(e)));
+    const file = await this.files[id];
+    if (this.ctx && !this.clips[id]) this.clips[id] = await new Promise((ok, no) => this.ctx.decodeAudioData(file.slice(0), ok, no));
+  }
+  // what: 'laugh', 'liar', 'scared' or 'say'. side: -1 is left, 1 is right. It answers how many seconds it takes.
+  say(id, what, loud = 1, side = 0) {
+    const all = TIMES[id]?.[what], clip = this.clips[id];
+    if (!all) return 0.5;
+    // Never the same one twice in a row, and always a little higher or lower.
+    let i = Math.floor(Math.random() * all.length);
+    if (i === this.said[id + what]) i = (i + 1) % all.length;
+    this.said[id + what] = i;
+    const [at, long] = all[i], speed = 0.96 + Math.random() * 0.08;
+    if (!clip) this.bring(id).catch(() => {});
+    else if (this.ready) {
+      const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner?.();
+      ((s.buffer = clip), (s.playbackRate.value = speed), (g.gain.value = loud));
+      // One mouth, one noise.
+      this.mouth[id]?.gain.setTargetAtTime(0, c.currentTime, 0.015);
+      this.mouth[id] = g;
+      if (pan) ((pan.pan.value = side), s.connect(g).connect(pan).connect(this.fx));
+      else s.connect(g).connect(this.fx);
+      s.start(c.currentTime, Math.max(0, at - 0.004), long + 0.06);
     }
-  }
-  cry(voice = 1, seconds = 1.5) {
-    let at = 0;
-    while (at < seconds - 0.2) {
-      const time = 0.36 + Math.random() * 0.12;
-      this.#voice(voice * 1.75, time, { at, gain: 0.22, vowel: 'u', glide: [0.8, 1.25, 1.1, 0.75] });
-      at += time;
-      this.#noise(0.09, { f: [2600, 3600], gain: 0.05, at });
-      at += 0.12;
-    }
-  }
-  shout(voice = 1) {
-    this.#voice(voice * 1.55, 0.26, { vowel: 'a', gain: 0.46, glide: [0.9, 1.3, 1.2] });
-    this.#voice(voice * 1.9, 0.52, { vowel: 'a', gain: 0.5, glide: [1.1, 1.25, 0.85], at: 0.2 });
-  }
-  mumble(voice = 1, n = 2) {
-    for (let i = 0; i <= n; i++) this.#voice(voice * (1.3 + Math.random() * 0.5), 0.09 + Math.random() * 0.05, { vowel: 'aeiou'[Math.floor(Math.random() * 5)], gain: 0.13, at: i * 0.115 });
+    return long / speed;
   }
 
   /* ---- Cards and table ---- */
@@ -210,9 +199,6 @@ export class Sound {
   squeak(p = 1) {
     this.#tone([900 * p, 1900 * p, 1300 * p], 0.12, { gain: 0.2 });
   }
-  splat() {
-    (this.#noise(0.2, { f: [900, 240], type: 'lowpass', q: 3, gain: 0.6 }), this.#tone([260, 70], 0.16, { gain: 0.32 }));
-  }
   kettle(seconds = 1.6) {
     this.#tone([700, 1500, 2350], seconds, { gain: 0.13, attack: seconds * 0.4, shake: 40, shakeSpeed: 30 });
     this.#noise(seconds, { f: [2000, 5200], q: 0.8, gain: 0.16, attack: seconds * 0.5 });
@@ -231,9 +217,6 @@ export class Sound {
   fly(seconds = 1) {
     this.#tone([210, 262, 196, 247, 220], seconds, { type: 'sawtooth', gain: 0.055, attack: 0.1, shake: 13, shakeSpeed: 27, filter: { f: 1500 } });
   }
-  bray() {
-    for (let i = 0; i < 3; i++) (this.#voice(2.9, 0.17, { at: i * 0.38, vowel: 'i', gain: 0.32, glide: [1, 1.35] }), this.#voice(1.2, 0.2, { at: i * 0.38 + 0.18, vowel: 'a', gain: 0.4, glide: [1.1, 0.8] }));
-  }
   choir(seconds = 2.2) {
     [60, 64, 67, 72, 76].forEach((n, i) => (this.#tone([N(n)], seconds, { type: 'triangle', gain: 0.07, attack: 0.35, at: i * 0.05, shake: 3, shakeSpeed: 5 }), this.#tone([N(n) * 1.004], seconds, { gain: 0.05, attack: 0.4, at: i * 0.05 })));
     [84, 88, 91, 96].forEach((n, i) => this.#tone([N(n)], 0.7, { gain: 0.06, at: 0.2 + i * 0.09 }));
@@ -251,9 +234,6 @@ export class Sound {
     // Zaghroota!
     for (let k = 0; k < 2; k++) this.#tone([1250, 1330, 1290], 1.15, { type: 'triangle', gain: 0.12, at: 1.5 + k * 1.25, attack: 0.06, shake: 190, shakeSpeed: 17 });
   }
-  meow(p = 1) {
-    this.#voice(3.6 * p, 0.4, { vowel: 'e', gain: 0.26, glide: [0.85, 1.25, 1.1, 0.75] });
-  }
   sip() {
     this.#noise(0.42, { f: [1500, 3300], q: 4, gain: 0.05, at: 0.95, attack: 0.2 });
   }
@@ -270,23 +250,32 @@ export class Sound {
     this.#tone([1500, 700], 0.07, { gain: 0.45, type: 'square' });
     this.#noise(0.05, { f: [5200], q: 6, gain: 0.12, at: 0.03 });
   }
-  bang() {
+  // blood: the head bursts, wet and heavy. Without: birds sing round the head.
+  bang(blood = false) {
     this.#noise(0.09, { f: [2800, 300], type: 'lowpass', q: 0.5, gain: 1.5, attack: 0.001 });
     this.#noise(0.7, { f: [900, 90], type: 'lowpass', q: 0.4, gain: 0.9, attack: 0.001, at: 0.01 });
     this.#tone([190, 34], 0.42, { gain: 1.0 });
+    if (blood) return this.splat();
     // and the birds round the head
     for (let i = 0; i < 7; i++) this.#tone([2100 + (i % 3) * 420, 2700 + (i % 2) * 300, 2000], 0.1, { gain: 0.045, at: 1.15 + i * 0.17 });
+  }
+  // Something wet flies apart and falls on the table.
+  splat() {
+    this.#noise(0.16, { f: [1500, 240], type: 'lowpass', q: 3.5, gain: 1.5, at: 0.05, attack: 0.002 });
+    this.#noise(0.3, { f: [620, 150], q: 2.2, gain: 1.3, at: 0.07, attack: 0.004 });
+    this.#tone([240, 60], 0.16, { gain: 0.5, at: 0.05 });
+    // what comes down: each one a small wet slap
+    for (let i = 0; i < 11; i++) { const at = 0.3 + 0.055 * i + Math.random() * 0.07, f = 420 + Math.random() * 900; (this.#noise(0.05, { f: [f * 1.7, f * 0.5], q: 4, gain: 0.55 * (1 - i * 0.055), at, attack: 0.001 }), this.#tone([f * 0.5, f * 0.22], 0.05, { gain: 0.1, at })); }
+    // and then it drips
+    for (let i = 0; i < 6; i++) { const at = 1.15 + i * 0.24 + Math.random() * 0.1; (this.#tone([560 + Math.random() * 260, 1250], 0.05, { gain: 0.07, at }), this.#noise(0.025, { f: [2600], q: 5, gain: 0.1, at })); }
+  }
+  // The body falls on the table.
+  thud() {
+    (this.#tone([110, 38], 0.24, { gain: 0.95 }), this.#noise(0.14, { f: [420, 110], type: 'lowpass', q: 0.8, gain: 0.95, attack: 0.002 }), this.#noise(0.16, { f: [900, 260], q: 3, gain: 0.5, at: 0.03 }));
   }
   // One beat of a heart. hard: 0 to 1.
   heart(hard = 0.5) {
     (this.#tone([78, 42], 0.14, { gain: 0.5 + 0.4 * hard }), this.#tone([64, 38], 0.16, { gain: 0.3 + 0.35 * hard, at: 0.17 }));
-  }
-  // What comes out of an animal that shouts, laughs or gets a fright.
-  creature(kind, p = 1, loud = 1) {
-    if (kind === 'meow') return this.#voice(3.4 * p, 0.42, { vowel: 'e', gain: 0.26 * loud, glide: [0.85, 1.3, 1.1, 0.7] });
-    if (kind === 'moo') return this.#voice(0.62 * p, 0.85, { vowel: 'u', gain: 0.6 * loud, glide: [0.85, 1.05, 1.0, 0.8] });
-    if (kind === 'bray') return void [0, 1, 2].forEach((i) => (this.#voice(2.5 * p, 0.15, { vowel: 'i', gain: 0.24 * loud, at: i * 0.32, glide: [0.9, 1.2] }), this.#voice(1.15 * p, 0.17, { vowel: 'a', gain: 0.32 * loud, at: i * 0.32 + 0.15, glide: [1.1, 0.8] })));
-    if (kind === 'woof') return void [0, 0.19].forEach((at) => (this.#voice(1.25 * p, 0.13, { vowel: 'a', gain: 0.6 * loud, at, glide: [1.35, 0.75] }), this.#noise(0.08, { f: [900, 500], gain: 0.2 * loud, at })));
   }
   // Quieter while somebody holds the gun.
   hush(yes) {

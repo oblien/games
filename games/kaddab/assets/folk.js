@@ -223,6 +223,26 @@ function shaded(mat, skin, extra) {
   return mat;
 }
 
+// Soft noise in space, for spots and runs: on the graphics card, and the same here.
+export const NOISE = 'float sootNoise( vec3 p ) { return fract( sin( dot( floor( p ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); } float cloud( vec3 p ) { vec3 f = fract( p ); f = f * f * ( 3. - 2. * f ); float a = 0.; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ); vec3 w = mix( 1. - f, f, o ); a += w.x * w.y * w.z * sootNoise( p + o ); } return a; }';
+export function cloud(x, y, z) {
+  const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z), s = (t) => t * t * (3 - 2 * t), u = s(x - fx), v = s(y - fy), w = s(z - fz);
+  let a = 0;
+  for (let i = 0; i < 8; i++) { const p = i & 1, q = (i >> 1) & 1, r = (i >> 2) & 1, n = Math.sin((fx + p) * 12.9898 + (fy + q) * 78.233 + (fz + r) * 37.719) * 43758.5453; a += (p ? u : 1 - u) * (q ? v : 1 - v) * (r ? w : 1 - w) * (n - Math.floor(n)); }
+  return a;
+}
+// Blood on somebody. gore: from the own neck or head down over the clothes, spray: drops from a friend, wound: the hole at the temple.
+const bloody = (skin) => `blood_ = 0.; if ( gore + spray > 0. ) {
+  float n1 = cloud( vRest * 46. ) * .6 + cloud( vRest * 120. ) * .4, far_ = length( ( vRest - neckAt ) * vec3( 1., .7, 1. ) );
+  if ( gore > 0. ) { float run = cloud( vec3( vRest.x * 62., vRest.y * 6., vRest.z * 62. ) );
+    blood_ = max( smoothstep( .012, -.012, far_ - gore * ( .075 + .27 * run * run + .12 * ( n1 - .5 ) ) ), gore * smoothstep( .66, .71, n1 ) * smoothstep( .5, .16, far_ ) ); }
+  blood_ = max( blood_, spray * smoothstep( .69, .73, cloud( vRest * 34. + 7. ) * .5 + cloud( vRest * 88. ) * .5 ) );
+  ${skin ? `if ( wound > 0. ) { float out_ = step( 0., vRest.x ), big = max( 1., - hitAt.x / .1 ) * ( 1. + .35 * out_ ); vec3 q = ( vec3( - abs( vRest.x ), vRest.yz ) - hitAt ) / big; float side = smoothstep( .085, .045, abs( q.x ) ), l = length( q ) + ( n1 - .5 ) * .016, ray = cloud( vec3( atan( q.y, q.z ) * 4., 2., 5. + out_ ) ), runs = 0.;
+    for ( int i = 0; i < 6; i ++ ) { float k = float( i ), z = q.z - ( .019 * k - .030 ) - .007 * sin( q.y * ( 46. + 9. * k ) + k * 2. ), long_ = wound * ( .07 + .11 * fract( k * .618 + .3 ) ); runs = max( runs, smoothstep( .0085 + .004 * fract( k * .37 ), .004, abs( z ) + ( n1 - .5 ) * .005 ) * step( q.y, .004 ) * smoothstep( -long_, -long_ + .01, q.y ) ); }
+    blood_ = max( blood_, max( runs * side, smoothstep( .0, -.006, l - .022 - ( .06 + .05 * out_ ) * ray * ray ) ) * step( .01, wound ) );
+    hole_ = wound * smoothstep( .0115, .0085, l * ( 1. - .35 * out_ ) ); }` : ''}
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( .33, .008, .007 ), vec3( .10, .002, .002 ), n1 ), blood_ * .95 ); ${skin ? 'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .012, .001, .001 ), hole_ );' : ''} }`;
+
 // --- one person --------------------------------------------------------------------------------
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
 export class Person {
@@ -242,21 +262,23 @@ export class Person {
     });
     this.group.add(this.bones[0]);
     this.group.updateMatrixWorld(true);
-    const skeleton = new THREE.Skeleton(this.bones), soot = { value: 0 }, wet = { value: 0 }, flush = { value: 0 };
-    this.look = { soot, wet, flush };
-    const headAt = this.at[this.k.head], face = `vec3( ${[headAt.x, headAt.y + 0.075, headAt.z + 0.08].map((x) => x.toFixed(4)).join(', ')} )`;
+    const skeleton = new THREE.Skeleton(this.bones), soot = { value: 0 }, wet = { value: 0 }, flush = { value: 0 }, gore = { value: 0 }, wound = { value: 0 }, spray = { value: 0 };
+    this.look = { soot, wet, flush, gore, wound, spray };
+    // Everybody shares one drawing program, so what is different from person to person goes in as a number.
+    const headAt = this.at[this.k.head], e0 = head.eyes.at[0], t0 = head.temple, faceAt = { value: V(headAt.x, headAt.y + 0.075, headAt.z + 0.08) }, neckAt = { value: V(headAt.x, headAt.y - 0.01, headAt.z) }, hitAt = { value: t0 ? V(t0[0] + 0.012, t0[1], t0[2]) : V(-(Math.abs(e0[0]) + 0.044), e0[1] + 0.012, e0[2] - 0.075) };
     const beast = !!head.animal, mats = {
-      skin: shaded(Object.assign(new THREE.MeshStandardMaterial({ map: maps.skin, normalMap: maps.skinN, roughness: beast ? 0.88 : 0.52, normalScale: new THREE.Vector2(0.75, -0.75), envMapIntensity: 0.8 }), { userData: { soot, wet, flush } }), !beast, {
+      skin: shaded(Object.assign(new THREE.MeshStandardMaterial({ map: maps.skin, normalMap: maps.skinN, roughness: beast ? 0.88 : 0.52, normalScale: new THREE.Vector2(0.75, -0.75), envMapIntensity: 0.8 }), { userData: { soot, wet, flush, gore, wound, spray, faceAt, neckAt, hitAt } }), !beast, {
         key: 'skin',
-        pars: 'uniform float soot, wet, flush; float sootNoise( vec3 p ) { return fract( sin( dot( floor( p ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); } float cloud( vec3 p ) { vec3 f = fract( p ); f = f * f * ( 3. - 2. * f ); float a = 0.; for ( int i = 0; i < 8; i ++ ) { vec3 o = vec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ); vec3 w = mix( 1. - f, f, o ); a += w.x * w.y * w.z * sootNoise( p + o ); } return a; } float black;',
-        colour: `{ vec3 p = vRest - ${face}; float onHead = step( ${(headAt.y - 0.05).toFixed(3)}, vRest.y ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.25, .62, .55 ), flush * onHead * smoothstep( .16, .03, length( p ) ) );
+        pars: `uniform float soot, wet, flush, gore, wound, spray; uniform vec3 faceAt, neckAt, hitAt; ${NOISE} float black = 0., blood_ = 0., hole_ = 0.;`,
+        colour: `{ vec3 p = vRest - faceAt; float onHead = step( faceAt.y - .125, vRest.y ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.25, .62, .55 ), flush * onHead * smoothstep( .16, .03, length( p ) ) );
           // powder marks: a burst on the side of the gun and a few smudges, never the whole face
-          float n = cloud( vRest * 60. ) * .5 + cloud( vRest * 140. ) * .3 + cloud( vRest * 330. ) * .2; vec3 q = p - vec3( -.088, .04, 0. ); float ray = cloud( vec3( atan( q.y, q.z ) * 5., 3., 1. ) );
+          if ( soot > 0. ) { float n = cloud( vRest * 60. ) * .5 + cloud( vRest * 140. ) * .3 + cloud( vRest * 330. ) * .2; vec3 q = p - vec3( -.088, .04, 0. ); float ray = cloud( vec3( atan( q.y, q.z ) * 5., 3., 1. ) );
           black = soot * onHead * max( smoothstep( .075, .0, length( q ) - .012 - .03 * ray - ( n - .5 ) * .07 ), .75 * smoothstep( .5, .72, n ) * smoothstep( .42, .7, cloud( vRest * 17. + 2. ) ) );
-          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .05, .046, .044 ) * ( .5 + n ), clamp( black, 0., .85 ) ); }`,
-        rough: `roughnessFactor = mix( roughnessFactor, .2, vMoist ); { float drops = smoothstep( .62, .8, cloud( vRest * vec3( 210., 150., 210. ) ) ) * step( ${(headAt.y + 0.02).toFixed(3)}, vRest.y ); roughnessFactor = mix( roughnessFactor, .3, wet * .55 ); roughnessFactor = mix( roughnessFactor, .06, wet * drops ); roughnessFactor = mix( roughnessFactor, .95, clamp( black, 0., 1. ) ); }`,
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .05, .046, .044 ) * ( .5 + n ), clamp( black, 0., .85 ) ); } }
+          ${bloody(true)}`,
+        rough: `roughnessFactor = mix( roughnessFactor, .2, vMoist ); { float drops = smoothstep( .62, .8, cloud( vRest * vec3( 210., 150., 210. ) ) ) * step( faceAt.y - .055, vRest.y ); roughnessFactor = mix( roughnessFactor, .3, wet * .55 ); roughnessFactor = mix( roughnessFactor, .06, wet * drops ); roughnessFactor = mix( mix( roughnessFactor, .95, clamp( black, 0., 1. ) ), .2, blood_ ); }`,
       }),
-      cloth: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false, { key: 'cloth', rough: 'roughnessFactor = mix( roughnessFactor, .08, vMoist );' }),
+      cloth: shaded(Object.assign(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.6 }), { userData: { gore, spray, neckAt } }), false, { key: 'cloth', pars: `uniform float gore, spray; uniform vec3 neckAt; ${NOISE} float blood_ = 0.;`, colour: bloody(false), rough: 'roughnessFactor = mix( mix( roughnessFactor, .08, vMoist ), .24, blood_ );' }),
       hat: shaded(new THREE.MeshStandardMaterial({ map: maps.cloth, normalMap: maps.clothN, normalScale: new THREE.Vector2(1, -1), roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.6 }), false),
       hair: shaded(new THREE.MeshStandardMaterial({ map: maps.hair, color: 0xcfc4ba, roughness: 0.78, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true, envMapIntensity: 0.35 }), false, {
         key: 'hair',   // thin hairs stay there from far away

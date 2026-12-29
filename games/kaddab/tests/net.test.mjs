@@ -67,8 +67,11 @@ class Person {
     this.next = this.clock.t + 400 + r() * 1500;
     if (me < 0 || g.winner !== null) return;
     if (g.gun !== null) return g.gun === me && this.net.wish({ t: 'pull', n: g.n });
+    // From time to time somebody shouts although it is not the own turn.
+    const said = g.laid.flatMap((x, of) => (x && of !== me && g.alive[of] ? [[of, x.n]] : []));
+    if (g.alive[me] && !g.done && said.length && r() < 0.06) { const [of, at] = said[Math.floor(r() * said.length)]; return this.net.wish({ t: 'call', n: g.n, of, at }); }
     if (g.turn !== me || g.done || this.hand.g !== this.s.g || this.hand.c.length !== g.counts[me] || !this.hand.c.length) return;
-    if (g.last && g.last.p !== me && (mustCall(g) || r() < 0.3)) return this.net.wish({ t: 'call', n: g.n });
+    if (g.last && g.last.p !== me && (mustCall(g) || r() < 0.3)) return this.net.wish({ t: 'call', n: g.n, of: g.last.p, at: g.last.n });
     this.newest = this.hand.c.slice(0, 1 + Math.floor(r() * 3));
     this.net.wish({ t: 'play', n: g.n, cards: this.newest });
   }
@@ -205,11 +208,11 @@ test('a doubled wish counts once', async () => {
   await run(2500);
   assert.equal(g().last.k, 2);
   assert.equal(g().counts[people.indexOf(p)], 3);
-  const q = people[g().turn], m = g().n;
-  for (const x of people) x.net.wish({ t: 'call', n: m });
+  const m = g().n, { p: of, n: at } = g().last;
+  for (const x of people) x.net.wish({ t: 'call', n: m, of, at });
   await run(2500);
   assert.equal(g().log.filter((e) => e.t === 'call').length, 1);
-  assert.equal(g().log.at(-1).by, people.indexOf(q));
+  assert.deepEqual([g().log.at(-1).t, g().log.at(-1).of], ['call', of]);
   // The person who sleeps is not waited for. After a while the game goes on by itself.
   await run(60000);
   assert.ok(g().n > m + 1);

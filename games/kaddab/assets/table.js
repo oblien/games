@@ -4,7 +4,7 @@
 // everybody may see, `hand(seat, message)` goes to one person and holds only that person's own
 // cards. Where the bullets are never leaves this device.
 import { call, deal, drop, fits, leave, mustCall, newGame, open, play, pull, rebuild, stuck, whyNotCall, whyNotPlay, whyNotPull } from './rules.js';
-import { decide, pickTemper } from './bots.js';
+import { decide, jumps, pickTemper } from './bots.js';
 import { NERVE, lasts } from './timing.js';
 import { FIRST, LOOKS, PLACES_ } from './crowd.js';
 
@@ -37,6 +37,7 @@ export class Table {
     this.asleep = [];
     this.left = []; // since when somebody is away
     this.mine = []; // what each bot has played in this round
+    this.doubt = { n: 0 }; // which bot shouts at the newest cards although it is not its turn
     this.jobs = [];
     this.free = 0;
     this.frozen = 0; // alone: wait until the stage is ready, but not longer than this
@@ -45,7 +46,7 @@ export class Table {
   /* ---- Begin, or take over ---- */
 
   load(data, secret, place = PLACES_[0]) {
-    this.state = data?.v === 2 && Array.isArray(data.who) ? structuredClone(data) : { v: 2, phase: 'lobby', g: this.#number(), place: PLACES_.includes(place) ? place : PLACES_[0], who: [], game: null, think: 0 };
+    this.state = data?.v === 3 && Array.isArray(data.who) ? structuredClone(data) : { v: 3, phase: 'lobby', g: this.#number(), place: PLACES_.includes(place) ? place : PLACES_[0], who: [], game: null, think: 0 };
     this.game = null;
     this.free = this.now() + 800;
     const s = this.state;
@@ -57,7 +58,7 @@ export class Table {
       return;
     }
     // The secrets are not here. Every player still knows the own hand, so ask for them.
-    this.collect = { hands: s.who.map(() => null), last: null, until: this.now() + 2500 };
+    this.collect = { hands: s.who.map(() => null), played: s.who.map(() => null), until: this.now() + 2500 };
     this.ask({ t: 'give', g: s.g });
   }
   #fresh() {
@@ -71,13 +72,13 @@ export class Table {
       p = this.#who(from);
     if (!this.collect || p < 0 || m.g !== s.g) return;
     this.collect.hands[p] = m.c;
-    if (s.game.last?.p === p && Array.isArray(m.l)) this.collect.last = m.l;
+    if (s.game.laid[p] && Array.isArray(m.l)) this.collect.played[p] = m.l;
     if (s.who.every((w, i) => !present(w) || this.collect.hands[i])) this.collect.until = Math.min(this.collect.until, this.now() + 300);
   }
   #rebuilt() {
-    const { hands, last } = this.collect;
+    const { hands, played } = this.collect;
     this.collect = null;
-    this.game = rebuild(this.state.game, hands, last, this.random);
+    this.game = rebuild(this.state.game, hands, played, this.random);
     this.state.who.forEach((w, p) => (w.gone ? this.#away(p) : this.#give(p)));
     this.free = this.now() + 600;
     this.#plan();
@@ -214,11 +215,13 @@ export class Table {
   #move(p, m) {
     const g = this.game;
     if (!g || this.state.phase !== 'play' || this.collect) return 'over';
-    if (m.n !== g.n) return 'late';
-    const why = m.t === 'play' ? whyNotPlay(g, p, m.cards) : m.t === 'call' ? whyNotCall(g, p) : whyNotPull(g, p);
+    // “Liar!” can come at any time, also while others go on playing. So it says at which cards: m.of is the person, m.at
+    // the number of the event with which they came. The first one who shouts is the one who counts.
+    if (m.t === 'call' ? g.gun !== null || g.done || !m.at || !Number.isInteger(m.of) || g.laid[m.of]?.n !== m.at : m.n !== g.n) return 'late';
+    const why = m.t === 'play' ? whyNotPlay(g, p, m.cards) : m.t === 'call' ? whyNotCall(g, p, m.of) : whyNotPull(g, p);
     if (why) return why;
     this.asleep[p] = 0;
-    return this.#do(() => (m.t === 'play' ? this.#lay(p, m.cards) : m.t === 'call' ? call(g, p) : pull(g, p)));
+    return this.#do(() => (m.t === 'play' ? this.#lay(p, m.cards) : m.t === 'call' ? call(g, p, m.of) : pull(g, p)));
   }
   #lay(p, cards) {
     if (this.state.who[p].bot) this.mine[p].push(...cards);
@@ -283,12 +286,13 @@ export class Table {
     }
     if (here < 2) return; // only one is left: wait a little for the others
     if (stuck(g)) return after(0, 'deal', () => this.#deal());
+    this.#shouts(after);
     const p = g.turn,
       w = s.who[p];
     if (w.bot)
       return after(900 + r() * 1300, 'turn', () => {
         const wish = decide(open(g), p, g.hands[p], this.mine[p], pickTemper(w.look), r);
-        return this.#do(() => (wish.call ? call(g, p) : this.#lay(p, wish.cards)));
+        return this.#do(() => (wish.call ? call(g, p, wish.of) : this.#lay(p, wish.cards)));
       });
     if (this.alone) return;
     s.think = this.asleep[p] > 1 ? HURRY : WAIT;
@@ -297,6 +301,18 @@ export class Table {
       if (mustCall(g)) return this.#do(() => call(g, p));
       return this.#do(() => this.#lay(p, [g.hands[p].find((c) => fits(c, g.kind)) ?? g.hands[p][0]])); // one card, and it is true when it can be
     });
+  }
+  // Bots shout too when it is not their turn, but not often: people want to be first. Every bot thinks once about new cards.
+  #shouts(after) {
+    const g = this.game, s = this.state, r = this.random;
+    if (!g.last || !s.who.some((w) => w.bot)) return;
+    if (this.doubt.n !== g.last.n) {
+      this.doubt = { n: g.last.n, by: null, wait: 700 + r() * 1100 };
+      const all = s.who.flatMap((w, p) => (w.bot && p !== g.turn && !whyNotCall(g, p) && jumps(open(g), p, g.hands[p], this.mine[p], pickTemper(w.look), r) ? [p] : []));
+      if (all.length) this.doubt.by = all[Math.floor(r() * all.length)];
+    }
+    const { by, n, wait } = this.doubt;
+    if (by !== null) after(wait, 'shout', () => (g.last?.n === n && !whyNotCall(g, by) ? this.#do(() => call(g, by)) : ''));
   }
   tick() {
     const now = this.now();

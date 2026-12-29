@@ -2,12 +2,12 @@
   "game": "kaddab",
   "title": "Kaddab",
   "category": "party",
-  "description": "Five cards, one revolver, and no honest people. A bluffing card game seen from your own chair, for 2 to 4 people online. No bots, only real people.\n\nThe table asks for Kings, Queens or Aces. Put one to three cards face down. You don't have them? Lie! If you smell a lie, hit LIAR! Whoever was wrong takes the revolver: one bullet, six places, and it is never spun again. The last one sitting wins.\n\nSit in the bar or in the Egyptian coffee house. Be the dog, the cat, the water buffalo, the zebra, El-Me'allem or Abu Fahad. The others see where you look. Everything is a joke, and there is no blood.\n\nPlay in English or Egyptian Arabic, on a phone or a computer.",
+  "description": "Five cards, one revolver, and no honest people. A bluffing card game seen from your own chair, for 2 to 4 people online. No bots, only real people.\n\nThe table asks for Kings, Queens or Aces. Put one to three cards face down. You don't have them? Lie! If you smell a lie, hit LIAR! before the next one plays. Whoever was wrong takes the revolver: one bullet, six places, and it is never spun again. The last one sitting wins.\n\nSit in the bar or in the Egyptian coffee house. Be Zizi the rabbit, Abu Kersh the pig, Rocks the dog, El-Osta the rhino, Hoda the fox, Horns the water buffalo, Semsem the cobra, El-Me'allem or Abu Fahad. The others see where you look. When the gun goes off there is a lot of cartoon blood. You can turn it off in the menu.\n\nPlay in English or Egyptian Arabic, on a phone or a computer.",
   "default_locale": "en",
   "translations": {
     "ar": {
       "title": "كداب",
-      "description": "خمس ورقات، ومسدس، ومفيش حد صادق. لعبة كدب بتلعبها من على كرسيك، من 2 لـ 4 أونلاين. مفيش كمبيوتر، كله ناس بجد.\n\nالترابيزة بتطلب شايب أو بنت أو آس. نزّل من ورقة لـ 3 مقلوبين. مش معاك؟ اكدب! ولو شميت ريحة كدب، دوس كداب! اللي طلع غلطان ياخد المسدس: رصاصة واحدة في ست أماكن، ومبيتلفش تاني. آخر واحد قاعد يكسب.\n\nاقعد في البار أو على القهوة البلدي. اختار الكلب أو القطة أو الجاموسة أو الحمار الوحشي أو المعلم أو بو فهد. وكله بيشوف إنت باصص فين. كله هزار، ومفيش دم.\n\nالعب بالمصري أو بالإنجليزي، من الموبايل أو الكمبيوتر."
+      "description": "خمس ورقات، ومسدس، ومفيش حد صادق. لعبة كدب بتلعبها من على كرسيك، من 2 لـ 4 أونلاين. مفيش كمبيوتر، كله ناس بجد.\n\nالترابيزة بتطلب شايب أو بنت أو آس. نزّل من ورقة لـ 3 مقلوبين. مش معاك؟ اكدب! ولو شميت ريحة كدب، دوس كداب! اللي طلع غلطان ياخد المسدس: رصاصة واحدة في ست أماكن، ومبيتلفش تاني. آخر واحد قاعد يكسب.\n\nاقعد في البار أو على القهوة البلدي. اختار زيزي الأرنبة أو أبو كرش الخنزير أو روكس الكلب أو الأسطى وحيد القرن أو هدى التعلبة أو أبو قرون الجاموسة أو سمسم الكوبرا أو المعلم أو بو فهد. وكله بيشوف إنت باصص فين. ولما المسدس يضرب فيه دم كرتون كتير، وممكن تقفله من القايمة.\n\nالعب بالمصري أو بالإنجليزي، من الموبايل أو الكمبيوتر."
     }
   },
   "languages": [

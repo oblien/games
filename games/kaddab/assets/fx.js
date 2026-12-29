@@ -1,4 +1,4 @@
-// What is left after a bang: a flash, a puff of smoke and stars. Funny, never a drop of blood.
+// What is left after a bang: a flash and a puff of smoke, and stars when somebody has turned the blood off (gore.js).
 import * as THREE from './three.js';
 import { V, clamp } from './folk.js';
 
@@ -8,7 +8,7 @@ const dot = (paint) => {
   return Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace });
 };
 let art;
-const pictures = () => (art ??= {
+export const pictures = () => (art ??= {
   star: dot((x) => {
     x.translate(64, 64);
     x.beginPath();
@@ -45,7 +45,9 @@ export class Bang {
     this.light = light; // one light for the whole table: a new one would stop the game for a moment
     this.t = null;
   }
-  go(at, side, quick = false) {
+  // stars: for people who do not want to see blood
+  go(at, side, quick = false, stars = true) {
+    this.funny = stars;
     ((this.t = quick ? 5 : 0), (this.at = at.clone()), (this.side = side.clone()));
   }
   stop() {
@@ -71,7 +73,7 @@ export class Bang {
       ((q.material.rotation = a + u), (q.material.opacity = 0.5 * (1 - k) ** 1.4));
     });
     this.stars.forEach((q, i) => {
-      const a = time * 3.4 + (i * Math.PI * 2) / 5, k = clamp((t - 0.95) * 4);
+      const a = time * 3.4 + (i * Math.PI * 2) / 5, k = this.funny ? clamp((t - 0.95) * 4) : 0;
       q.visible = k > 0;
       q.position.set(head.x + Math.cos(a) * 0.19, head.y + 0.2 + 0.02 * Math.sin(a * 2), head.z + Math.sin(a) * 0.19);
       q.scale.setScalar(0.058 * k);

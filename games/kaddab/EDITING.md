@@ -1,6 +1,6 @@
 # Editing Kaddab
 
-A bluffing card game for two to four players, seen from your own chair in a bar or an Egyptian coffee house. Everybody has five cards and a revolver. Put cards face down and lie when you must. Whoever is caught, or calls somebody a liar who is not, pulls the trigger. The last one sitting wins. It is a joke: whoever is out sees stars, and there is no blood. Friends play together online. Whoever plays alone gets bots.
+A bluffing card game for two to four players, seen from your own chair in a bar or an Egyptian coffee house. Everybody has five cards and a revolver. Put cards face down and lie when you must. Anybody can shout "Liar!", also when it is not their turn, but only at whoever played last: those cards are turned over, and the first shout counts. When the next one plays, the older cards are safe. Whoever is caught, or calls somebody a liar who is not, pulls the trigger. The last one sitting wins. The shot is loud, red and over the top: heads burst. The menu turns the blood off, then whoever is out sees stars. Friends play together online. Whoever plays alone gets bots.
 
 ## Run it
 
@@ -38,11 +38,13 @@ node tools/play.mjs --test kaddab
 | `assets/folk.js`, `human.js` | Skin, fur, cloth, eyes and bones, and how people breathe and laugh |
 | `assets/stage.js` | My chair, the camera, the cards on the table, sharpness for slow devices |
 | `assets/place.js` | The bar and the coffee house: light, smoke, table, chairs, glasses |
-| `assets/cards.js`, `gun.js`, `fx.js` | The cards, the revolver, the flash with smoke and stars |
+| `assets/cards.js`, `gun.js`, `fx.js` | The cards (a real deck in `places/cards.webp`; the suit is only for the eyes), the revolver, the flash with smoke, and stars when the blood is off |
+| `assets/gore.js` | The blood: heads that burst into pieces or keep a hole (`bursts` decides, the same on every device), drops, pools, all made by the page. *Menu → Blood* turns it off |
 | `assets/hud.js`, `style.css` | Buttons, names over the heads, what people say, all pages |
-| `assets/sound.js` | All sounds and the music. They are made by code, there are no sound files |
+| `assets/sound.js` | All sounds and the music, made by code. Only the voices are recordings |
+| `voices/`, `assets/voices.js` | One file per person with all their noises, and where in the file each one is: `laugh`, `liar`, `scared`, `say` |
 | `assets/table.js`, `net.js`, `watch.js` | The referee, the messages between devices, and what each device has shown so far |
-| `folk/`, `places/` | The people, the two rooms, the cards and the revolver. Made in Blender, so they cannot be edited by hand |
+| `folk/`, `places/` | The people, the two rooms, the cards and the revolver. Made with Blender and tools of our own, so they cannot be edited by hand |
 | `onvo/pretend.mjs` | A pretend ONVO, to try rooms on one computer |
 | `onvo/build.mjs`, `onvo.json` | The version for ONVO, online only and without bots, and its texts for the Store |
 

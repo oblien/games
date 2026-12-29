@@ -81,7 +81,7 @@ test(
 );
 // The first game shows the rules. Then the animals arrive, everybody gets five cards, and it is my turn. Without a graphics card that takes a while.
 test('kaddab', 'First deal', ['press:.home .go', 900, 'press:.sheet .go', 35000], /Put down (1 to 3 )?(Kings|Queens|Aces)/i, [
-  '/folk/dog.bin',
+  '/folk/zizi.bin',
   '/places/bar.webp',
 ]);
 test('store-clerk', 'Day 1 training', ['#playBtn', 1000, 'hold:w'], /TRAINING\s+\d+\/10/i);

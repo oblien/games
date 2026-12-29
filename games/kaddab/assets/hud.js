@@ -2,6 +2,7 @@
 // pages. It knows no rules. main.js tells it what to show, and it tells main.js what was
 // pressed (`on`). My cards are real cards in my hand: stage.js draws them.
 import { CROWD, PLACES_ } from './crowd.js';
+import { splashes } from './gore.js';
 import { PLACES } from './rules.js';
 import { LANGS, claim, lang, raw, spoken, t } from './words.js';
 
@@ -35,8 +36,8 @@ const drum = () => {
   s.className = 'drum';
   return s;
 };
-// Small pictures of a card: k times the same one.
-const minis = (k, kind) => el('span', { className: 'minis', dir: 'ltr' }, ...Array.from({ length: k }, () => el('i', { className: 'mini', style: `--k:${kind}` })));
+// Small pictures of k cards of one kind, each with another suit. Which ones they really are, nobody knows.
+const minis = (k, kind) => el('span', { className: 'minis', dir: 'ltr' }, ...Array.from({ length: k }, (_, i) => el('i', { className: 'mini', style: `--x:${(kind * 4 + i) % 5};--y:${Math.floor((kind * 4 + i) / 5)}` })));
 const face = (look) => el('span', { className: 'face', style: `--l:${look}` });
 const SIGNS = [['laugh', '😂'], ['slam', '👊'], ['point', '👉'], ['nod', '🙂']];
 
@@ -76,9 +77,14 @@ export class Hud {
     this.playText = el('b');
     this.playInfo = el('small');
     this.playButton = el('button', { className: 'button play', on: () => on.play() }, el('span', {}, this.playText, this.playInfo));
-    this.liarText = el('b');
-    this.liarInfo = el('small');
-    this.liarButton = el('button', { className: 'liar', on: () => on.call() }, el('span', {}, this.liarText, this.liarInfo));
+    // One red button: it is always about whoever has put cards down last. When somebody plays just before I press it, it
+    // means somebody else now: for a moment it does nothing, so nobody shouts at the wrong person.
+    this.liarPic = el('i', { className: 'face' });
+    this.liarText = el('b', { dir: 'auto' });
+    this.liarName = el('small', { className: 'whom', dir: 'auto' });
+    this.liarSaid = el('small', { dir: 'auto' });
+    this.liarButton = el('button', { className: 'liar', on: () => performance.now() > this.liarFrom && on.shout() }, this.liarPic, el('span', {}, this.liarText, this.liarName, this.liarSaid));
+    this.liarFrom = 0;
     this.gunText = el('b');
     this.gunInfo = el('small');
     this.gunButton = el('button', { className: 'trigger', hidden: true, on: () => on.pull() }, el('i', { className: 'ring' }), el('span', {}, this.gunText, this.gunInfo));
@@ -86,6 +92,7 @@ export class Hud {
     this.acts = el('div', { className: 'acts' }, this.playButton, this.liarButton);
     this.dock = el('div', { className: 'dock' }, this.mine.node, this.prompt, this.acts, this.gunButton);
     this.flashBox = el('div', { className: 'flash' });
+    this.redPage = el('canvas', { className: 'red-page' }); // blood on my screen
     this.nightBig = el('b');
     this.nightSmall = el('span');
     this.night = el('div', { className: 'night', hidden: true }, this.nightBig, this.nightSmall);
@@ -129,7 +136,7 @@ export class Hud {
     // Menu and rules
     this.sheetBox = el('div', { className: 'sheet' });
     this.sheet = el('div', { className: 'cover', on: (e) => e.target === this.sheet && this.close() }, this.sheetBox);
-    r.append(this.askedNode, this.claim, this.world, this.shout, this.dock, this.signs, this.flashBox, this.night, this.home, this.room, this.over, this.top, this.trouble, this.toastBox, this.late, this.sheet);
+    r.append(this.askedNode, this.claim, this.world, this.shout, this.dock, this.signs, this.flashBox, this.night, this.redPage, this.home, this.room, this.over, this.top, this.trouble, this.toastBox, this.late, this.sheet);
     for (const x of [this.home, this.room, this.over, this.sheet, this.trouble, this.top, this.dock, this.signs]) x.hidden = true;
     addEventListener('keydown', (e) => this.#key(e));
     // After a click the keys belong to the game again, not to the button that was clicked.
@@ -143,7 +150,7 @@ export class Hud {
     const press = e.code === 'Space' || e.code === 'KeyL' ? (this.gunButton.hidden ? this.liarButton : this.gunButton) : e.key === 'Enter' ? this.playButton : null;
     if (!press) return;
     e.preventDefault();
-    if (!press.disabled && !press.hidden) press.click();
+    if (!press.disabled && !press.hidden && !press.classList.contains('empty')) press.click();
   }
   #nameBox() {
     const b = el('input', { type: 'text', maxLength: 14, autocomplete: 'off', enterKeyHint: 'done', spellcheck: false });
@@ -159,7 +166,7 @@ export class Hud {
     const label = el('span'), buttons = PLACES_.map((p, i) => el('button', { className: 'spot', style: `--p:${i}`, on: () => this.on.place(p) }, el('b')));
     return { label, buttons, node: el('div', { className: 'field' }, label, el('div', { className: 'where' }, ...buttons)) };
   }
-  // Six faces: who are you?
+  // All the faces: who are you?
   #faces() {
     const label = el('span'), who = el('b'), buttons = CROWD.map((_, i) => el('button', { on: () => this.on.look(i) }, face(i)));
     return { label, who, buttons, node: el('div', { className: 'field' }, el('span', { className: 'head' }, label, who), el('div', { className: 'faces', dir: 'ltr' }, ...buttons)) };
@@ -178,7 +185,7 @@ export class Hud {
     ((r.lang = lang), (this.root.dir = lang === 'ar' ? 'rtl' : 'ltr'));
     document.title = t('title');
     if (this.askedOf != null) this.asked(this.askedOf);
-    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.liarText, 'check'], [this.gunText, 'trigger']]) put(node, t(key));
+    for (const [node, key] of [[this.logo, 'title'], [this.tag, 'tag'], [this.nameLabel, 'name'], [this.playersLabel, 'players'], [this.aloneText, 'alone'], [this.aloneInfo, 'aloneInfo'], [this.friendsText, 'friends'], [this.friendsInfo, 'friendsInfo'], [this.howButton, 'how'], [this.roomHow, 'how'], [this.roomTitle, 'room'], [this.startButton, 'start'], [this.inviteButton, 'invite'], [this.againButton, 'again'], [this.gunText, 'trigger']]) put(node, t(key));
     for (const x of [this.whereHome, this.whereRoom]) (put(x.label, t('where')), x.buttons.forEach((b, i) => put(b.firstChild, raw('places')[PLACES_[i]])));
     for (const x of [this.faceHome, this.faceRoom]) (put(x.label, t('face')), x.buttons.forEach((b, i) => b.setAttribute('aria-label', raw('names')[i])));
     for (const b of r.querySelectorAll('.langs button')) (set(b, 'on', b.dataset.lang === lang), b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
@@ -218,7 +225,7 @@ export class Hud {
   /* ---- The game ---- */
 
   // m: { people: [{ name, look, count, pulls, turn, away, dead }] (0 is me), kind, watching, picked, lie,
-  //      canPlay, canCall, must, accused, prompt, think: 0…1 or null, gun: null, or { left: 0…1, chance } when it is my finger }
+  //      canPlay, canCall, must, liar: null or { name, look, k, n }, prompt, think: 0…1 or null, gun: null, or { left: 0…1, chance } when it is my finger }
   show(m) {
     this.model = m;
     const { people } = m;
@@ -247,7 +254,8 @@ export class Hud {
     put(this.prompt, m.prompt);
     set(this.prompt, 'now', m.canPlay || m.canCall);
     const armed = !!m.gun;
-    hide(this.acts, armed || !(m.canPlay || m.canCall));
+    const loud = !!m.liar;
+    hide(this.acts, armed || !(m.canPlay || loud));
     hide(this.playButton, !m.canPlay);
     const ready = m.canPlay && m.picked > 0;
     this.playButton.disabled = !ready;
@@ -255,9 +263,20 @@ export class Hud {
     (set(this.playButton, 'lit', ready), set(this.playButton, 'lie', ready && m.lie));
     put(this.playText, ready ? t('play') + ': ' + claim(m.picked, m.kind) : t('choose'));
     put(this.playInfo, ready ? t(m.lie ? 'aLie' : 'truth') : '');
-    hide(this.liarButton, !m.canCall);
-    set(this.liarButton, 'must', m.must);
-    put(this.liarInfo, m.canCall ? t('checkInfo', { name: m.accused }) : '');
+    hide(this.liarButton, !loud);
+    (set(this.dock, 'two', m.canPlay && loud && !armed), set(this.dock, 'one', !m.canPlay && !(loud && !armed)), set(this.dock, 'loud', loud && !m.canPlay && !m.must));
+    if (loud) {
+      const { name, look, k, n } = m.liar, key = [name, look, k, n, m.kind, lang].join();
+      set(this.liarButton, 'must', m.must);
+      if (this.liarKey !== key) {
+        // Somebody else has played: the button jumps a little.
+        if (this.liarN !== n) (again(this.liarButton, 'new'), (this.liarFrom = this.liarN ? performance.now() + 260 : 0));
+        ((this.liarKey = key), (this.liarN = n));
+        this.liarPic.style.setProperty('--l', look);
+        const said = claim(k, m.kind);
+        (put(this.liarText, t('check')), put(this.liarName, name), put(this.liarSaid, said), this.liarButton.setAttribute('aria-label', t('checkInfo', { name, claim: said })));
+      }
+    } else this.liarN = null;
     if (armed !== !this.gunButton.hidden) this.trigger(armed);
     if (armed) (this.gunButton.style.setProperty('--time', m.gun.left.toFixed(3)), put(this.gunInfo, m.gun.chance > 1 ? t('chance', { n: m.gun.chance }) : t('sure')), set(this.gunButton, 'sure', m.gun.chance === 1));
     set(this.root, 'gun', m.gunUp);
@@ -340,7 +359,7 @@ export class Hud {
     (p ? this.plates[p - 1] : this.mine).said.prepend(minis(k, kind));
     this.claimed(p, k, kind);
   }
-  // “Pasha: 2 × King” lies beside the cards until somebody calls it or plays on top of it.
+  // “Zizi: 2 × King” lies beside the cards until somebody calls it or plays on top of it.
   claimed(p, k, kind) {
     if (p === null) return hide(this.claim, true);
     put(this.claimText, p || this.model.watching ? t('says', { name: this.#name(p) }) : t('saysMe'));
@@ -359,10 +378,10 @@ export class Hud {
     again(this.askedNode, 'new');
   }
   // Somebody shouts “Liar!”: who, and at whom.
-  called(by, of) {
-    const me = this.model.watching ? -1 : 0;
+  called(by, of, k, kind) {
+    const me = this.model.watching ? -1 : 0, said = claim(k, kind);
     this.claimed(null);
-    this.#big('call', t('check'), by === me ? t('callMe', { name: this.#name(of) }) : of === me ? t('calledMe', { by: this.#name(by) }) : t('callInfo', { by: this.#name(by), name: this.#name(of) }), 720);
+    this.#big('call', t('check'), by === me ? t('callMe', { name: this.#name(of), claim: said }) : of === me ? t('calledMe', { by: this.#name(by), claim: said }) : t('callInfo', { by: this.#name(by), name: this.#name(of), claim: said }), 760);
   }
   // It is my turn.
   turn(small) {
@@ -394,11 +413,29 @@ export class Hud {
   }
   #name = (p) => this.model.people?.[p]?.name ?? '';
   black(on, seed) {
+    if (!on) set(this.redPage, 'on', false);
     if (on) (put(this.nightBig, t('out')), put(this.nightSmall, spoken.outInfo(seed)));
     hide(this.night, !on);
   }
-  flash() {
+  flash(red = false) {
+    set(this.flashBox, 'red', red);
     again(this.flashBox, 'on');
+  }
+  // It splashes on my screen. mine: it was me, then a lot of it, and it runs down. Otherwise a few drops that are soon gone.
+  blood(mine) {
+    const c = this.redPage, k = 0.6, w = (c.width = Math.round(innerWidth * k)), h = (c.height = Math.round(innerHeight * k)), x = c.getContext('2d'), { page, cell } = splashes(), m = Math.max(w, h), r = Math.random;
+    const drop = (px, py, size) => { const n = Math.floor(r() * 3); (x.save(), x.translate(px, py), x.rotate(r() * 6.3), x.drawImage(page, (n & 1) * cell, (n >> 1) * cell, cell, cell, -size / 2, -size / 2, size, size), x.restore()); };
+    // In the middle there are the people, or the big words.
+    const edge = () => { const a = r() * 6.3, d = 0.36 + r() * 0.2; return [w / 2 + Math.cos(a) * w * d, h / 2 + Math.sin(a) * h * d]; };
+    if (mine) {
+      for (let i = 0; i < 15; i++) {   // what runs down from the top
+        const px = ((i + r()) / 15) * w, wide = m * (0.006 + 0.009 * r()), long = h * (0.1 + 0.34 * r() ** 2), g = x.createLinearGradient(px - wide, 0, px + wide, 0);
+        for (const [q, col] of [[0, '#4c0202'], [0.3, '#a30b08'], [0.42, '#d8574c'], [0.55, '#8d0504'], [1, '#3f0101']]) g.addColorStop(q, col);
+        ((x.fillStyle = g), x.beginPath(), x.moveTo(px - wide * 2.6, -2), x.quadraticCurveTo(px - wide, long * 0.12, px - wide * 0.8, long * 0.4), x.lineTo(px - wide, long), x.arc(px, long, wide, Math.PI, 0, true), x.lineTo(px + wide * 0.8, long * 0.4), x.quadraticCurveTo(px + wide, long * 0.12, px + wide * 2.6, -2), x.fill());
+      }
+      for (let i = 0; i < 17; i++) { const [px, py] = edge(); drop(px, py, m * (0.13 + 0.3 * r() ** 1.6)); }
+    } else for (let i = 0; i < 9; i++) { const a = (i + r()) * 0.7, d = 0.3 + r() * 0.17; drop(w / 2 + Math.cos(a) * w * d, h / 2 + Math.sin(a) * h * d, m * (0.05 + 0.1 * r() ** 1.5)); }
+    (set(c, 'mine', mine), again(c, 'on'));
   }
   // k: 0 to 1, or null when everybody is here. waits: a game waits for them.
   coming(k, waits) {
@@ -469,12 +506,13 @@ export class Hud {
         el('h2', {}, t('menu')),
         line(t('soundLabel'), s.sound ? t('yes') : t('no'), () => this.on.sound()),
         line(t('musicLabel'), s.music ? t('yes') : t('no'), () => this.on.music()),
+        line(t('blood'), s.blood ? t('yes') : t('no'), () => this.on.blood()),
         line(t('pictures'), raw('levels')[s.quality], () => this.on.quality()),
         el('div', { className: 'line' }, el('b', {}, t('language')), this.#langs()),
         el('button', { className: 'line', on: () => this.open('how') }, el('b', {}, t('how')), el('span', {}, '›')),
         ...(s.canLeave ? [el('button', { className: 'button quiet', on: () => this.open('leave') }, t(s.leaveKey))] : []),
         x,
-        el('p', { className: 'credits' }, 'Animals: JALdMIC (CC BY). Movements: mocap.cs.cmu.edu, funded by NSF EIA-0196217. People: MakeHuman. Materials: Poly Haven.'),
+        el('p', { className: 'credits' }, 'Movements: mocap.cs.cmu.edu, funded by NSF EIA-0196217. Hands: MakeHuman. Materials: Poly Haven. Card figures: Dmitry Fomin. Voices: Freesound and FSD50K.'),
       );
     } else if (kind === 'leave')
       this.sheetBox.replaceChildren(el('h2', {}, t('leave')), el('div', { className: 'two' }, el('button', { className: 'button bad', on: () => (this.close(), this.on.leave()) }, t('leaveYes')), el('button', { className: 'button go', on: () => this.close() }, t('leaveNo'))));
