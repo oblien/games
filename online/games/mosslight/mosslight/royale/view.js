@@ -7,8 +7,8 @@ import { surface, texture, node, Batch, unlit } from './geometry.js';
 import { ranger, rangerDetail, weapon } from './ranger.js';
 import { buildWorld } from './coast.js';
 import { clamp, distance } from './map.js';
-import { impacts } from './impacts.js';
-import { bounce, grenade } from './grenades.js';
+import { impacts, positionGrenade } from './impacts.js';
+import { bounce, grenade, fuseTime } from './grenades.js';
 import { islandEffects } from './island-effects.js';
 import { mounted } from './kinetics.js';
 import { zone } from './match.js';
@@ -211,8 +211,10 @@ export function createView(stage, sounds) {
   const ordnance = [];
   for (let i = 0; i < 8; i++) {
     const p = new Batch()
-      .ball(0, 0, 0, 0.37, 0.37, 0.37, 0x344c3a)
-      .box(0, 0.188, 0, 0.236, 0.13, 0.137, 0xff4116)
+      .ball(0, 0, 0, 0.29, 0.34, 0.29, 0x354e45)
+      .cone(0, 0, 0, 0.152, 0.152, 0.048, 0x87a956, 10)
+      .cone(0, 0.09, 0, 0.137, 0.115, 0.042, 0x87a956, 10)
+      .box(0, 0.17, 0, 0.22, 0.076, 0.122, 0xff922c)
       .mount(scene);
     const warning = new T.Sprite(
       new T.SpriteMaterial({
@@ -384,14 +386,15 @@ export function createView(stage, sounds) {
       if (current && a.reload > 0 && !a.reloading) sounds.reload();
       a.reloading = a.reload > 0;
     }
+    let sinceThrow = fuseTime;
     for (const [j, g] of ordnance.entries()) {
       const b = s.grenades[j];
       g.visible = !!b;
-      if (b) {
-        g.position.set(b.x, b.y, b.z);
-        g.rotation.x = now * 7;
-        g.children[0].scale.setScalar(1.38 + 0.48 * Math.sin(b.fuse * 23));
-      }
+      if (!b) continue;
+      const age = Math.max(0, fuseTime - b.fuse);
+      const own = b.by === p.index;
+      if (own) sinceThrow = Math.min(sinceThrow, age);
+      positionGrenade(g, b, camera, age, own && (first || aim > 0.45));
     }
     ui.throwRange = preview(ui.aimingFrag, s, p, yaw, pitch, now, camera);
     shots.draw(dt, camera.position);
@@ -401,7 +404,7 @@ export function createView(stage, sounds) {
     renderer.clear();
     renderer.render(base, camera);
     if (!riding && (first || aim > 0.53) && !(aim > 0.76 && g.zoom >= 2.8) && p.hp > 0)
-      hands(renderer, p, w / h, aim, now, ui.aimingFrag);
+      hands(renderer, p, w / h, aim, now, ui.aimingFrag, sinceThrow);
     ui.paint(s, p, now, ring, project, !!locked, aim, hover.cover);
   }
   function exit() {
@@ -441,9 +444,10 @@ function firstPerson() {
   glove.round(0.035, -0.03, 0.005, 0.146, 0.15, 0.235, 0x683f2b);
   glove.mount(strike);
   const grip = node(scene);
+  const palm = new Batch();
+  palm.round(0.052, -0.267, 0.106, 0.195, 0.34, 0.19, 0x19555b, -0.33);
+  palm.round(0.017, -0.119, 0.046, 0.169, 0.158, 0.171, 0x623923);
   const grenade = new Batch();
-  grenade.round(0.052, -0.267, 0.106, 0.195, 0.34, 0.19, 0x19555b, -0.33);
-  grenade.round(0.017, -0.119, 0.046, 0.169, 0.158, 0.171, 0x623923);
   grenade.ball(0, 0, 0, 0.207, 0.245, 0.21, 0x354e45);
   for (const height of [-0.045, 0.019, 0.08])
     grenade.cone(
@@ -460,16 +464,19 @@ function firstPerson() {
   grenade.round(0.024, 0.158, 0, 0.15, 0.033, 0.065, 0xffac40);
   grenade.round(0.121, 0.064, 0.013, 0.028, 0.202, 0.064, 0xe0722c, 0, 0, 0.26);
   for (let j = 0; j < 3; j++)
-    grenade.round(-0.029, -0.076 + 0.037 * j, 0.083, 0.154, 0.038, 0.071, 0x7d4930, 0, -0.17);
-  grenade.mount(grip);
+    palm.round(-0.029, -0.076 + 0.037 * j, 0.083, 0.154, 0.038, 0.071, 0x7d4930, 0, -0.17);
+  palm.mount(grip);
+  const heldFrag = grenade.mount(grip);
   const pin = new T.Mesh(
     new T.TorusGeometry(0.045, 0.007, 5, 16),
     new T.MeshLambertMaterial({ color: 0xf7de8e }),
   );
   pin.position.set(-0.073, 0.122, 0);
   grip.add(pin);
-  return (renderer, p, aspect, aim, t, throwing) => {
-    hand.visible = !throwing && !p.cut;
+  return (renderer, p, aspect, aim, t, throwing, sinceThrow) => {
+    const release = !throwing && !p.cut && sinceThrow < 0.265;
+    const recover = clamp((0.47 - sinceThrow) / 0.21, 0, 1);
+    hand.visible = !throwing && !release && !p.cut;
     strike.visible = !!p.cut;
     if (p.cut) {
       const phase = swing(p.cut);
@@ -481,8 +488,18 @@ function firstPerson() {
       );
       strike.rotation.set(0.447 - 0.44 * phase, phase * 1.31 + 0.318, -0.92, 'YXZ');
     }
-    grip.visible = throwing;
-    if (throwing) {
+    grip.visible = throwing || release;
+    heldFrag.visible = pin.visible = throwing;
+    if (release) {
+      const phase = sinceThrow / 0.265;
+      const lift = Math.sin(phase * Math.PI);
+      grip.position.set(
+        (0.24 - 0.048 * lift) * clamp(aspect, 0.54, 1),
+        -0.154 + 0.156 * lift - 0.35 * phase ** 2,
+        -0.64 - 0.245 * lift,
+      );
+      grip.rotation.set(0.16 - 0.78 * lift, 0.29 - 0.17 * lift, -0.16 + 0.43 * lift);
+    } else if (throwing) {
       grip.position.set(0.248 * clamp(aspect, 0.54, 1), -0.172 + 0.007 * Math.sin(t * 5), -0.638);
       grip.rotation.set(0.16, 0.29, -0.16 + 0.03 * Math.sin(t * 3));
     }
@@ -510,7 +527,7 @@ function firstPerson() {
       y = -(0.243 + walk * 0.011) * hip - aim * (id === 1 ? 0.121 : 0.149);
     hand.position.set(
       x,
-      y - reload * 0.15 - Math.sin(t * 1.6) * 0.003,
+      y - reload * 0.15 - Math.sin(t * 1.6) * 0.003 - recover ** 2 * 0.36,
       -0.452 + p.visualKick * 0.055 - reload * 0.055,
     );
     hand.rotation.set(

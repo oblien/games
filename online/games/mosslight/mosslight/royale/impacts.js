@@ -1,6 +1,27 @@
 import * as T from 'three';
 
 const { cos, sin, random, min, max } = Math;
+
+// Start the visible throw at the gloved hand. The offset falls to zero
+// during the first 0.16 s. Never move the simulated projectile or change
+// the guide, bounce or blast. Cap the screen size for close fly-bys too.
+export function positionGrenade(mesh, g, camera, age, inHand) {
+  const pos = mesh.position.set(g.x, g.y, g.z).applyMatrix4(camera.matrixWorldInverse);
+  if (inHand && age < 0.16) {
+    const lift = (1 - age / 0.16) ** 2;
+    pos.x += 0.29 * lift * min(1, camera.aspect);
+    pos.y -= 0.25 * lift;
+    pos.z -= 0.64 * lift;
+  }
+  const scale = min(1, (max(0, -pos.z) * 0.4) / camera.projectionMatrix.elements[5]);
+  mesh.scale.setScalar(scale);
+  mesh.rotation.set(-age * 9.1, 0, age * 5.7);
+  pos.applyMatrix4(camera.matrixWorld);
+  const flash = mesh.children[0];
+  flash.scale.setScalar(1.38 + 0.48 * sin(g.fuse * 23));
+  flash.material.opacity = scale * 0.88;
+}
+
 // Use fixed pools for the busiest effects. A whole volley uses one draw per
 // material for sparks, casings and tracers. Overwriting the oldest particle
 // bounds allocations even with twelve automatic weapons at close range.

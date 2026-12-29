@@ -214,7 +214,7 @@ export function controller($, net, ui, touch, sounds) {
   });
   function prepare() {
     const p = net.local();
-    if (canPlay() && p.frag && !p.chute && !mounted(p)) {
+    if (canPlay() && p.frag && !p.chute && !p.cut && !mounted(p)) {
       aimingFrag = true;
       fire = state.pressed = false;
     }
@@ -380,7 +380,7 @@ export function controller($, net, ui, touch, sounds) {
       state.x = on ? clamp(dx + down('KeyD') - down('KeyA'), -1, 1) : 0;
       state.z = on ? clamp(dz + down('KeyW') - down('KeyS'), -1, 1) : 0;
       state.fast = on && !!(dive || down('ShiftLeft', 'ShiftRight') || Math.hypot(dx, dz) > 0.93);
-      state.aim = on && !p?.cut && !p?.chute && (mouseAim || touchAim);
+      state.aim = on && !aimingFrag && !p?.cut && !p?.chute && (mouseAim || touchAim);
       if ((sliding && !p?.slide) || flying !== mounted(p)) crouch = false;
       flying = mounted(p);
       sliding = !!p?.slide;
@@ -388,8 +388,8 @@ export function controller($, net, ui, touch, sounds) {
       state.lift = on && !!(lift || down('Space'));
       if (on && tracking) followBoss(net.state, p, state, dt);
       state.assist = touch;
-      state.fire = on && fire && !!p && (mounted(p) || gunOf(p).tag !== 'SEMI');
-      if (!on) state.pressed = false;
+      state.fire = on && !aimingFrag && fire && !!p && (mounted(p) || gunOf(p).tag !== 'SEMI');
+      if (!on || aimingFrag) state.pressed = false;
       $('ads').classList.toggle('active', state.aim);
       $('kneel').classList.toggle('active', crouch);
       return kick;

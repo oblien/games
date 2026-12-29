@@ -65,6 +65,20 @@ export function bounce(f, g, dt) {
     } else g.y = y;
   }
 }
+// The launch starts at the player's eye. Allow the outgoing throw half
+// a second to clear the warning radius. Still warn about a short toss or
+// a rebound with more than a second left to move, even on a remote client
+// where the packet contains a fuse and position but no projectile velocity.
+export function nearbyGrenade(s, p) {
+  let nearest = null;
+  for (const g of s.grenades) {
+    if (g.by === p.index ? g.fuse > fuseTime - 0.5 : s.players[g.by]?.team === p.team) continue;
+    if (nearest && nearest.fuse <= g.fuse) continue;
+    if (hypot(g.x - p.x, g.z - p.z, g.y - p.y - 1) < blastRadius + 1) nearest = g;
+  }
+  return nearest;
+}
+
 function explode(s, g) {
   const { obstruction, walls, crates, island } = s.field;
   const owner = s.players[g.by];
