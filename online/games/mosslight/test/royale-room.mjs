@@ -7,6 +7,25 @@ try {
   await guest.get('fill').filter({ hasText: 'Friends only' }).waitFor();
   await host.shot('room');
   await guest.shot('guestLobby');
+  // The full island starts opponents out of firing range. Confirm the
+  // assigned districts are different and neither player takes a spawn hit.
+  await host.tap('deploy');
+  await Promise.all([host, guest].map((p) => p.get('dropMap').waitFor()));
+  const places = await Promise.all([host, guest].map((p) => p.get('dropName').textContent()));
+  assert.notEqual(places[0], places[1]);
+  await guest.shot('landingChoices');
+  await Promise.all([host, guest].map((p) => p.get('target').locator('b').waitFor({ timeout: 180000 })));
+  await guest.tap('shoot');
+  await guest.get('weapon').locator('strong').filter({ hasNotText: '30' }).waitFor();
+  await host.get('shield').locator('b').filter({ hasText: '35' }).waitFor();
+  console.log('Far starts and guest fire passed', places);
+  await host.page.keyboard.press('p');
+  await host.tap('retire');
+  await guest.get('lobby').waitFor();
+  // Verdant Isle has a fixed sight line for the close-range duel and
+  // winner persistence check. Return to Island Arena for the Duo rematch.
+  await host.tap('room-verdant');
+  await guest.get('room-verdant').and(guest.game.locator('[aria-pressed=true]')).waitFor();
   await host.tap('deploy');
   await Promise.all([host, guest].map((p) => p.get('alive').filter({ hasText: '2' }).waitFor()));
   console.log('Synced match');
@@ -44,12 +63,13 @@ try {
   assert.match(await host.get('placement').textContent(), /Victory/);
   await host.tap('return');
   await guest.get('lobby').waitFor();
+  await host.tap('room-arena');
   await host.tap('fill');
   await host.tap('format');
   await host.tap('deploy');
   await guest.get('alive').filter({ hasText: '12' }).waitFor();
   await guest.tap('expand');
-  await guest.get('map').tap({ position: { x: 81, y: 83 } });
+  await guest.get('map').tap();
   await host.get('float').locator('div').filter({ hasText: '◆' }).waitFor();
   await host.shot('duos');
   console.log('Rematch with duos and shared map ping passed');

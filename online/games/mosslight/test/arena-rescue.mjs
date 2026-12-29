@@ -45,7 +45,7 @@ try {
   await wait('roomLine', '3 / 8');
   console.log('Party joined');
   net.launch();
-  host.update(4.2);
+  host.update(16);
   const s = net.state,
     [friend, p, enemy] = s.players;
   assert.equal(enemy.id, rival.game.snapshot.self);

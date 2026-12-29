@@ -3,6 +3,7 @@ import { packArena, unpackArena, applyArenaFrame } from './arena-packet.js';
 import { ARENA, HUNT, CLASSIC } from './island-field.js';
 import { delta, mix } from './map.js';
 import { motion } from './combat.js';
+import { inWorld, choosing, dropTime } from './deployment.js';
 import { makeMatch, input, defeat, command, tick } from './match.js';
 
 // The room host simulates all health, inventory, hits, bots and storm changes.
@@ -32,8 +33,7 @@ export function encode(s, seats) {
     p.damage,
   ]);
   const bits = [];
-  for (let i = 0; i < s.loot.length; i++)
-    bits[i >> 4] = (bits[i >> 4] || 0) | (+s.loot[i].gone << (i % 16));
+  for (let i = 0; i < s.loot.length; i++) bits[i >> 4] = (bits[i >> 4] || 0) | (+s.loot[i].gone << i % 16);
   const boxes = s.loot.slice(s.fixed).map((i) => [q(i.x), q(i.z), q(i.y)]);
   const markers = [];
   s.markers.forEach((v, i) => {
@@ -127,7 +127,7 @@ export function decode(old, packet, seats, save) {
     ![0, 1, 2].includes(level) ||
     !Number.isInteger(t) ||
     t < 0 ||
-    t > (mode === HUNT ? 24100 : 20000) ||
+    t > (mode === CLASSIC ? 20000 : 24600) ||
     (winner !== null && (!Number.isInteger(winner) || winner < -1 || winner > 11)) ||
     !Array.isArray(rows) ||
     rows.length > 12 ||
@@ -138,9 +138,9 @@ export function decode(old, packet, seats, save) {
         finite(r) &&
         r.length === 18 &&
         Number.isInteger(r[0]) &&
-        Math.abs(r[1]) < 12000 &&
-        Math.abs(r[3]) < 12000 &&
-        Math.abs(r[2]) < 6000 &&
+        (mode === ARENA
+          ? inWorld(r[1] * 0.01, r[3] * 0.01, -0.1) && Math.abs(r[2]) < 13000
+          : Math.abs(r[1]) < 12000 && Math.abs(r[3]) < 12000 && Math.abs(r[2]) < 6000) &&
         r[6] >= 0 &&
         r[6] <= 100 &&
         r[15] >= 0 &&
@@ -224,7 +224,7 @@ export function decode(old, packet, seats, save) {
   });
   s.loot.length = s.fixed;
   for (const [x, z, y] of boxes) s.loot.push({ x: x * 0.01, y: y * 0.01, z: z * 0.01, k: 6 });
-  s.loot.forEach((v, i) => (v.gone = !!(bits[i >> 4] & (1 << (i % 16)))));
+  s.loot.forEach((v, i) => (v.gone = !!(bits[i >> 4] & (1 << i % 16))));
   s.grenades = gren.map(([x, y, z, fuse, by]) => ({
     x: x * 0.01,
     y: y * 0.01,
@@ -303,6 +303,7 @@ const actions = [
   'ride',
   'cycle',
   'cut',
+  'site',
 ];
 function receive(s, p, list) {
   if (!Array.isArray(list)) return;
@@ -366,6 +367,7 @@ export function accept(s, from, data) {
   p.lastInput = s.time;
   p.viewAt = data.length === 10 ? seen * 0.01 : null;
   receive(s, p, list);
+  if (choosing(s)) p.control.yaw = p.yaw;
 }
 export function session(game, onScreen, unlock = () => {}) {
   const snap = () => game.snapshot;
@@ -452,6 +454,7 @@ export function session(game, onScreen, unlock = () => {}) {
           p.triggerUntil = state.time + 0.105;
         }
         Object.assign(c, controls);
+        if (choosing(state)) c.yaw = p.yaw;
         // A tap is buffered by triggerUntil and consumed on the first
         // shot. Treat only a real hold as automatic fire on long frames.
         c.fire = !!controls.fire;
@@ -546,6 +549,9 @@ export function session(game, onScreen, unlock = () => {}) {
   }
   return {
     launch,
+    skipDrop() {
+      if (!snap().online && choosing(state)) state.time = dropTime;
+    },
     show,
     local,
     host,

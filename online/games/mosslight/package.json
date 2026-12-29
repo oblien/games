@@ -26,6 +26,7 @@
     "test:arena-room": "node test/arena-room.mjs",
     "test:royale-room": "node test/royale-room.mjs",
     "test:royale-solo": "npm run build:solo && node test/royale-solo.mjs",
+    "test:arena-drop": "npm run build:wifi && node test/arena-drop.mjs",
     "test:arena-layout": "node test/arena-layout.mjs",
     "test:arena-aim": "npm run build:wifi && node test/arena-aim.mjs",
     "test:arena-touch": "npm run build:wifi && node test/arena-touch.mjs",
@@ -37,6 +38,7 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "acorn": "8.15.0",
     "esbuild": "0.28.2",
     "playwright": "1.63.0",
     "ws": "8.23.4"

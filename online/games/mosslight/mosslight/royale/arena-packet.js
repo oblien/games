@@ -2,7 +2,8 @@
 // 14 walls, 8 springs, 8 grenades, loot and pings still fit under 2048 bytes.
 // A new guest needs only this frame plus the room's existing island save.
 import { delta } from './map.js';
-import { wall, HUNT } from './island-field.js';
+import { wall, HUNT, ARENA } from './island-field.js';
+import { mapCenter } from './deployment.js';
 
 const names = [
   'out',
@@ -37,13 +38,17 @@ export function packArena(s, packet) {
       view.setUint16(at, Math.round(v), true);
       at += 2;
     };
-  const pos = (v) => short(v * 100);
+  // Signed centimetres span 655.36 m. Moving the origin to the centre of
+  // the chart preserves the far north without making any packet larger.
+  const bias = s.mode === ARENA ? mapCenter * 100 : 0;
+  const pos = (v) => short(Math.max(-32768, Math.min(32767, v * 100)));
+  const north = (z) => pos(z - bias / 100);
   const angle = (v) => short((Math.abs(v) > 3.142 ? delta(v, 0) : v) * 1000);
   byte(rows.length);
   for (const [i, row] of rows.entries()) {
     const p = s.players[i];
     byte(row[0] + 2);
-    for (let n = 1; n <= 5; n++) short(row[n]);
+    for (let n = 1; n <= 5; n++) short(row[n] - (n === 3 ? bias : 0));
     for (let n = 6; n <= 10; n++) byte(row[n]);
     short(row[11]);
     short(row[12]);
@@ -78,7 +83,7 @@ export function packArena(s, packet) {
     byte(p.rest * 10);
     byte(p.dash * 100);
     byte(p.dashWait * 100);
-    byte((p.altitude || 0) * 8);
+    byte(Math.min(255, (p.altitude || 0) * (bias ? 4 : 8)));
     byte(p.buildWait * 100);
     byte(p.cool * 100);
     byte(p.heat * 100);
@@ -89,14 +94,14 @@ export function packArena(s, packet) {
       byte(1);
       pos(p.lastImpact.x);
       pos(p.lastImpact.y);
-      pos(p.lastImpact.z);
+      north(p.lastImpact.z);
     } else byte(0);
   }
   for (const [k, list] of [bits, boxes, gren, pins].entries()) {
     byte(list.length);
     for (const entry of list) {
       if (k === 0) short(entry);
-      else for (const n of entry) short(n);
+      else for (let j = 0; j < entry.length; j++) short(entry[j] - (j === (k === 1 ? 1 : 2) ? bias : 0));
     }
   }
   byte(events.length);
@@ -113,7 +118,7 @@ export function packArena(s, packet) {
   byte(s.field.walls.length);
   for (const a of s.field.walls) {
     pos(a.x);
-    pos(a.z);
+    north(a.z);
     byte(a.axis);
     byte(a.owner);
     pos(a.born);
@@ -123,7 +128,7 @@ export function packArena(s, packet) {
   for (const a of s.field.blooms) {
     pos(a.x);
     pos(a.y);
-    pos(a.z);
+    north(a.z);
     byte(a.owner);
     pos(a.born);
   }
@@ -135,7 +140,7 @@ export function packArena(s, packet) {
     short(b.maxHP);
     pos(b.x);
     pos(b.y);
-    pos(b.z);
+    north(b.z);
     angle(b.yaw);
     pos(b.bank);
     pos(b.vy);
@@ -151,7 +156,7 @@ export function packArena(s, packet) {
     if (a) {
       pos(a.x);
       pos(a.y);
-      pos(a.z);
+      north(a.z);
       angle(a.angle);
       pos(a.r);
       pos(a.at);
@@ -183,7 +188,9 @@ export function unpackArena(frame) {
       at += 2;
       return v;
     };
+    const bias = mode === ARENA ? mapCenter * 100 : 0;
     const pos = () => int() / 100;
+    const north = () => (int() + bias) / 100;
     const list = (limit, read) => {
       const count = byte();
       check(count <= limit);
@@ -195,7 +202,7 @@ export function unpackArena(frame) {
         byte() - 2,
         int(),
         int(),
-        int(),
+        int() + bias,
         int(),
         int(),
         byte(),
@@ -252,7 +259,7 @@ export function unpackArena(frame) {
         rest: byte() / 10,
         dash: byte() / 100,
         dashWait: byte() / 100,
-        altitude: byte() / 8,
+        altitude: byte() / (bias ? 4 : 8),
         buildWait: byte() / 100,
         cool: byte() / 100,
         heat: byte() / 100,
@@ -265,14 +272,14 @@ export function unpackArena(frame) {
       check(
         p.cause >= -6 && p.cause <= 9 && p.cut <= 0.6 && p.attacker < 12 && p.rest <= 17 && p.flight <= 14,
       );
-      if (byte()) p.lastImpact = { x: pos(), y: pos(), z: pos(), len: 0 };
+      if (byte()) p.lastImpact = { x: pos(), y: pos(), z: north(), len: 0 };
       extra.push(p);
       return row;
     });
     const bits = list(12, short),
-      boxes = list(12, () => [int(), int(), int()]),
-      gren = list(8, () => [int(), int(), int(), short(), short()]),
-      pins = list(12, () => [short(), int(), int(), short()]);
+      boxes = list(12, () => [int(), int() + bias, int()]),
+      gren = list(8, () => [int(), int(), int() + bias, short(), short()]),
+      pins = list(12, () => [short(), int(), int() + bias, short()]);
     const events = list(7, () => {
       const seq = short(),
         name = names[byte()];
@@ -282,8 +289,8 @@ export function unpackArena(frame) {
     const rewards = byte(),
       cleared = byte();
     const crates = list(16, byte);
-    const walls = list(14, () => wall(pos(), pos(), byte(), byte(), pos(), byte()));
-    const blooms = list(8, () => ({ x: pos(), y: pos(), z: pos(), owner: byte(), born: pos() }));
+    const walls = list(14, () => wall(pos(), north(), byte(), byte(), pos(), byte()));
+    const blooms = list(8, () => ({ x: pos(), y: pos(), z: north(), owner: byte(), born: pos() }));
     check(walls.every((w) => w.axis < 16 && w.owner < rows.length));
     check(blooms.every((b) => b.owner < rows.length));
     let boss = null;
@@ -297,7 +304,7 @@ export function unpackArena(frame) {
         maxHP: short(),
         x: pos(),
         y: pos(),
-        z: pos(),
+        z: north(),
         yaw: int() / 1000,
         bank: pos(),
         vy: pos(),
@@ -316,7 +323,7 @@ export function unpackArena(frame) {
         const a = (boss.attack = {
           x: pos(),
           y: pos(),
-          z: pos(),
+          z: north(),
           angle: int() / 1000,
           r: pos(),
           at: pos(),

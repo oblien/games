@@ -1,10 +1,107 @@
 import { surface } from './geometry.js';
 import { objects, houses, ground, roads, sectors, distance } from './map.js';
 import { zone } from './match.js';
-import { terrain, road, deck, trees, landmarks } from '../island.js';
+import { terrain, road, deck, trees, landmarks, woods, northProps } from '../island.js';
+import { route } from '../county.js';
+import { lift, mapCenter, mapSize, districts, nearestSite, occupied } from './deployment.js';
 import { HUNT, CLASSIC, ARENA, sectors as district } from './island-field.js';
 import { marks } from './encounter.js';
-let plate, isle;
+let plate, isle, world;
+
+// Bake a shaded relief once from the same height field used by locomotion.
+// The minimap only copies the visible part of this canvas during the round.
+function worldMap() {
+  const n = mapSize,
+    c = surface(n),
+    image = c.createImageData(n, n),
+    u = image.data;
+  const water = [13, 82, 106],
+    flat = [153, 195, 91],
+    hill = [79, 143, 84];
+  const heights = new Float32Array(n);
+  for (let j = 0; j < n; j++) {
+    const z = j + mapCenter - n / 2;
+    let left = -3.4;
+    for (let i = 0; i < n; i++) {
+      const x = i - n / 2,
+        y = terrain(x, z),
+        k = 4 * (j * n + i);
+      const color =
+        y < -2.95
+          ? water
+          : y < -1.6
+            ? [18, 116, 138]
+            : y < -0.48
+              ? [37, 153, 158]
+              : y < 0
+                ? [107, 210, 187]
+                : y < 0.88
+                  ? [247, 218, 156]
+                  : z < -195
+                    ? x < -18
+                      ? [212, 115, 78]
+                      : x > 18
+                        ? [147, 131, 197]
+                        : [160, 206, 214]
+                    : y > 16
+                      ? [78, 124, 91]
+                      : y > 9
+                        ? hill
+                        : y > 4
+                          ? [112, 169, 86]
+                          : flat;
+      const light =
+        y < 0
+          ? 0.98 + 0.02 * Math.sin(0.15 * z + 0.08 * x)
+          : 1 + 0.21 * Math.tanh(y - left + (y - heights[i])) + 0.04 * Math.sin(y * 2);
+      for (let h = 0; h < 3; h++) u[k + h] = color[h] * light;
+      u[k + 3] = 255;
+      left = heights[i] = y;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  const b = surface(n * 2);
+  b.drawImage(c.canvas, 0, 0, n * 2, n * 2);
+  b.scale(2, 2);
+  b.translate(n / 2, n / 2 - mapCenter);
+  for (const a of woods) circle(b, a.x, a.z, 1.9, '#285d44a8');
+  for (const a of northProps) circle(b, a.x, a.z, 1.6, '#32335d77');
+  b.beginPath();
+  for (const inner of [false, true]) {
+    for (let j = 0; j <= 240; j++) {
+      const q = route((j * Math.PI) / 120, 0, inner);
+      if (!j) b.moveTo(q.x, q.z);
+      else b.lineTo(q.x, q.z);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = route((i * Math.PI) / 2),
+      q = route((i * Math.PI) / 2, 0, true),
+      x = i ? a.x : -2;
+    b.moveTo(x, a.z);
+    b.lineTo(i ? q.x : -2, i ? q.z : 40);
+  }
+  b.lineWidth = 7;
+  b.strokeStyle = '#526e4d';
+  b.stroke();
+  b.lineWidth = 5;
+  b.strokeStyle = '#f0cb8e';
+  b.stroke();
+  b.beginPath();
+  b.arc(0, 0, 61, 0, Math.PI * 2);
+  b.clip();
+  b.drawImage((isle ??= homeMap()), -64, -64, 128, 128);
+  return b.canvas;
+}
+
+export function mapPoint(canvas, field, e) {
+  const r = canvas.getBoundingClientRect(),
+    span = field.extent || 250;
+  return {
+    x: ((e.clientX - r.left - r.width / 2) * span) / r.height,
+    z: ((e.clientY - r.top - r.height / 2) * span) / r.height + (field.centerZ || 0),
+  };
+}
 function homeMap() {
   const c = surface(640);
   c.fillStyle = '#105475';
@@ -111,21 +208,24 @@ function terrainMap() {
   }
   return c.canvas;
 }
-export function drawMap(canvas, s, p, full = false, mode = s?.mode ?? ARENA) {
-  const island = mode !== CLASSIC;
-  const bg = island ? (isle ??= homeMap()) : (plate ??= terrainMap());
-  const span = island ? 128 : 250;
+export function drawMap(canvas, s, p, full = false, mode = s?.mode ?? ARENA, landing = false) {
+  const island = mode !== CLASSIC,
+    wide = mode === ARENA;
+  const bg = wide ? (world ??= worldMap()) : island ? (isle ??= homeMap()) : (plate ??= terrainMap());
+  const span = wide ? mapSize : island ? 128 : 250;
+  const mid = wide ? mapCenter : 0;
   const c = canvas.getContext('2d'),
-    n = canvas.width,
-    scale = n / (full ? span : island ? 56 : 94),
+    n = canvas.height,
+    width = canvas.width,
+    scale = n / (full ? span : wide ? 130 + lift(p, s.field) * 84 : island ? 56 : 94),
     cx = full ? 0 : p.x,
-    cz = full ? 0 : p.z;
-  const X = (x) => n * 0.5 + (x - cx) * scale,
+    cz = full ? mid : p.z;
+  const X = (x) => width * 0.5 + (x - cx) * scale,
     Z = (z) => n * 0.5 + (z - cz) * scale;
-  c.fillStyle = '#15546d';
+  c.fillStyle = '#0d526a';
   c.fillRect(0, 0, n, n);
-  c.drawImage(bg, X(-span / 2), Z(-span / 2), scale * span, scale * span);
-  if (s && island) {
+  c.drawImage(bg, X(-span / 2), Z(mid - span / 2), scale * span, scale * span);
+  if (s && island && !landing) {
     c.fillStyle = '#523823';
     for (const a of s.field.blocks) c.fillRect(X(a.x - 0.5), Z(a.z - 0.5), scale, scale);
     for (const a of s.field.walls) {
@@ -146,24 +246,50 @@ export function drawMap(canvas, s, p, full = false, mode = s?.mode ?? ARENA) {
     c.lineWidth = 1.5;
     for (let i = 1; i < 8; i++) {
       c.beginPath();
-      c.moveTo((n * i) / 8, 0);
-      c.lineTo((n * i) / 8, n);
+      c.moveTo(width / 2 + (n * (i - 4)) / 8, 0);
+      c.lineTo(width / 2 + (n * (i - 4)) / 8, n);
       c.moveTo(0, (n * i) / 8);
       c.lineTo(n, (n * i) / 8);
       c.stroke();
     }
-    for (const a of island ? district : sectors) {
-      c.font = '800 32px Barlow,sans-serif';
+    const sites = wide ? s?.field.sites || districts : island ? district : sectors;
+    const chosen = landing && nearestSite(s.field, p);
+    for (const a of sites) {
+      const selected = a === chosen,
+        taken = landing && occupied(s, p.team, a);
+      const x = X(a.x),
+        y = Z(a.z);
+      if (landing) {
+        if (selected) circle(c, x, y, 37, '#ffcb394a', '#ffdf77', 4);
+        circle(
+          c,
+          x,
+          y,
+          selected ? 20 : 13,
+          selected ? '#ffcd37' : taken ? '#647782' : '#fcffed',
+          '#0c3442',
+          5,
+        );
+        if (selected) circle(c, x, y, 7, '#102b34');
+      }
+      c.font = !wide
+        ? '800 32px Barlow,sans-serif'
+        : landing
+          ? '800 31px Barlow,sans-serif'
+          : '800 26px Barlow,sans-serif';
       c.textAlign = 'center';
       c.lineWidth = 7;
       c.lineJoin = 'round';
       c.strokeStyle = '#142f31';
-      c.strokeText(a.name.toUpperCase(), X(a.x), Z(a.z) + 9);
-      c.fillStyle = 'white';
-      c.fillText(a.name.toUpperCase(), X(a.x), Z(a.z) + 9);
+      const text = a.name.toUpperCase(),
+        label = y + (landing ? 51 : wide ? 28 : 9),
+        w = wide ? 123 : n;
+      c.strokeText(text, x, label, w);
+      c.fillStyle = selected ? '#ffe05c' : taken ? '#aac1cc' : 'white';
+      c.fillText(text, x, label, w);
     }
   }
-  if (!s) return;
+  if (!s || landing) return;
   const r = zone(s);
   c.beginPath();
   c.rect(0, 0, n, n);
@@ -235,7 +361,7 @@ export function drawMap(canvas, s, p, full = false, mode = s?.mode ?? ARENA) {
   c.rotate(p.yaw);
   c.beginPath();
   c.moveTo(0, 0);
-  c.arc(0, 0, n * 0.24, -2.14, -1);
+  c.arc(0, 0, n * (wide && full ? 0.064 : 0.24), -2.14, -1);
   c.closePath();
   c.fillStyle = '#fffbcf59';
   c.fill();

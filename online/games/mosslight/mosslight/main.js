@@ -161,7 +161,7 @@ export function mount(root, game, openBattle) {
     shoulder = 0,
     wetTimer;
   const cooldowns = new Map();
-  const north = dragonScene(env.village, env.paint),
+  const north = dragonScene(env.village, env.paint, scene),
     castsAt = new Map();
   let lastBreath = -3,
     releaseAtGround = false,
@@ -1389,7 +1389,8 @@ export function mount(root, game, openBattle) {
     if (!$('guide').hidden) {
       $('guide').querySelector('article').scrollTop = 0;
       showCrown();
-      $('graphics').textContent = 'Graphics · ' + (options.preset === 2 ? 'Lite' : options.label('graphics'));
+      $('graphics').textContent =
+        'Graphics · ' + (options.preset === 2 ? 'Lite' : options.label('graphics'));
       map(p, data, others, flock(data, team()), lookup, isHost(), me());
     }
   }
@@ -1937,7 +1938,8 @@ export function mount(root, game, openBattle) {
       return;
     }
     present(dt, moving);
-    quality = options.preset === 2 ? 0.62 : options.preset === 3 ? 0.79 : options.preset === 1 ? 1 : detail(dt);
+    quality =
+      options.preset === 2 ? 0.62 : options.preset === 3 ? 0.79 : options.preset === 1 ? 1 : detail(dt);
     requestAnimationFrame(frame);
   }
   const bay = clover({
@@ -2007,6 +2009,7 @@ export function mount(root, game, openBattle) {
       sunlight(nightShift);
       env.update(a, t, cam, null, low);
       country(a, t, data, low);
+      north.land(a, t, data);
       floatBalloon({ x: a.x, z: a.z, flying: true }, t, true);
     },
     exit() {

@@ -1,5 +1,6 @@
 import * as verdant from './map.js';
 import { valid } from '../island.js';
+import { approach, choosing, distribute, dropHeight, islandCircles, selectSite } from './deployment.js';
 import { remember } from './lag.js';
 import { beginCut, cutTick } from './blade.js';
 import { ai } from './bots.js';
@@ -70,25 +71,18 @@ export function circlePlan(seed, field = verdant, mode = CLASSIC) {
       { x: 0, z: 0, r: 58, wait: 240, end: 240 },
     ];
 
+  if (field.wide) return islandCircles(seed, field);
   const rng = random(seed + 341);
   let x = 0,
     z = 0;
-  const plan = [{ x, z, r: field.island ? 58 : 118, end: 0 }];
-  for (const [end, r] of field.island
-    ? [
-        [36, 43],
-        [68, 29],
-        [97, 17],
-        [118, 8],
-        [138, 0],
-      ]
-    : [
-        [48, 78],
-        [89, 46],
-        [126, 23],
-        [154, 9],
-        [180, 0],
-      ]) {
+  const plan = [{ x, z, r: 118, end: 0 }];
+  for (const [end, r] of [
+    [48, 78],
+    [89, 46],
+    [126, 23],
+    [154, 9],
+    [180, 0],
+  ]) {
     const f = plan.at(-1),
       angle = rng() * 6.283;
     x = f.x + Math.sin(angle) * (f.r - r) * 0.61;
@@ -104,7 +98,8 @@ export function zone(s) {
   const n = i < 0 ? s.plan.length - 1 : Math.max(1, i),
     next = s.plan[n],
     start = s.plan[n - 1];
-  const t = clamp((s.time - next.wait) / Math.max(0.01, next.end - next.wait), 0, 1);
+  const u = clamp((s.time - next.wait) / Math.max(0.01, next.end - next.wait), 0, 1);
+  const t = s.field.wide ? u * u * (3 - 2 * u) : u;
   return {
     x: mix(start.x, next.x, t),
     z: mix(start.z, next.z, t),
@@ -130,7 +125,7 @@ export function makeMatch(
     bots = false;
     duos = false;
   }
-  const field = mode === CLASSIC ? verdant : islandField(save);
+  const field = mode === CLASSIC ? verdant : islandField(save, !hunt);
   const { clearPoint, ground, lootSpots } = field;
   const rng = random(seed);
   const count = bots ? 12 : seats.length;
@@ -156,60 +151,47 @@ export function makeMatch(
     winner: null,
     markers: [],
   };
+  const sites = field.wide ? distribute(field, duos ? Math.ceil(count / 2) : count, seed) : null;
   const side = seed % 2 ? 1 : -1;
   for (let j = 0; j < count; j++) {
     const bot = j >= seats.length;
     const team = hunt ? 0 : duos ? j >> 1 : j;
-    let a = (duos ? team / Math.ceil(count / 2) : j / count) * Math.PI * 2;
-    let r = 54 + rng() * 35;
-    let x = side * r * Math.sin(a),
-      z = r * Math.cos(a);
-    if (team === 0) {
-      x = 1;
-      z = 60;
-    }
-    if (!bots && count === 2) {
-      x = -7;
-      z = j === 0 ? 15 : -15;
-    }
-    if (bot && j === count - 1) {
-      x = -3;
-      z = 28;
-    }
-    if (duos && j % 2) {
-      x = s.players[j - 1].x + 6;
-      z = s.players[j - 1].z + 3;
-    }
-    if (field.island) {
-      if (hunt) {
-        x = -2 + ((j % 4) - 1.5) * 2.2 + 3.3;
+    let p;
+    if (field.wide) {
+      p = approach(sites[team], duos && j % 2);
+    } else if (hunt) {
+      const x = -2 + ((j % 4) - 1.5) * 2.2 + 3.3,
         z = 18 + Math.floor(j / 4) * 3.2;
-      } else if (!bots && count === 2) {
-        x = -2;
-        z = j === 0 ? 19 : 0.5;
-      } else {
-        const radius = 34 + rng() * 10;
-        x = side * radius * Math.sin(a);
-        z = radius * Math.cos(a);
-        if (!team) {
-          x = -2;
-          z = 27;
-        }
-        if (duos && j % 2) {
-          x = s.players[j - 1].x + 3.7;
-          z = s.players[j - 1].z + 2;
-        }
-      }
-    }
-    let p = clearPoint(x, z, 1.1);
-    if (field.island)
-      for (let k = 1; k <= 45 && s.players.some((q) => distance(q, p) < 2.1); k++) {
+      p = clearPoint(x, z, 1.1);
+      for (let k = 1; k <= 45 && s.players.some((q) => distance(q, p) < 2.1); k++)
         p = clearPoint(
           x + 3 * Math.sin(k * 2.4) * Math.sqrt(k),
           z + 3 * Math.cos(k * 2.4) * Math.sqrt(k),
           1,
         );
+    } else {
+      const a = (duos ? team / Math.ceil(count / 2) : j / count) * Math.PI * 2;
+      const r = 54 + rng() * 35;
+      let x = side * r * Math.sin(a),
+        z = r * Math.cos(a);
+      if (!team) {
+        x = 1;
+        z = 60;
       }
+      if (!bots && count === 2) {
+        x = -7;
+        z = j === 0 ? 15 : -15;
+      }
+      if (bot && j === count - 1) {
+        x = -3;
+        z = 28;
+      }
+      if (duos && j % 2) {
+        x = s.players[j - 1].x + 6;
+        z = s.players[j - 1].z + 3;
+      }
+      p = clearPoint(x, z, 1.1);
+    }
     const primary = bot ? [0, 2, 3, 5, 0, 2, 4][j % 7] : 0;
     s.players.push({
       ...p,
@@ -217,7 +199,7 @@ export function makeMatch(
       id: seats[j] ?? '',
       team,
       bot,
-      y: ground(p.x, p.z) + (hunt ? 0 : field.island ? 22 : 31),
+      y: ground(p.x, p.z) + (hunt ? 0 : field.wide ? dropHeight : 31),
       vy: 0,
       vx: 0,
       vz: 0,
@@ -234,14 +216,16 @@ export function makeMatch(
       kills: 0,
       damage: 0,
       rank: 0,
-      yaw: hunt
-        ? Math.atan2(-2 - p.x, p.z + 2)
-        : team === 0
-          ? 0
-          : !bots && count === 2
-            ? Math.PI
-            : Math.atan2(-p.x, p.z),
-      pitch: hunt ? 0.208 : -0.11,
+      yaw: field.wide
+        ? p.yaw
+        : hunt
+          ? Math.atan2(-2 - p.x, p.z + 2)
+          : team === 0
+            ? 0
+            : !bots && count === 2
+              ? Math.PI
+              : Math.atan2(-p.x, p.z),
+      pitch: hunt ? 0.208 : field.wide ? -0.66 : -0.11,
       move: false,
       crouch: false,
       fast: false,
@@ -300,6 +284,11 @@ export function makeMatch(
         [-7, 17],
         [21, -16],
         [-26, -9],
+        [36, -254],
+        [-104, -102],
+        [112, 69],
+        [-14, 119],
+        [-142, 33],
       ]) {
         const p = clearPoint(x, z, 0.8);
         s.loot.push({ ...p, y: ground(p.x, p.z), k: 11, gone: false });
@@ -309,7 +298,14 @@ export function makeMatch(
   const next = s.plan[2] || s.plan[1];
   for (let i = 0; i < 2; i++) {
     const { x, z } = clearPoint(next.x + (i === 0 ? -14 : 15), next.z + 11);
-    s.loot.push({ x, z, y: ground(x, z), k: 10, at: i ? 83 : 34, gone: true });
+    s.loot.push({
+      x,
+      z,
+      y: ground(x, z),
+      k: 10,
+      at: field.wide ? (i ? 146 : 64) : i ? 83 : 34,
+      gone: true,
+    });
   }
   s.fixed = s.loot.length;
   if (hunt) dragonsTick(s, zone(s), 0);
@@ -384,11 +380,13 @@ function pickup(s, p, item) {
 }
 export function command(s, p, action, a, b) {
   if (!p || p.hp <= 0 || winning(s)) return;
+  if (action === 'site') return selectSite(s, p, a);
+  if (p.chute && choosing(s)) return;
   if (
     action === 'pin' &&
     Number.isFinite(a) &&
     Number.isFinite(b) &&
-    Math.hypot(a, b) < (s.field.island ? 58 : 121)
+    (s.field.island ? s.field.insideMap(a, b) : Math.hypot(a, b) < 121)
   ) {
     s.markers[p.team] = { x: a, z: b, end: s.time + 35 };
     const ally = s.duos && s.players[p.index ^ 1];
@@ -481,7 +479,7 @@ export function tick(s, dt) {
       (distance(p, ring) > ring.r || s.time >= s.plan.at(-1).end) &&
       Math.floor(s.time * 2) !== Math.floor((s.time - dt) * 2)
     )
-      hurt(s, null, p, [0, 2, 3, 5, 8, 14][ring.n], -1);
+      hurt(s, null, p, (s.field.wide ? [0, 1, 2, 3, 5, 8, 14] : [0, 2, 3, 5, 8, 14])[ring.n], -1);
   }
   grenades(s, dt);
   const live = alive(s);

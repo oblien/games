@@ -1,3 +1,4 @@
+import { firingLane } from './arena-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
@@ -15,7 +16,7 @@ import { accept, encode, decode, joinSeats } from '../mosslight/royale/room.js';
 const step = 0.025;
 function duel() {
   const s = makeMatch(16, ['host', 'guest'], false, false, 1, ARENA);
-  for (let n = 0; n < 170; n++) tick(s, step);
+  firingLane(s);
   return s;
 }
 
@@ -79,6 +80,7 @@ test('A* finds a new route around a placed wall then takes the direct route agai
 
 test('Duo bots can follow a shared waypoint, pick up a nearby egg, and ride to evade the ring', () => {
   const s = makeMatch(816, ['host'], true, true, 1, ARENA);
+  for (let n = 0; n < 640; n++) tick(s, step);
   const [p, q] = s.players;
   Object.assign(q, {
     chute: false,
@@ -191,7 +193,7 @@ test('Close cover softens sparks and a defeat leaves the sight clearer than a gr
 const squad = ['p', 'q', 'a', 'b'];
 function duo() {
   const s = makeMatch(52, squad, true, false, 1, ARENA);
-  for (let n = 0; n < 170; n++) tick(s, step);
+  for (let n = 0; n < 640; n++) tick(s, step);
   for (const [i, p] of s.players.entries()) {
     const x = -2,
       z = 19 - i * 2.7;
@@ -395,7 +397,7 @@ test('A cut ignores teammates, actors behind you, long range, mounted swings and
 test('An existing guest sees the last short movement to a rescue beacon immediately and snaps back on revive', () => {
   const seats = ['oak', 'moss', 'shore'];
   const s = makeMatch(691, seats, true, false, 1, ARENA);
-  for (let n = 0; n < 168; n++) tick(s, step);
+  for (let n = 0; n < 640; n++) tick(s, step);
   const guest = decode(null, encode(s, seats), seats);
   const [friend, p, enemy] = s.players;
   assert.ok(Math.hypot(friend.x - p.x, friend.z - p.z) > 3.15);

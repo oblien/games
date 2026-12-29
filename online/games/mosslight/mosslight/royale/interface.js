@@ -202,6 +202,24 @@ export function markup(touch) {
   <div id="watch" hidden><span></span>${button('cycle', 'lead', 'Next')}</div>
   <div id="net" hidden>Waiting for the host…</div>
  </div>
+ <section id="deployment" aria-label="Island Arena landing" hidden>
+  <div class="dropPanel">
+    <div class="dropMeta">${icon('map')} Island Arena <span id="dropClock"></span></div>
+    <div id="dropProgress"><i></i></div>
+    <h2>Choose your <br>landing</h2>
+    <p id="dropHelp"></p>
+    <div class="dropPick">
+      <button id="prevSite" aria-label="Previous district">${icon('lead')}</button>
+      <strong id="dropName" aria-live="polite"></strong>
+      <button id="nextSite" aria-label="Next district">${icon('lead')}</button>
+    </div>
+    ${button('jumpNow', 'play', 'Drop now', 'yellow big')}
+  </div>
+  <div class="dropChart">
+    <canvas id="dropMap" width="816" height="1024" aria-label="Choose a landing district on the map"></canvas>
+    <b>▲<br>N</b>
+  </div>
+ </section>
  <div id="overlay" hidden>
   <section id="guide" class="window" hidden>
     <div class="eyebrow">Field guide</div><h2>Controls</h2>
@@ -212,6 +230,7 @@ export function markup(touch) {
     <div class="choose"><span>Look speed</span><button id="sensitivity">Normal</button></div>
     <div class="choose"><span>Sound indicators</span><button id="cues">On</button></div>
     <p>Watch the compass for nearby rivals. Orange shows where shots came from. Blue marks footsteps. Crouch to move quietly.</p>
+    <p><b>Island Arena</b> · Pick one of 18 districts. Your team lands together. Follow the dashed ring as the storm closes.</p>
     <p><b>Bot duo</b> · Pair up with a ranger on Island Arena. Mark a safe spot on the map or middle-click to guide your partner.</p>
     <p><b>Island duos</b> · Reach your teammate’s green beacon within 20 seconds. Press E or tap Rescue and stay close for 2.2 seconds. Damage interrupts a rescue. Each ranger can return once.</p>
     <p>Walls cost 35 energy and springs cost 25. Energy refills over time. Ride for 14 seconds, then wait 17 seconds to take flight again. Fire beats frost, frost beats storm, storm beats fire. Defeat a dragon or deal a quarter of its damage to earn the bond when it falls.</p>

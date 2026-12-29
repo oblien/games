@@ -23,11 +23,13 @@ Open [localhost on port 8097](http://localhost:8097). The server binds to `0.0.0
 
 Select **Start Arena** on the island, press **P** on foot, open the journal with **M**, or walk to the striped balloon in the meadow. A guest can ask the host to take everyone. Use the difficulty button to choose Relaxed, Regular or Expert.
 
-- **Island Arena** uses the island you were exploring, including bridges, trees, buildings and your saved construction. Guide your parachute to the loot, break open green caches and stay inside the shrinking storm ring. A purple egg or two eliminations unlocks a dragon for this round. The wild dragon will fight back if you attack it.
+- **Island Arena** opens across the entire county, central island and northern Dragon Lands, including both road loops and saved construction. Pick one of 18 districts on the map or use the arrows. In solo play, **Drop now** or Enter starts the glide immediately. Rooms share a seven-second countdown. Rival teams have separate landing sites and partners descend together. Steer your parachute to loot and break open green caches. A purple egg or two eliminations unlocks a dragon for this round. The wild dragon will fight back if you attack it.
 - **Dragon Hunt** starts on foot in the meadow. Defeat Cinder, Skadi and Veyra in four minutes, solo or with up to seven friends. All hunters work together. Use **Track**, aim for the head and keep moving until the danger circles fade. A fallen teammate rejoins when the group defeats a dragon. Each win in the sequence unlocks a new mount. Try Cinder’s fire against Skadi, Skadi’s frost against Veyra and Veyra’s lightning against Cinder.
 - **Verdant Isle** keeps the original coastal battle royale, with its own landing sites, supply drops and storm.
 
 The two battle royales support free-for-all and Duos. A solo run pits you against eleven bots. For a practice match with a teammate, choose **Bot duo** in Island Arena. Brook will follow safe waypoints, cover you and try to reach you for a rescue. Room hosts can fill to twelve or choose **Friends only** with at least two people, or three for Duos. Friends pair by join order, starting with the host and first guest. Send a waypoint by tapping the map, pressing **N** or clicking the middle mouse button while aiming. In Island Arena, reach a fallen teammate’s green beacon within 20 seconds. Press **E** or tap **Rescue teammate** once and stay close for 2.2 seconds. Moving away or taking damage interrupts the rescue. Each ranger can return once, with 55 health.
+
+The opening safe zone covers the whole playable map for 56 seconds from the start of the countdown. The white dashed circle shows the next safe zone. When the storm approaches, the arrow points toward safety and gives the remaining distance in metres. The final circles converge on land. Clover Bay remains a separate ferry destination.
 
 ### Equipment and dragon bonds
 
@@ -153,6 +155,7 @@ npm run test:arena-hunt
 # Reproducible rounds with delayed, lost and repeated inputs
 npm run test:arena-stress -- 72
 # Check the menus and controls on phone, tablet and desktop screens
+npm run test:arena-drop
 npm run test:arena-layout
 # Local rooms test mouse aim, simultaneous touches, saved settings and rescues
 npm run test:arena-aim

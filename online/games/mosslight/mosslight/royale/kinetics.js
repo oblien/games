@@ -1,5 +1,5 @@
 import { clamp } from './map.js';
-import { coastLimit } from './island-field.js';
+import { choosing } from './deployment.js';
 
 const { cos, sin, exp, abs, hypot, max, min } = Math;
 export const flightDuration = 14;
@@ -70,10 +70,10 @@ function fly(p, i, dt, field, dx, dz) {
   const target = max(atTop + 2.25, forward + 2.25, p.altitude);
   p.vy += (clamp((target - p.y) * 5, -8, 14) - p.vy) * (1 - exp(-dt * 11));
   p.y = max(field.ground(p.x, p.z) + 1.2, p.y + p.vy * dt);
-  if (p.y > atTop + 1.12 && hypot(u, v) < coastLimit - 1.42) {
+  if (p.y > atTop + 1.12 && field.insideMap(u, v, 1.42)) {
     p.x = u;
     p.z = v;
-  } else if (hypot(u, v) < hypot(p.x, p.z) && field.fits(u, v, p.y - 1.15, 0.42, 3.8)) {
+  } else if (field.fits(u, v, p.y - 1.15, 0.42, 3.8)) {
     p.x = u;
     p.z = v;
   }
@@ -85,6 +85,10 @@ function fly(p, i, dt, field, dx, dz) {
 // footprint, rather than a single point at the centre of the avatar.
 export function islandMotion(p, i, dt, s) {
   const f = s.field;
+  if (p.chute && choosing(s)) {
+    i.jump = false;
+    return;
+  }
   const len = hypot(i.x, i.z);
   const n = 1 / max(1, len),
     u = cos(i.yaw),
@@ -148,7 +152,9 @@ export function islandMotion(p, i, dt, s) {
     p.grace = p.jumpBuffer = p.slide = 0;
   }
   const motion = p.chute
-    ? 9.8
+    ? f.wide
+      ? 15.6
+      : 9.8
     : p.heal
       ? 2.45
       : p.swim
@@ -187,8 +193,12 @@ export function islandMotion(p, i, dt, s) {
   p.vx += (gain * dx - p.vx) * g;
   p.vz += (gain * dz - p.vz) * g;
   const y = p.y;
-  if (p.chute) p.vy = i.fast ? -11.6 : -5.86;
-  else if (p.glide && p.vy < 0) p.vy += (-2.44 - p.vy) * (1 - exp(-dt * 13));
+  if (p.chute) {
+    // Smoothly open the chute and flare just above the landing surface.
+    const altitude = max(0, y - f.floor(p.x, p.z, y, 0.395));
+    const fall = f.wide ? 4.8 + (i.fast ? 11.6 : 3.8) * min(1, altitude / 6) : i.fast ? 11.6 : 5.86;
+    p.vy += (-fall - p.vy) * (1 - exp(-dt * 7.4));
+  } else if (p.glide && p.vy < 0) p.vy += (-2.44 - p.vy) * (1 - exp(-dt * 13));
   else p.vy = max(-27, p.vy - 21 * dt);
   const h = p.crouch ? 1.46 : 2.08;
   // A small sweep prevents a slide from crossing thin cover. If the full

@@ -1,3 +1,4 @@
+import { firingLane } from './arena-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentation, physicsStep } from '../mosslight/royale/interpolation.js';
@@ -77,7 +78,7 @@ test('Rendering cannot move the body used for collision, duplicate a shot or del
   const seats = ['a', 'b'];
   const s = makeMatch(104, seats, false, false, 1, ARENA);
   const draw = presentation(s);
-  for (let n = 0; n < 170; n++) tick(s, physicsStep);
+  firingLane(s);
   const p = s.players[0];
   p.control.fire = true;
   p.control.aim = true;

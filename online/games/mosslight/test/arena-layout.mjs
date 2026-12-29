@@ -81,9 +81,12 @@ try {
     const $ = (id) => r.getElementById(id);
     $('modeInfo').textContent = 'Battle royale  ·  12 rangers';
     $('objective').textContent =
-      'Be the last ranger standing. Raise cover, find a dragon egg and take the fight to the skies.';
+      'Choose one of 18 districts. Find a dragon egg, outrun the storm and be the last ranger standing.';
     $('arena').setAttribute('aria-pressed', 'true');
     $('alive').textContent = '12';
+    $('dropClock').textContent = 'Drop in 7s';
+    $('dropHelp').textContent = 'Tap a district on the map. Your parachute opens automatically.';
+    $('dropName').textContent = 'Blossom Bay';
     $('kills').textContent = '3';
     $('energy').hidden = $('blade').hidden = $('powers').hidden = false;
     $('life').lastElementChild.textContent = '100';
@@ -110,7 +113,8 @@ try {
     await document.fonts.ready;
     window.mode = (mode, touch) => {
       $('front').hidden = mode !== 'home';
-      $('battle').hidden = $('hud').hidden = mode === 'home';
+      $('deployment').hidden = mode !== 'drop';
+      $('battle').hidden = $('hud').hidden = mode !== 'battle';
       $('shell').classList.toggle('touch', touch);
     };
     window.inspect = (mode, safeTop, side, bottom) => {
@@ -121,9 +125,11 @@ try {
       style.setProperty('--onvo-right', side + 'px');
       style.setProperty('--onvo-bottom', bottom + 'px');
       const elements = (
-        mode === 'home'
-          ? 'brand modeTitle modeSub setting objective arena hunt verdant solo paired friends classic atlas armory help difficulty mute'
-          : 'counters partner feed compass bossBar ribbon expand countdown wall bloom ride cycleDragon track pad shoot ads hop kneel pickup energy life shield heal blade frag weapon reload'
+        mode === 'drop'
+          ? 'dropMap dropName dropClock prevSite nextSite dropHelp jumpNow dropProgress'
+          : mode === 'home'
+            ? 'brand modeTitle modeSub setting objective arena hunt verdant solo paired friends classic atlas armory help difficulty mute'
+            : 'counters partner feed compass bossBar ribbon expand countdown wall bloom ride cycleDragon track pad shoot ads hop kneel pickup energy life shield heal blade frag weapon reload'
       ).split(' ');
       const row = new Map();
       const bugs = [];
@@ -161,7 +167,7 @@ try {
     const touch = width < 720 || width < height || height < 514 || [1024, 1180].includes(width);
     const key = width + 'x' + height + (bottom ? '-safe' : '');
     await page.setViewportSize({ width, height });
-    for (const mode of ['home', 'battle']) {
+    for (const mode of ['home', 'battle', 'drop']) {
       await page.evaluate(([m, t]) => window.mode(m, t), [mode, touch]);
       for (const top of [52, 74]) {
         const row = await page.evaluate((args) => window.inspect(...args), [mode, top, side, bottom]);
@@ -196,7 +202,12 @@ try {
     .filter((row) => row.bugs.length)
     .map(({ key, mode, top, bugs }) => ({ key, mode, top, bugs }));
   assert.deepEqual(failures, []);
-  console.log(data.length, 'menu and combat layouts checked at', sizes.length, 'sizes. All controls fit.');
+  console.log(
+    data.length,
+    'menu, drop and combat layouts checked at',
+    sizes.length,
+    'sizes. All controls fit.',
+  );
 } finally {
   await browser.close();
 }

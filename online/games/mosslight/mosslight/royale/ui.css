@@ -162,7 +162,7 @@ h1 span {
   color: var(--sun);
 }
 #setting {
-  font: 800 max(13px, 0.169em)/1 var(--heavy);
+  font: 800 max(13px, 0.169em) / 1 var(--heavy);
   display: flex;
   align-items: center;
   gap: 0.7em;
@@ -192,7 +192,7 @@ h1 span {
 }
 .big {
   position: relative;
-  font: 800 clamp(18px, min(2.03vw, 3.24vh), 34px)/1 var(--heavy);
+  font: 800 clamp(18px, min(2.03vw, 3.24vh), 34px) / 1 var(--heavy);
   text-transform: uppercase;
   letter-spacing: 0.042em;
   height: 2.55em;
@@ -266,7 +266,7 @@ h1 span {
 }
 #prefs button,
 .nav button {
-  font: 800 clamp(15px, 1.22vw, 21px)/1 var(--heavy);
+  font: 800 clamp(15px, 1.22vw, 21px) / 1 var(--heavy);
   letter-spacing: 0.047em;
   text-transform: uppercase;
   height: 2.78em;
@@ -318,7 +318,7 @@ h1 span {
 }
 h2 {
   font:
-    900 clamp(28px, 5vh, 54px)/1.07 Archivo,
+    900 clamp(28px, 5vh, 54px) / 1.07 Archivo,
     system-ui;
   letter-spacing: -0.05em;
   text-transform: uppercase;
@@ -1523,7 +1523,7 @@ kbd {
 }
 #objective {
   font:
-    600 clamp(14px, 1.12vw, 18px)/1.45 system-ui,
+    600 clamp(14px, 1.12vw, 18px) / 1.45 system-ui,
     sans-serif;
   max-width: min(390px, 39vw);
   margin: 1em 0;
@@ -1538,7 +1538,7 @@ kbd {
   border-radius: 10px;
   padding: 4px;
   max-width: 100%;
-  font: 800 clamp(15px, 1.16vw, 19px)/1 var(--heavy);
+  font: 800 clamp(15px, 1.16vw, 19px) / 1 var(--heavy);
 }
 .modes button {
   transition:
@@ -2367,6 +2367,7 @@ kbd {
   white-space: nowrap;
   gap: 0.32em;
 }
+#jumpNow:after,
 #solo:has(+ #paired:not([hidden])):after {
   display: none;
 }
@@ -2574,5 +2575,186 @@ kbd {
   .touch #ribbon {
     font-size: 12px;
     padding: 4px 6px;
+  }
+}
+
+/* Landmarks stay tappable while the same chart adapts to portrait and short handhelds. */
+#deployment {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  padding: var(--inset) var(--edge) var(--floor);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 5vw, 110px);
+  background:
+    linear-gradient(112deg, #061f2a 3%, #093241f7 42%, #075165ee),
+    var(--arena-bg) center/cover;
+  container-type: size;
+}
+#deployment.leaving,
+#deployment.leaving * {
+  pointer-events: none;
+}
+.dropChart {
+  position: relative;
+  border-radius: 4%;
+  overflow: hidden;
+  height: min(100%, 1050px, 70vw);
+  aspect-ratio: 816/1024;
+  box-shadow:
+    0 12px 64px #00161f77,
+    0 0 0 2px #8dfad855;
+}
+#dropMap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.dropChart b {
+  position: absolute;
+  top: 3%;
+  left: 5%;
+  font: 800 clamp(12px, 2.1vh, 18px) / 1 var(--heavy);
+  color: #afffeb;
+  pointer-events: none;
+}
+.dropPanel {
+  width: clamp(220px, 32vw, 410px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2.7vh, 26px);
+}
+.dropPanel h2 {
+  font: 900 clamp(40px, 6.35vw, 86px) / 0.93 var(--heavy);
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.dropMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 clamp(14px, 1.8vw, 22px) / 1 var(--heavy);
+  text-transform: uppercase;
+  color: var(--ice);
+  letter-spacing: 0.07em;
+}
+.dropMeta svg,
+.dropPick svg {
+  width: 1.28em;
+  height: 1.28em;
+}
+#dropClock {
+  margin-left: auto;
+  color: var(--sun);
+  font-variant-numeric: tabular-nums;
+}
+#dropProgress {
+  height: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #d3fbff24;
+}
+#dropProgress i {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+  transform-origin: left;
+}
+#dropHelp {
+  margin: 0;
+  color: #cdf6f1;
+  font-size: clamp(13px, 1.33vw, 18px);
+}
+.dropPick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #00121c60;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.dropPick button {
+  width: clamp(44px, 6vw, 64px);
+  height: clamp(44px, 7vh, 68px);
+  color: var(--ice);
+}
+#prevSite svg {
+  transform: rotate(180deg);
+}
+#dropName {
+  font: 800 clamp(18px, 2.2vw, 30px) / 1 var(--heavy);
+  color: #ffe997;
+  white-space: nowrap;
+}
+#jumpNow {
+  min-height: 48px;
+  width: 100%;
+  margin: 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  #deployment {
+    flex-direction: column-reverse;
+    gap: 1.8vh;
+  }
+  .dropChart {
+    height: auto;
+    max-height: calc(100% - 223px);
+    width: min(100%, 66vh);
+    max-width: calc((100cqh - 223px) * 0.796875);
+  }
+  .dropPanel {
+    gap: 9px;
+    width: min(100%, 480px);
+  }
+  .dropPanel h2 {
+    font-size: clamp(24px, 6vw, 36px);
+    line-height: 1;
+  }
+  .dropPanel h2 br {
+    display: none;
+  }
+
+  #dropHelp {
+    font-size: 13px;
+  }
+  #jumpNow {
+    height: 50px;
+    min-height: 44px;
+  }
+  .dropPick button {
+    height: 44px;
+  }
+}
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  .dropPanel {
+    gap: clamp(5px, 1.6vh, 12px);
+    width: clamp(220px, 39vw, 360px);
+  }
+  .dropPanel h2 {
+    font-size: clamp(24px, 7.8vh, 44px);
+  }
+  .dropPanel h2 br {
+    display: none;
+  }
+  .dropPick button {
+    height: 42px;
+  }
+  #jumpNow {
+    height: 44px;
+    min-height: 42px;
+    font-size: 20px;
+  }
+  #dropHelp {
+    font-size: 12px;
+  }
+}
+@media (max-height: 345px), (max-aspect-ratio: 1/1) and (max-height: 690px) {
+  .dropPanel h2 {
+    display: none;
   }
 }

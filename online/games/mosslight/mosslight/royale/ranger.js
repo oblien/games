@@ -224,6 +224,7 @@ export function ranger(parent, index) {
     slide = 0,
     impact = 0,
     fall = 0,
+    canopy = 0,
     seeded = false,
     bank = 0,
     reach = 0,
@@ -282,11 +283,14 @@ export function ranger(parent, index) {
       r.root.visible = !first && p.hp > 0;
       gun.visible = !ride && !p.cut;
       const swing = blade(p.cut, p.pitch);
-      r.chute.visible = !!wing;
-      // A folded wing on short glides keeps the reticle clear for teammates.
-      r.chute.scale.setScalar(p.chute ? 1 : 0.64);
-      r.chute.rotation.x = p.chute ? 0 : -0.32;
-      r.chute.rotation.z = wing ? 0.064 * sin(t * 2) - bank : 0;
+      // Collapse the canopy over the landing spring instead of removing
+      // the entire silhouette in the frame that foot contact occurs.
+      const silk = p.chute ? 1 : wing ? 0.64 : 0;
+      canopy += (silk - canopy) * (reset ? 1 : 1 - exp(-dt * (wing ? 16 : 9)));
+      r.chute.visible = canopy > 0.025 && !ride;
+      r.chute.scale.set(canopy, canopy * (0.45 + 0.55 * canopy), canopy);
+      r.chute.rotation.x = -0.87 * (1 - canopy);
+      r.chute.rotation.z = canopy * (0.064 * sin(t * 2) - bank);
       r.body.position.y = ride ? -0.64 : rise - impact - 0.33 * low - 0.14 * slide;
       r.body.scale.y = 1 - 0.103 * low - 0.048 * slide;
       const tilt = ride

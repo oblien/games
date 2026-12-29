@@ -2,6 +2,7 @@ import { input } from './match.js';
 import { clamp, delta } from './map.js';
 import { gunOf, cameraPose, trace } from './combat.js';
 import { mounted } from './kinetics.js';
+import { lift as dropLift } from './deployment.js';
 import { HUNT } from './island-field.js';
 
 // Follow the dragon's chest, leaving the head shot to manual aim. Correct
@@ -28,9 +29,26 @@ export function followBoss(s, p, i, dt) {
 // skyward tap still gives the team a reachable point inside the coastline.
 export function aimPin(s, p, i) {
   const close = (i.first && !mounted(p)) || i.aim;
-  const cam = cameraPose(p, i.yaw, p.chute ? Math.min(-0.18, i.pitch) : i.pitch, close ? 1 : 0, s.field);
-  const max = s.field.island ? 56 : 119;
+  const cam = cameraPose(
+    p,
+    i.yaw,
+    p.chute && !s.field.wide ? Math.min(-0.18, i.pitch) : i.pitch,
+    close ? 1 : 0,
+    s.field,
+  );
+  const max = s.field.wide ? 440 : s.field.island ? 56 : 119;
   const { x, z } = trace(s.players, p, cam, cam.d, max, s);
+  if (s.field.wide) {
+    if (s.field.insideMap(x, z)) return { x, z };
+    let lo = 0,
+      hi = 1;
+    for (let i = 0; i < 12; i++) {
+      const m = (lo + hi) / 2;
+      if (s.field.insideMap(p.x + (x - p.x) * m, p.z + (z - p.z) * m)) lo = m;
+      else hi = m;
+    }
+    return { x: p.x + (x - p.x) * lo, z: p.z + (z - p.z) * lo };
+  }
   const k = Math.min(1, max / Math.max(1, Math.hypot(x, z)));
   return { x: x * k, z: z * k };
 }
@@ -50,6 +68,7 @@ export function controller($, net, ui, touch, sounds) {
     lift = false,
     sliding = false,
     flying = false,
+    dropBias = 0,
     kick = 0,
     climb = 0,
     mouseAim = false,
@@ -406,7 +425,8 @@ export function controller($, net, ui, touch, sounds) {
     init(p) {
       reset();
       state.yaw = p?.yaw ?? 0;
-      state.pitch = p?.chute ? -0.42 : (p?.pitch ?? 0);
+      dropBias = dropLift(p, net.state?.field) * 0.69;
+      state.pitch = p?.chute ? (net.state.field.wide ? -0.085 - dropBias : -0.42) : (p?.pitch ?? 0);
       kick = climb = 0;
       tracking = touch && net.state?.mode === HUNT;
     },
@@ -425,6 +445,12 @@ export function controller($, net, ui, touch, sounds) {
       state.narrow = innerWidth < innerHeight * 0.86;
       state.first = $('perspective').textContent === 'TPP' && !mounted(p);
       if (on) {
+        if (dropBias > 0) {
+          const next = Math.min(dropBias, dropLift(p, net.state.field) * 0.69);
+          const change = Math.min(dropBias - next, dt * 0.41);
+          state.pitch = clamp(state.pitch + change, -1.34, 1.31);
+          dropBias -= change;
+        }
         turn(
           (down('ArrowRight') - down('ArrowLeft')) * dt * 660,
           (down('ArrowDown') - down('ArrowUp')) * dt * 440,

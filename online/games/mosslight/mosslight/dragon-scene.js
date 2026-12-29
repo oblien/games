@@ -370,7 +370,7 @@ function ancientIsland(scene, paint) {
 
 // Keep the large region lazy. In the south no dragon meshes or particle
 // buffers are created until a player rides or the coast comes into view.
-export function dragonScene(scene, paint) {
+export function dragonScene(scene, paint, terrainRoot = scene) {
   const active = new Map(),
     resting = new Map(),
     casts = new Map();
@@ -399,9 +399,12 @@ export function dragonScene(scene, paint) {
     const continuous = previous?.type === event.type && time - previous.refresh < 1.46;
     casts.set(id, { ...event, refresh: time, began: continuous ? previous.began : time });
   }
-  function update(p, self, others, data, t, dt, now, seats) {
-    if (p.z < -48) island ??= ancientIsland(scene, paint);
+  function land(p, t, data) {
+    if (p.z < -48) island ??= ancientIsland(terrainRoot, paint);
     island?.(p, t, data);
+  }
+  function update(p, self, others, data, t, dt, now, seats) {
+    land(p, t, data);
     landscape.update(data, p, now, t);
     const nearby = new Set(),
       shown = new Set();
@@ -523,6 +526,7 @@ export function dragonScene(scene, paint) {
   }
   return {
     update,
+    land,
     cast,
     aim,
     clear() {

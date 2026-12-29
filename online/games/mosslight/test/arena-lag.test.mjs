@@ -1,3 +1,4 @@
+import { firingLane } from './arena-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA } from '../mosslight/royale/island-field.js';
@@ -11,7 +12,7 @@ const seats = ['red', 'blue'];
 const step = (s) => tick(s, 0.025);
 function cross(elapsed = 5) {
   const s = makeMatch(16, seats, false, false, 1, ARENA);
-  for (let n = 0; n < 170; n++) step(s);
+  firingLane(s);
   s.history = [];
   const [runner, guest] = s.players;
   const seen = Math.round(s.time * 100);
@@ -98,7 +99,7 @@ test('Input carries the interpolated pose time and a reconnect can still issue a
     host.update(0.11, host.state.time, input());
     guest.sync('red', 'br.state', packet);
   };
-  for (let n = 0; n < 40; n++) send();
+  for (let n = 0; n < 150; n++) send();
   guest.action('slot');
   guest.update(0.024, 6, input());
   assert.equal(msg.length, 10);
@@ -145,7 +146,7 @@ test('Guest fire and release leave immediately between the usual network samples
   );
   host.settings.bots = false;
   host.launch();
-  host.update(4.5, 4.5, input());
+  host.update(16, 4.5, input());
   guest.sync('red', 'br.state', packet);
   for (const [now, fire, pressed] of [
     [4.51, false, false],

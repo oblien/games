@@ -8,7 +8,8 @@ import { effects } from './fx.js';
 import { nearbyGrenade } from './grenades.js';
 import { createView } from './view.js';
 import { controller } from './controls.js';
-import { drawMap } from './map-view.js';
+import { drawMap, mapPoint } from './map-view.js';
+import { dropUI } from './drop-ui.js';
 import { icon, markup, silhouette } from './interface.js';
 import { clamp, distance } from './map.js';
 import { alive, callsigns, supplies } from './match.js';
@@ -60,6 +61,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
   const offline = globalThis.__mosslightPreview === true;
   let view,
     controls,
+    drop,
     panel = '',
     focus = true,
     sound = true,
@@ -145,6 +147,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     net.pause(!!id && !online() && id !== 'results');
   }
   function toggle(id) {
+    if (drop?.active) return;
     if (id === 'scores' && (panel === 'pauseMenu' || panel === 'results')) {
       backTo = panel;
       panelOpen('scores');
@@ -161,7 +164,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     $,
     net,
     {
-      panel: () => panel,
+      panel: () => panel || drop?.active,
       focused: () => focus,
       toggle,
       sensitivity: () => prefs.sensitivity,
@@ -169,6 +172,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     touch,
     audio,
   );
+  drop = dropUI($, net, online, touch, controls, set);
   layer.addEventListener('pointerdown', () => audio.unlock(), true);
   layer.addEventListener('click', (e) => {
     if (e.target.closest('button')) audio.click();
@@ -285,7 +289,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
       'ISLAND',
       'ARENA',
       'Battle royale  ·  12 rangers',
-      'Be the last ranger standing. Raise cover, find a dragon egg and take the fight to the skies.',
+      'Choose one of 18 districts. Find a dragon egg, outrun the storm and be the last ranger standing.',
     ],
     [
       'DRAGON',
@@ -370,6 +374,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     label('deploy', net.host() ? (hunt ? 'Start hunt' : 'Start match') : 'Waiting for host');
   }
   function showScreen(mode) {
+    drop.reset();
     controls.reset();
     panelOpen('');
     backTo = '';
@@ -410,10 +415,11 @@ export function createBattle(arena, game, net, stage, switchWorld) {
       $('hit').hidden = $('partner').hidden = $('pickup').hidden = true;
       $('number').textContent = '';
       $('float').replaceChildren();
+      drop.open(net.state);
       stage.enter($('battle'));
       if (!view) view = createView(stage, audio);
       screenTime = performance.now() / 1000;
-      if (p && !touch && navigator.userActivation?.isActive) controls.capture();
+      if (p && !touch && !net.state.field.wide && navigator.userActivation?.isActive) controls.capture();
     }
   }
   const bind = (id, fn) => ($(id).onclick = fn);
@@ -480,11 +486,9 @@ export function createBattle(arena, game, net, stage, switchWorld) {
   bind('spectate', () => spectate(false));
   bind('map', (e) => {
     if (!net.state) return;
-    const b = $('map').getBoundingClientRect();
-    const span = net.state.field.island ? 128 : 250;
-    const x = ((e.clientX - b.left) / b.width - 0.5) * span,
-      z = ((e.clientY - b.top) / b.height - 0.5) * span;
-    if (Math.hypot(x, z) < span / 2 - (span === 128 ? 6 : 4)) {
+    const f = net.state.field,
+      { x, z } = mapPoint($('map'), f, e);
+    if (f.island ? f.insideMap(x, z) : Math.hypot(x, z) < 121) {
       net.action('pin', x, z);
       panelOpen('');
     }
@@ -642,7 +646,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     const island = s.field.island,
       riding = mounted(p),
       boss = s.boss;
-    const active = boss?.hp > 0 && (s.mode === HUNT || boss.enraged || distance(p, boss) < 37);
+    const active = boss?.hp > 0 && (s.mode === HUNT || distance(p, boss) < (boss.enraged ? 85 : 37));
     $('powers').hidden = watch || !island || p.chute;
     $('energy').hidden = !island;
     $('reload').hidden = $('belt').hidden = riding;
@@ -806,6 +810,11 @@ export function createBattle(arena, game, net, stage, switchWorld) {
     }
     const rideHint = offerRide && !riding && !p.rest && p.bonds && !watch;
     set('message', now < expiry ? notice + (rideHint ? (touch ? ' · Tap Ride' : ' · T to ride') : '') : '');
+    const boundary = outside ? r : r.next,
+      gap = Math.ceil(distance(p, boundary) - boundary.r);
+    const bearing = Math.atan2(boundary.x - p.x, p.z - boundary.z) - p.yaw;
+    const course =
+      '↑↗→↘↓↙←↖'[((Math.round((bearing * 4) / Math.PI) % 8) + 8) % 8] + ' Safe zone · ' + gap + 'm';
     set(
       'ribbon',
       closest
@@ -834,17 +843,19 @@ export function createBattle(arena, game, net, stage, switchWorld) {
                           : 'Y  Track dragon   ·   Hold fire'
                         : hunt
                           ? ''
-                          : outside
-                            ? 'Outside the zone · Move in'
-                            : p.chute
-                              ? touch
-                                ? 'Glide · Push stick to dive'
-                                : 'WASD  Glide    /    Shift  Dive'
-                              : r.seconds < 6
-                                ? r.closing
-                                  ? 'Zone closing'
-                                  : 'Storm in ' + r.seconds + 's'
-                                : '',
+                          : s.field.wide && !p.chute && gap > 0 && (outside || r.closing || r.seconds < 19)
+                            ? course
+                            : outside
+                              ? 'Outside the zone · Move in'
+                              : p.chute
+                                ? touch
+                                  ? 'Glide · Push stick to dive'
+                                  : 'WASD  Glide    /    Shift  Dive'
+                                : r.seconds < 6
+                                  ? r.closing
+                                    ? 'Zone closing'
+                                    : 'Storm in ' + r.seconds + 's'
+                                  : '',
     );
     set(
       'centerNote',
@@ -976,9 +987,10 @@ export function createBattle(arena, game, net, stage, switchWorld) {
       controls.init(me);
       result = false;
     }
+    if (!drop.update(s, focusOn() || s.players[0])) return;
     if (me && wasFlying && !me.chute) {
       wasFlying = false;
-      controls.state.pitch = !s.bots && s.players.length === 2 ? 0 : -0.068;
+      if (!s.field.wide) controls.state.pitch = !s.bots && s.players.length === 2 ? 0 : -0.068;
     }
     handleEvents(s, focusOn() || s.players[0], now);
     if (
@@ -1020,7 +1032,7 @@ export function createBattle(arena, game, net, stage, switchWorld) {
         picture.players[p.index],
         dt,
         yaw,
-        p.chute ? Math.min(-0.18, pitch) : pitch,
+        p.chute && !s.field.wide ? Math.min(-0.18, pitch) : pitch,
         free && controls.state.aim,
         hud,
         now,

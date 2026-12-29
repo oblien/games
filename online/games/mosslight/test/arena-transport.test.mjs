@@ -20,7 +20,7 @@ test('Eight LAN players exchange full Arena frames, pair up, rematch in co-op an
   const ready = (frames) => guests.every((peer) => peer.stats.frames >= frames);
   Object.assign(host.room.settings, { mode: ARENA, bots: false, duos: true });
   host.room.launch();
-  host.update(4.2);
+  host.update(16);
   await until(() => ready(1), 'opening state');
   const state = host.room.state;
   const seed = state.seed;

@@ -58,6 +58,10 @@ function destination(s, p, ring, run, safe) {
     const item = supplies(s, p, ring);
     if (item) return item;
   }
+  if (s.field.wide && !run && s.time < 33) {
+    const t = s.rng() * Math.PI * 2;
+    return clearPoint(p.x + Math.cos(t) * 14, p.z + Math.sin(t) * 14);
+  }
   const center = run || !safe ? ring.next : sectors[Math.floor(s.rng() * sectors.length)];
   const r = run || !safe ? ring.next.r * 0.48 : 9;
   const goal = clearPoint(center.x + (s.rng() - 0.5) * r, center.z + (s.rng() - 0.5) * r);
@@ -71,7 +75,13 @@ function think(s, p, ring, run, command) {
     best = hard ? 78 : s.level ? 62 : 46;
   for (const q of s.players) {
     if (q.team === p.team || !q.hp || q.chute) continue;
-    if (island && !q.bot && s.time < [23, 13, 7][s.level] && p.attacker !== q.index) continue;
+    if (
+      island &&
+      !q.bot &&
+      s.time < (s.field.wide ? [35, 26, 19] : [23, 13, 7])[s.level] &&
+      p.attacker !== q.index
+    )
+      continue;
     const d = distance(p, q) * (q.index === p.focus ? 0.78 : 1);
     if (d < best && visible(p, q, eye(p))) {
       target = q.index;
@@ -183,11 +193,15 @@ export function ai(s, p, ring, dt, command) {
   if (p.chute) {
     i.pitch = -0.22;
     i.yaw = p.yaw;
-    i.z = s.time < 2.8 ? (island ? 0.15 : 0.38) : 0;
+    i.z = !island && s.time < 2.8 ? 0.38 : 0;
     return i;
   }
   const hard = s.level === 2;
-  const run = distance(p, ring) > ring.r - 6;
+  const run =
+    distance(p, ring) > ring.r - 6 ||
+    (s.field.wide &&
+      distance(p, ring.next) > Math.max(3, ring.next.r - 5) &&
+      distance(p, ring.next) - ring.next.r > Math.max(0, ring.next.end - s.time - 8) * 4.3);
   if ((p.think -= dt) <= 0) think(s, p, ring, run, command);
   if (p.rescuing && p.heal > 0) {
     i.x = i.z = 0;

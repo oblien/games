@@ -1,21 +1,12 @@
 // Plan against the same collisions the character controller uses. Cache
 // static cells lazily, then invalidate just the footprint of changed cover.
-const width = 111,
-  size = width * width;
 const { floor, round, max, min, abs } = Math;
-const coord = (x) => max(0, min(width - 1, round(x) + 55));
-const cell = (x, z) => coord(x) + width * coord(z);
-const xOf = (id) => (id % width) - 55,
-  zOf = (id) => floor(id / width) - 55;
 const worlds = new WeakMap();
 
 export function changedCover(field, box) {
   const grid = worlds.get(field);
   if (!grid) return;
-  for (let z = coord(box.z - 3); z <= coord(box.z + 3); z++) {
-    const offset = z * width;
-    grid.pass.fill(0, offset + coord(box.x - 3), offset + coord(box.x + 3) + 1);
-  }
+  grid.invalidate(box);
   grid.version++;
 }
 
@@ -23,14 +14,34 @@ export function changedCover(field, box) {
 // bots in the same round. A search consumes no per-cell object allocations.
 function navigation(field) {
   const scale = field.island ? 1 : 2;
+  const wide = field.wide,
+    mx = wide ? 213 : 55,
+    mz = wide ? 380 : 55;
+  const width = mx * 2 + 1,
+    height = wide ? 594 : width,
+    size = width * height;
+  const ix = (x) => max(0, min(width - 1, round(x) + mx)),
+    iz = (z) => max(0, min(height - 1, round(z) + mz));
+  const cell = (x, z) => ix(x) + width * iz(z);
+  const xOf = (id) => (id % width) - mx,
+    zOf = (id) => floor(id / width) - mz;
   const pass = new Int8Array(size);
-  const parent = new Int16Array(size),
+  function invalidate(box) {
+    for (let z = iz((box.z - 3) / scale); z <= iz((box.z + 3) / scale); z++) {
+      const row = z * width;
+      pass.fill(0, row + ix((box.x - 3) / scale), row + ix((box.x + 3) / scale) + 1);
+    }
+  }
+  const parent = new Int32Array(size),
     cost = new Uint16Array(size);
-  const heap = new Uint16Array(size + 1),
+  const heap = new Uint32Array(size + 1),
     index = new Int16Array(size),
     score = new Uint16Array(size);
   const directions = [-1, 1, -width, width, -width - 1, -width + 1, width - 1, width + 1];
-  let length = 0;
+  // Reset only the frontier and visited cells, not 250k entries per route.
+  const touched = new Uint32Array(2200 * 8 + 1);
+  let length = 0,
+    count = 0;
   function swap(i, j) {
     const a = heap[i],
       b = heap[j];
@@ -43,6 +54,7 @@ function navigation(field) {
     score[id] = priority;
     let j = index[id];
     if (!j) {
+      touched[count++] = id;
       j = ++length;
       index[id] = j;
       heap[j] = id;
@@ -81,7 +93,7 @@ function navigation(field) {
       tz = zOf(to);
     if (from === to) return [];
     length = 0;
-    index.fill(0);
+    while (count) index[touched[--count]] = 0;
     cost[from] = 0;
     update(from, 0);
     let best = from,
@@ -108,7 +120,7 @@ function navigation(field) {
           dz = abs(tz - zOf(next));
         cost[next] = g;
         parent[next] = here;
-        update(next, g + 10 * max(dx, dz) + 4 * min(dx, dz));
+        update(next, g + (wide ? 11 : 10) * max(dx, dz) + 4 * min(dx, dz));
       }
     }
     const route = [];
@@ -120,7 +132,7 @@ function navigation(field) {
     }
     return route;
   }
-  return { pass, find, version: 0 };
+  return { pass, find, invalidate, version: 0 };
 }
 export function nav(field) {
   if (!worlds.has(field)) worlds.set(field, navigation(field));

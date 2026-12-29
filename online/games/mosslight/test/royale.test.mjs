@@ -219,7 +219,7 @@ test('Short taps between simulation steps still fire exactly once', () => {
   room.launch();
   const p = room.local(),
     stick = { ...input(), pressed: true };
-  advance(room.state, 260);
+  advance(room.state, 640);
   room.update(0.008, 0, stick);
   room.update(0.009, 0.009, stick);
   room.update(0.011, 0.02, stick);
@@ -290,7 +290,7 @@ test('A co-op island can visit the battle room and return with the same save', (
 test('Single taps do not become automatic bursts across a long frame or delayed network input', () => {
   const match = session({ snapshot: { online: false, connected: true, self: 'host' } }, () => {});
   match.launch();
-  advance(match.state, 260);
+  advance(match.state, 640);
   const local = match.local();
   const tap = { ...input(), pressed: true };
   match.update(0.18, 0, tap);

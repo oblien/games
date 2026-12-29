@@ -25,6 +25,10 @@ connections if prompted. No internet account or package install is needed.
    is available too. Choose Free-for-all or Duos. The first guest
    pairs with the host. Fill to 12 adds bots. Friends only requires
    two people, or three in Duos. Dragon Hunt teams everyone up.
+   Pick one of 18 landing districts across the county, central
+   island and Dragon Lands. Tap a marker or use the arrows. Rooms
+   share a seven-second countdown. In solo, Drop now skips the wait.
+   Follow the dashed ring and the arrow to reach the next safe zone.
 4. The host can start a rematch or return the group to the island
    from the battle room. In a solo match, press P or tap the menu,
    then choose Back to island. Press Ctrl+C in the terminal when done.

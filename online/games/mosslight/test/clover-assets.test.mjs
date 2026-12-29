@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { deflateRawSync } from 'node:zlib';
 import { alphabet, asText, asURL, decode } from '../mosslight/packed.js';
-import { encode } from '../build-assets.mjs';
+import { encode, packStrings } from '../build-assets.mjs';
 import * as T from 'three';
 import { terrainWindow } from '../mosslight/clover/visibility.js';
 import { height } from '../mosslight/clover/map.js';
@@ -92,4 +92,27 @@ test('Moving and rotating the camera keeps every potentially visible terrain fac
     }
   }
   assert.ok(smallest < original.length / 6);
+});
+
+test('Packing long UI strings preserves template expression order, keys, imports and raw tags', async () => {
+  const text = 'Choose a district · 命运 🛬  ↗  '.repeat(64),
+    key = 'site'.repeat(32);
+  const source = [
+    'let count=0;',
+    'export const item={' + JSON.stringify(key) + ':' + JSON.stringify(text) + '};',
+    'export const label=`' + text + '${++count}' + text + '\\n${++count}!`;',
+    'export const raw=String.raw`' + text + '\\t`;',
+    'export const load=()=>import(' + JSON.stringify(key) + ');',
+    'export const zero=' + JSON.stringify(text + '\0end') + ';',
+  ].join('\n');
+  const code = packStrings(source);
+  assert.ok(code.length < source.length);
+  assert.ok(code.includes('import(' + JSON.stringify(key) + ')'));
+  const packed = new URL('../mosslight/packed.js', import.meta.url).href;
+  const js = code.replace('mosslight:packed', packed);
+  const result = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+  assert.equal(result.label, text + '1' + text + '\n2!');
+  assert.equal(result.raw, text + '\\t');
+  assert.equal(result.item[key], text);
+  assert.equal(result.zero, text + '\0end');
 });

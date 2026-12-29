@@ -48,7 +48,7 @@ try {
   heartbeat = setInterval(() => host.update(0), 450);
   await get('roomLine').filter({ hasText: '2 / 8' }).waitFor();
   net.launch();
-  host.update(4.2);
+  host.update(16);
   const p = net.state.players[1],
     i = p.control;
   const idle = () => !i.fire && !i.lift && !i.fast && !i.x && !i.z;

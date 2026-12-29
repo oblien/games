@@ -1,3 +1,4 @@
+import { firingLane } from './arena-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { base, bridges, deck, empty, floor, landmarks, river, trees, valid } from '../mosslight/island.js';
@@ -21,7 +22,7 @@ const play = (s, seconds, policy) => {
 const hunt = (level = 1, seats = ['a'], save) => makeMatch(634, seats, true, true, level, HUNT, save);
 function duel(save) {
   const s = makeMatch(16, ['a', 'b'], false, false, 1, ARENA, save);
-  play(s, 4.2);
+  firingLane(s);
   return s;
 }
 
@@ -47,13 +48,13 @@ test('Both new modes use the island shore, high ground, bridges, props and live 
     assert.equal(f.fits(-2, 11, base(-2, 11)), false);
     close(f.floor(-2, 11), base(-2, 11) + 2);
     assert.equal(f.fits(-2, 11, base(-2, 11) + 2), true);
-    assert.equal(f.fits(58, 0, 4), false);
+    assert.equal(f.fits(58, 0, 4), s.mode === ARENA);
   }
   assert.equal(!!makeMatch(3, ['a'], false, true, 0, CLASSIC).field.island, false);
   assert.equal(islandField().fits(-2, 11, base(-2, 11)), true);
 });
 
-test('A duel drops both friends onto a clear sight line with mirrored aim and no bots', () => {
+test('A duel on the meadow road has a clear sight line and mirrored aim after deployment', () => {
   const s = duel();
   for (const [i, p] of s.players.entries()) {
     assert.equal(p.grounded, true);
@@ -364,7 +365,7 @@ test('Hunt checkpoint revives connected allies only. A late arrival joins the sa
 test('The packed room update carries a full battle, recent hits, hazards and loot under the sync limit', () => {
   const seats = Array.from('abcdefgh');
   const s = makeMatch(9999999, seats, false, true, 2, ARENA);
-  s.time = 11.4;
+  s.time = 26.4;
   tick(s, step);
   for (const [j, p] of s.players.entries()) {
     p.lastImpact = { x: 78.54, y: 121.92, z: -32.13 };
@@ -391,7 +392,7 @@ test('The packed room update carries a full battle, recent hits, hazards and loo
   }
   s.field.crates[7].hp = 11;
   s.loot[4].gone = true;
-  const attack = { x: -19, y: 3, z: 17, angle: -0.755, r: 4.5, at: 13.33, fury: true, hit: false };
+  const attack = { x: -19, y: 3, z: 17, angle: -0.755, r: 4.5, at: 28.33, fury: true, hit: false };
   s.boss.attack = attack;
   s.events = Array.from({ length: 7 }, (_, i) => [i + 1, 'hit', i, 12, 123, 1]);
   const packet = encode(s, seats);
@@ -530,7 +531,7 @@ test('Flight, release and sprint never let a remote player exit the combat islan
   for (let j = 0; j < 1200; j++) {
     c.jump = j % 114 === 0;
     motion(p, c, step, s);
-    assert.ok(Math.hypot(p.x, p.z) < 58);
+    assert.ok(s.field.insideMap(p.x, p.z));
     assert.ok(Number.isFinite(p.y) && p.y >= -0.56);
   }
   assert.equal(p.grounded, true);
@@ -564,8 +565,8 @@ test('A complete seeded Arena round narrows to a result, stays finite, and syncs
     const s = makeMatch(seed, ['host', 'mate'], seed % 2 === 0, true, 1, ARENA);
     const seats = ['host', 'mate'];
     let guest,
-      rad = 58;
-    play(s, 144, (_, n) => {
+      rad = s.field.radius;
+    play(s, 245, (_, n) => {
       if (n % 31) return;
       const ring = zone(s);
       assert.ok(ring.r <= rad);
@@ -577,7 +578,7 @@ test('A complete seeded Arena round narrows to a result, stays finite, and syncs
       for (const p of s.players) {
         assert.ok(Number.isFinite(p.x + p.y + p.z + p.vx + p.vy + p.vz + p.yaw));
         assert.ok(p.hp >= 0 && p.hp <= 100);
-        assert.ok(Math.hypot(p.x, p.z) < 58);
+        assert.ok(s.field.insideMap(p.x, p.z));
       }
     });
     assert.notEqual(s.winner, null);
@@ -655,7 +656,7 @@ test('Local rewards follow victories even when the host already owns the dragon'
     [1, 3, 7],
   ]);
   const round = duel();
-  play(round, 5);
+  play(round, 11);
   hurt(round, round.players[1], round.boss, round.boss.hp, 0);
   assert.equal(round.players[0].earned || 0, 0);
   assert.ok(round.players[1].earned);
@@ -665,7 +666,7 @@ test('Guest prediction timers and large rotations survive repeated room updates'
   const s = duel(),
     seats = ['a', 'b'],
     p = s.players[0];
-  play(s, 5);
+  play(s, 11);
   Object.assign(p, { slideWait: 0.95, springWait: 1.62, heldCrouch: true, yaw: -Math.PI * 24 - 0.18 });
   s.boss.yaw = Math.PI * 16 + 0.74;
   const a = decode(null, encode(s, seats), seats);
@@ -696,7 +697,7 @@ test('Guest prediction timers and large rotations survive repeated room updates'
 test('Doing a quarter of the damage earns a bond when a bot gets the kill, without giving two teams health', () => {
   for (const share of [0.24, 0.25, 0.5]) {
     const s = duel();
-    play(s, 5);
+    play(s, 11);
     const [p, bot] = s.players;
     bot.id = '';
     bot.bot = true;
@@ -745,7 +746,7 @@ test('A bot partner can finish the wild dragon for the duo. Enemy bots cannot gr
     assert.ok(partner.bot && foe.bot && me.team === partner.team && me.team !== foe.team);
     // Keep fighters in their starting lanes until the dragon has arrived.
     for (const a of s.players) a.bot = false;
-    play(s, 9.5);
+    play(s, 26.5);
     for (const a of s.players.slice(1)) a.bot = true;
     const mask = 1 << s.boss.id;
     hurt(s, s.players[seat], s.boss, s.boss.hp, 0);

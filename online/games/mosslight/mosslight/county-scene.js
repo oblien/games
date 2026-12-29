@@ -416,7 +416,7 @@ export function countryScene(scene, paint) {
   return (p, t, data, low) => {
     for (const c of chunks) {
       const d = (p.x - c.cx) ** 2 + (p.z - c.cz) ** 2;
-      c.node.visible = d < 185 ** 2;
+      c.node.visible = d < (p.chute ? 285 : 185) ** 2;
       c.detail.visible = d < (low ? 46 : 68) ** 2;
       if (c.props) c.props.visible = d < (low ? 99 : 132) ** 2;
     }

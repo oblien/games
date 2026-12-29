@@ -1,3 +1,4 @@
+import { firingLane } from './arena-fixture.mjs';
 import { empty, valid } from '../mosslight/island.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,9 +61,10 @@ test('A crosshair ping stops on cover, leaves no damage and stays inside either 
   for (const mode of [ARENA, CLASSIC]) {
     const s = makeMatch(25, ['me', 'guest'], false, false, 1, mode);
     const [p, q] = s.players;
+    if (mode === ARENA) firingLane(s);
     onGround(p, s, p.x, p.z);
     const sky = aimPin(s, p, { yaw: Math.PI, pitch: 1.13, first: false });
-    assert.ok(Math.hypot(sky.x, sky.z) < (mode === ARENA ? 58 : 121));
+    assert.ok(mode === ARENA ? s.field.insideMap(sky.x, sky.z) : Math.hypot(sky.x, sky.z) < 121);
     if (mode === CLASSIC) continue;
     onGround(q, s, q.x, q.z);
     const pose = { yaw: 0, pitch: 0, aim: true };

@@ -99,6 +99,10 @@ try {
     await home('royale').click();
     await click('arena');
     await click('paired');
+    await get('dropMap').waitFor();
+    await key('ArrowRight');
+    await shot('landing');
+    await key('Enter');
     await until('partnerName', 'Brook');
     await until('alive', '12');
     await page.mouse.click(490, 295, { button: 'middle' });
@@ -116,6 +120,7 @@ try {
     assert.equal(await get('paired').isVisible(), false);
     await click('arena');
     await click('solo');
+    await click('jumpNow');
     await until('alive', '12');
     assert.equal(await get('partner').isVisible(), false);
     await key('p');

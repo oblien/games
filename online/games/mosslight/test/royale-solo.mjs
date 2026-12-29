@@ -75,6 +75,9 @@ async function play(mobile) {
     await tap('difficulty');
     await get('difficulty').filter({ hasText: 'Relaxed' }).waitFor();
     await tap('solo');
+    await get('dropMap').waitFor();
+    await shot('districts');
+    await tap('jumpNow');
     await get('alive').filter({ hasText: '12' }).waitFor();
     await shot('landing');
     await get('ribbon').filter({ hasText: 'Glide' }).waitFor({ state: 'hidden', timeout: 85000 });

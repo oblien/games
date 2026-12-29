@@ -1,3 +1,4 @@
+import { lift } from './deployment.js';
 import { shotFrame } from './lag.js';
 import { islandMotion, mounted } from './kinetics.js';
 import { clamp, ground, obstruction, fits, floor, distance } from './map.js';
@@ -100,9 +101,12 @@ export function cameraPose(p, yaw, pitch, aim, field) {
   const d = aimVector(yaw, pitch);
   const portrait = p.control.narrow;
   const riding = mounted(p);
-  const arm = riding ? (portrait ? 13 : 10.85) - aim * 4.8 : (portrait ? 5.55 : 4.55) * (1 - aim),
+  const sky = lift(p, field);
+  const arm = riding
+      ? (portrait ? 13 : 10.85) - aim * 4.8
+      : ((portrait ? 5.55 : 4.55) + sky * 9) * (1 - aim),
     side = riding ? (portrait ? 1.18 : 2.08) * (1 - aim * 0.5) : (portrait ? 0.61 : 1.04) * (1 - aim),
-    rise = riding ? 2.45 - aim * 0.84 : (p.slide ? 0.95 : 0.79) * (1 - aim);
+    rise = riding ? 2.45 - aim * 0.84 : ((p.slide ? 0.95 : 0.79) + sky * 1.6) * (1 - aim);
   const a = Math.cos(yaw) * side - d.x * arm,
     b = rise - d.y * arm,
     c = Math.sin(yaw) * side - d.z * arm;
@@ -113,8 +117,18 @@ export function cameraPose(p, yaw, pitch, aim, field) {
       ? 0
       : Math.max(
           0,
-          (field?.obstruction || obstruction)(p.x, y, p.z, a / len, b / len, c / len, len + 0.16, true) -
-            0.16,
+          (field?.obstruction || obstruction)(
+            p.x,
+            y,
+            p.z,
+            a / len,
+            b / len,
+            c / len,
+            len + 0.16,
+            true,
+            undefined,
+            Math.min(1, sky * 500),
+          ) - 0.16,
         ) / len;
   return { x: p.x + t * a, y: y + t * b, z: p.z + t * c, d, near: len * t };
 }

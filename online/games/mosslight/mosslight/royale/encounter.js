@@ -191,7 +191,7 @@ function hazard(s, b) {
 export function dragonsTick(s, ring, dt) {
   const hunt = s.mode === HUNT;
   if (!s.boss) {
-    if (hunt || s.time >= 8.6) nextBoss(s, ring);
+    if (hunt || s.time >= (s.field.wide ? 26 : 8.6)) nextBoss(s, ring);
     return;
   }
   const b = s.boss;
@@ -219,8 +219,8 @@ export function dragonsTick(s, ring, dt) {
     const a = spin * b.angle;
     const center = hunt ? target : ring;
     const radius = hunt ? 18 + 3.4 * cos(a * 1.45) : min(14, ring.r * 0.58);
-    const x = clamp(center.x + sin(a) * radius, -37, 37),
-      z = clamp(center.z - cos(a) * radius, -37, 37);
+    const x = s.field.wide ? center.x + sin(a) * radius : clamp(center.x + sin(a) * radius, -37, 37),
+      z = s.field.wide ? center.z - cos(a) * radius : clamp(center.z - cos(a) * radius, -37, 37);
     const clearance = max(s.field.floor(b.x, b.z, Infinity, 0.52), s.field.floor(x, z, Infinity, 0.48));
     const y = max(clearance + 3.2, 9.17 + sin(a * 1.54) * 2.12);
     const speed = b.attack && !b.attack.hit ? 0.28 : 1;

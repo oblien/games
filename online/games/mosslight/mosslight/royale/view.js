@@ -12,6 +12,7 @@ import { bounce, grenade, fuseTime } from './grenades.js';
 import { islandEffects } from './island-effects.js';
 import { mounted } from './kinetics.js';
 import { zone } from './match.js';
+import { lift } from './deployment.js';
 import { gunOf, guns, cameraPose, trace } from './combat.js';
 
 const v = (x, y, z) => new T.Vector3(x, y, z);
@@ -271,15 +272,33 @@ export function createView(stage, sounds) {
     }
     const base = island ? stage.scene : classic;
     if (scene.parent !== base) base.add(scene);
+    const sky = lift(p, s.field);
     const desired = clamp(
-      62 + (p.dash ? 15 : p.slide ? 9 : riding || p.chute || p.glide ? 8 : p.fast ? 5 : 0),
+      62 +
+        (p.dash
+          ? 15
+          : p.slide
+            ? 9
+            : p.chute && s.field.wide
+              ? sky * 14
+              : riding || p.chute || p.glide
+                ? 8
+                : p.fast
+                  ? 5
+                  : 0),
       57,
       77,
     );
     fov += (desired - fov) * (1 - Math.exp(-dt * 12.7));
     camera.fov = fov / (1 + (riding ? 0.33 : g.zoom - 1) * aim);
     const first = fps && !p.chute && !riding;
-    const pose = cameraPose(p, yaw, pitch, first ? 1 : aim, s.field);
+    const pose = cameraPose(
+      p,
+      yaw,
+      pitch,
+      first ? 1 : fps && p.chute && s.field.wide ? 1 - Math.min(1, sky * 8) : aim,
+      s.field,
+    );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.rotation.set(pitch, -yaw, riding ? p.bank * 0.117 : 0, 'YXZ');
     const w = innerWidth,
@@ -327,6 +346,12 @@ export function createView(stage, sounds) {
       if (shot) {
         a.reportAt = s.time;
         a.renderShots = a.shots;
+      }
+      // Skip skeletons, terrain probes and effects beyond the longest
+      // weapon's reach and the fog. Keep distant canopies during the drop.
+      if (s.field.wide && !current && !p.chute && distance(a, p) > 255) {
+        actor.root.visible = shadow.visible = false;
+        continue;
       }
       const fired = current ? feedback(a, now, ui.pressed, shot) : shot;
       a.visualKick = fired ? 1 : (a.visualKick || 0) * Math.exp(-dt * 19);

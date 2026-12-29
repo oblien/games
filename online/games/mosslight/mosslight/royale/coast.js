@@ -448,7 +448,7 @@ export function buildWorld(scene) {
 }
 export function stormWall(scene) {
   const curtain = new T.Mesh(
-    new T.CylinderGeometry(1, 1, 66, 128, 1, true),
+    new T.CylinderGeometry(1, 1, 98, 128, 1, true),
     new T.ShaderMaterial({
       uniforms: { time: { value: 0 } },
       transparent: true,
@@ -459,7 +459,7 @@ export function stormWall(scene) {
     float pulse=sin(p.x*.62+sin(p.z)+time*2.)*sin(p.z*.73+time);
     float band=fract(p.y*.19+time*.64+.07*pulse);
     float line=smoothstep(.945,1.,band)+smoothstep(.96,1.,sin(p.z*.8+p.x*.77+.5*sin(p.y+time*5.)));
-    gl_FragColor=vec4(mix(vec3(.22,.38,.99),vec3(.29,.98,1.),min(line,1.)),(.37+.115*pulse+.23*line)*(1.-smoothstep(8.,49.,p.y)));}`,
+    gl_FragColor=vec4(mix(vec3(.22,.38,.99),vec3(.29,.98,1.),min(line,1.)),(.37+.115*pulse+.23*line)*(1.-smoothstep(13.,83.,p.y)));}`,
     }),
   );
   curtain.renderOrder = 3;
@@ -467,7 +467,7 @@ export function stormWall(scene) {
   return (ring, t) => {
     curtain.visible = !!ring;
     if (!ring) return;
-    curtain.position.set(ring.x, 22, ring.z);
+    curtain.position.set(ring.x, 38, ring.z);
     curtain.scale.set(Math.max(0.1, ring.r), 1, Math.max(0.1, ring.r));
     curtain.material.uniforms.time.value = t;
   };
